@@ -1,0 +1,19 @@
+id = "copy_sticker_links"
+name = "Copy Sticker Links"
+version = "0.1.0"
+description = "Extracts and displays direct CDN links for stickers attached to any message."
+authors = ["Kyosh"]
+layers = ["network"]
+api = 1
+
+events = [
+    "dispatch:MESSAGE_CREATE",
+    "rest_response:GET /channels/*/messages",
+    "ui:menu_action",
+]
+
+rights = ["notify", "emit_dispatch", "data"]
+
+[[menu]]
+id = "get_sticker_link"
+label = "menu-get-sticker-link"

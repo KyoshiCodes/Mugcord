@@ -1,0 +1,21 @@
+id = "show_hidden_channels"
+name = "Show Hidden Channels"
+version = "0.1.0"
+description = "Computes effective VIEW_CHANNEL permissions from gateway state and lists hidden channels in any server via right-click."
+authors = ["Kyosh"]
+layers = ["network"]
+api = 1
+
+events = [
+    "dispatch:READY",
+    "dispatch:GUILD_CREATE",
+    "dispatch:MESSAGE_CREATE",
+    "ui:server_menu_action",
+]
+
+rights = ["notify", "emit_dispatch", "guilds", "data"]
+
+[[menu]]
+id = "list_hidden_channels"
+kind = "server"
+label = "menu-show-hidden-channels"

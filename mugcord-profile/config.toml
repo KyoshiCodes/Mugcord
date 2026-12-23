@@ -1,0 +1,353 @@
+# PhoeCord config. Changes apply live (no restart), except `listen`.
+# Plugins: `phoecord plugins`; switch with `phoecord enable NAME` / `phoecord disable NAME`.
+
+listen = "127.0.0.1:18463"
+intercept = [
+    "discord.com",
+    "canary.discord.com",
+    "ptb.discord.com",
+    "discordapp.com",
+    "gateway.discord.gg",
+    "gateway-*.discord.gg",
+]
+
+[phoenix]
+transport = "auto"
+full_ready = true
+access_gate = true
+gate_only = "auto"
+release = "stable"
+
+[plugins.account_panel_server_profile]
+enabled = true
+prioritizeServerProfile = false
+
+[plugins.add_attachments]
+enabled = true
+
+[plugins.always_animate]
+enabled = true
+
+[plugins.always_expand_roles]
+enabled = true
+
+[plugins.anonymise_file_names]
+anonymise_by_default = true
+enabled = true
+method = 0
+randomised_length = 7
+
+[plugins.better_activities]
+enabled = true
+
+[plugins.better_gif_alt_text]
+enabled = true
+
+[plugins.better_gif_picker]
+enabled = true
+
+[plugins.better_role_dot]
+bothStyles = false
+enabled = true
+
+[plugins.better_search]
+enabled = true
+
+[plugins.better_sessions]
+backgroundCheck = false
+enabled = true
+
+[plugins.better_settings]
+enabled = true
+
+[plugins.better_upload_button]
+enabled = true
+
+[plugins.better_youtube_embeds]
+enabled = true
+
+[plugins.bigger_stream_preview]
+enabled = true
+
+[plugins.call_timer]
+enabled = true
+
+[plugins.character_counter]
+colorEffects = true
+enabled = true
+
+[plugins.clear_urls]
+enabled = true
+
+[plugins.color_sighted]
+enabled = true
+
+[plugins.commands]
+enabled = true
+
+[plugins.copy_file_contents]
+enabled = true
+
+[plugins.copy_user_urls]
+enabled = true
+
+[plugins.custom_commands]
+enabled = true
+
+[plugins.decor]
+enabled = true
+
+[plugins.deleted_history_manager]
+enabled = true
+
+[plugins.experiments]
+enabled = true
+
+[plugins.expression_manager]
+enabled = true
+
+[plugins.fake_nitro]
+enableStreamQualityBypass = true
+enabled = true
+transformCompoundSentence = false
+transformEmojis = true
+transformStickers = true
+
+[plugins.fake_profile_themes]
+enabled = true
+nitroFirst = true
+
+[plugins.favorite_emoji_first]
+enabled = true
+
+[plugins.fix_embeds]
+enabled = false
+
+[plugins.fix_images_quality]
+enabled = true
+originalImagesInChat = false
+
+[plugins.fix_spotify_embeds]
+enabled = true
+
+[plugins.force_owner_crown]
+enabled = true
+
+[plugins.full_search_context]
+enabled = true
+
+[plugins.gif_names]
+enabled = true
+
+[plugins.gif_paste]
+enabled = true
+
+[plugins.gif_provider_switcher]
+enabled = false
+
+[plugins.image_filename]
+enabled = true
+showFullUrl = false
+
+[plugins.image_zoom]
+enabled = true
+nearestNeighbour = false
+size = 100
+square = false
+zoom = 2
+zoomSpeed = 0.5
+
+[plugins.member_count]
+enabled = true
+
+[plugins.mention_avatars]
+enabled = true
+
+[plugins.message_link_embeds]
+automodEmbeds = "never"
+enabled = true
+idList = ""
+listMode = "blacklist"
+
+[plugins.message_logger]
+collapseDeleted = false
+deleteStyle = "text"
+enabled = true
+ignoreBots = true
+ignoreChannels = ""
+ignoreGuilds = ""
+ignoreSelf = false
+ignoreUsers = ""
+keepAcrossRestarts = true
+
+[plugins.more_quick_reactions]
+enabled = true
+reactionCount = 5
+
+[plugins.mutual_group_dms]
+enabled = true
+
+[plugins.no_onboarding_delay]
+enabled = true
+
+[plugins.no_track]
+enabled = true
+
+[plugins.no_typing_animation]
+enabled = true
+
+[plugins.notification_volume]
+enabled = true
+
+[plugins.permissions_viewer]
+enabled = true
+
+[plugins.petpet]
+enabled = true
+
+[plugins.picture_in_picture]
+enabled = true
+
+[plugins.pin_dms]
+enabled = true
+
+[plugins.platform_indicators]
+enabled = true
+
+[plugins.preview_message]
+enabled = true
+
+[plugins.quest_master]
+enabled = true
+
+[plugins.quick_mention]
+enabled = true
+
+[plugins.quick_reply]
+enabled = true
+
+[plugins.radial_status]
+enabled = true
+
+[plugins.relationship_notifier]
+enabled = true
+friends = true
+groups = true
+servers = true
+
+[plugins.replace_google_search]
+enabled = true
+
+[plugins.reverse_image_search]
+enabled = true
+
+[plugins.review_db]
+enabled = true
+showWarning = true
+
+[plugins.role_color_everywhere]
+enabled = true
+
+[plugins.server_list_indicators]
+enabled = true
+
+[plugins.show_connections]
+enabled = true
+iconSize = 32
+iconSpacing = 1
+
+[plugins.show_hidden_things]
+enabled = true
+showModView = true
+showTimeouts = true
+
+[plugins.show_me_your_name]
+displayNames = false
+enabled = true
+
+[plugins.show_timeout_duration]
+enabled = true
+
+[plugins.silent_delete]
+enabled = false
+
+[plugins.silent_message_toggle]
+enabled = true
+
+[plugins.silent_typing]
+enabled = true
+isEnabled = true
+showIcon = false
+
+[plugins.sort_friend_requests]
+enabled = true
+showDates = false
+
+[plugins.spotify_controls]
+enabled = true
+
+[plugins.spotify_share_commands]
+enabled = true
+
+[plugins.spotify_tweaks]
+enabled = true
+
+[plugins.stream_codec_selector]
+enabled = true
+
+[plugins.streamer_mode_on_stream]
+enabled = true
+
+[plugins.super_reaction_tweaks]
+enabled = false
+
+[plugins.translate]
+enabled = true
+
+[plugins.typing_indicator]
+enabled = true
+includeCurrentChannel = true
+includeMutedChannels = false
+
+[plugins.typing_tweaks]
+alternativeFormatting = true
+enabled = true
+showAvatars = true
+showRoleColors = true
+
+[plugins.unindent]
+enabled = true
+
+[plugins.unlocked_avatar_zoom]
+enabled = true
+
+[plugins.user_voice_show]
+enabled = true
+showInMemberList = true
+showInMessages = true
+showInUserProfileModal = true
+
+[plugins.usrbg]
+enabled = true
+nitroFirst = true
+
+[plugins.valid_user]
+enabled = true
+
+[plugins.view_icons]
+enabled = true
+
+[plugins.voice_chat_double_click]
+enabled = true
+
+[plugins.voice_download]
+enabled = true
+
+[plugins.voice_messages]
+enabled = true
+
+[plugins.volume_booster]
+enabled = true
+
+[plugins.who_reacted]
+enabled = true

@@ -1,0 +1,26 @@
+id = "deleted_history_manager"
+name = "Deleted History Manager"
+version = "0.1.0"
+description = "Keeps your own deleted messages in-client, adds 3-tier deleter attribution (who/what/when/where), and adds a right-click Clear Deleted Message History button."
+authors = ["Kyosh"]
+layers = ["network"]
+api = 1
+
+events = [
+    "dispatch:READY",
+    "dispatch:GUILD_CREATE",
+    "dispatch:MESSAGE_CREATE",
+    "dispatch:MESSAGE_DELETE",
+    "dispatch:PHOECORD_LOCAL_DELETE",
+    "ui:menu_action",
+]
+
+rights = ["kv", "notify", "emit_dispatch", "guilds", "rest", "data"]
+
+[[menu]]
+id = "inspect_deletion"
+label = "menu-inspect-deletion"
+
+[[menu]]
+id = "clear_deleted_history"
+label = "menu-clear-deleted-history"

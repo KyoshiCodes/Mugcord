@@ -1,0 +1,21 @@
+id = "server_info"
+name = "Server Info"
+version = "0.1.0"
+description = "Displays detailed server information (owner, creation date, member/channel/role/boost counts, icon/banner links) via right-click."
+authors = ["Kyosh"]
+layers = ["network"]
+api = 1
+
+events = [
+    "dispatch:READY",
+    "dispatch:GUILD_CREATE",
+    "dispatch:MESSAGE_CREATE",
+    "ui:server_menu_action",
+]
+
+rights = ["notify", "emit_dispatch", "guilds", "rest", "data"]
+
+[[menu]]
+id = "show_server_info"
+kind = "server"
+label = "menu-server-info"
