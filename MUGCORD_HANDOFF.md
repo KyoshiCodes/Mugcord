@@ -97,9 +97,13 @@ cargo build --release -p phoecord-loader -p phoecord-cli
     - `crates/phoecord-plugins/src/mugcord_name_style.rs` (+ `en`/`ru` `.ftl` files): presets (`kyoshi_gold_jade`, `sakura_dawn`, `storm_cyan`, `obsidian_gold`, `custom`), patterns (`solid`, `gradient`, `pulse`, `shimmer`), client-side icon glyph choices (`war-fan`, `jade-seal`, `spirit-lantern`), shared `StyleModel`, and titlebar preview entry.
     - `crates/phoecord-plugins/src/mugcord_effects.rs` (+ `en`/`ru` `.ftl` files): seasonal/event presets (`auto`, `winter`, `spring`, `summer`, `autumn`, `storm`, `kyoshi`, `celebration`, `off`), strict caps (`MAX_PARTICLES_CAP=40`, `FPS_CAP=30`, `pauseWhenUnfocused=true`, `audioEnabled=false`, `audioVolume<=25`), winter panel-top accumulation flag, shared `EffectsModel`, and titlebar cycle entry.
     - Verified: **4 passed; 0 failed** (`mugcord_name_style` + `mugcord_effects`).
-13. **Shortcuts Fixed + `mugcord_name_style` Hook Wired (current commit)**
+13. **Shortcuts Fixed + `mugcord_name_style` Hook Wired (`3f33d249`)**
     - Updated **both** Start Menu (`Programs\Discord Phoenix (PhoeCord).lnk`) and **Pinned TaskBar** (`User Pinned\TaskBar\Discord Phoenix (PhoeCord).lnk`) to target `C:\Users\Kyosh\AppData\Local\PhoeCord\phoecord.exe` with explicit args `launch -- "C:\Users\Kyosh\AppData\Local\Discord\phoenix-2.0.101989\Discord.exe"` and custom icon `C:\Projects\Mugcord\mugcord-profile\themes\icons\mugcord.ico`.
-    - Wired `mugcord_name_style::shared_style()` live into `crates/phoecord-loader/src/hooks/row_ui.rs` (`Plugins::name_color`) and `crates/phoecord-loader/src/worker.rs` so colors/gradients/patterns animate across message headers.
+    - Wired `mugcord_name_style::shared_style()` live into `crates/phoecord-loader/src/hooks/row_ui.rs` (`Plugins::name_color`) and `crates/phoecord-loader/src/worker.rs` so colors/gradients/patterns animate across message headers (`47 passed; 0 failed` in `phoecord-loader -- row_ui`).
+14. **Wired `mugcord_effects` Click-Through Overlay + Deployed Updated Release Binaries (current commit)**
+    - Added `crates/phoecord-loader/src/effects_window.rs` (wired into `lib.rs`, `entry.rs`, `ui/restart.rs`): transparent, click-through (`WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`) Win32 overlay owned by Discord's main `HWND`, 30 FPS cap, reused DIB section, winter snow-cap accumulation along top border, automatic hide/sleep when minimized or unfocused.
+    - Enabled `[plugins.mugcord_name_style]` (`kyoshi_gold_jade`, `gradient`, `war-fan`) and `[plugins.mugcord_effects]` (`auto`, `maxParticles = 32`, `pauseWhenUnfocused = true`, `audioEnabled = false`) in both live and repo `config.toml`.
+    - Rebuilt `--release` (`phoecord-loader` + `phoecord-cli`) and deployed `phoecord.exe` & `loader\version.dll` to `%LOCALAPPDATA%\PhoeCord`.
 
 ---
 
@@ -114,7 +118,6 @@ Unrelated to Mugcord code, resolved during this session:
 
 ## 5. Next Steps / Backlog
 
-1. **Overlay render hook for `mugcord_effects`:** Wire `mugcord_effects::shared_effects()` into a pass-through GPUI/overlay layer (plus winter panel-top snow caps & optional audio).
-2. **Rebuild & deploy release binaries:** Run `cargo build --release -p phoecord-loader -p phoecord-cli` once ready to deploy the `row_ui.rs` name-style hook live.
-3. **QuestMaster polish (optional):** Enable `autoClaim = true` under `[plugins.quest_master]` if automatic reward claiming is wanted.
-4. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once satisfied with live testing.
+1. **Live smoke test:** Launch Discord via your **pinned TaskBar or Start Menu shortcut** and verify `Kyoshi Shrine` (with `#user-panels` overlap fixed), `mugcord_name_style`, `mugcord_effects` seasonal overlay, `BetterFolders`, `Summaries`, and `FullUserInChatbox`.
+2. **Optional polish:** Add client-side icon glyph drawing in `row_ui.rs` and optional low-volume ambient audio playback in `effects_window.rs` (MVP 3).
+3. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once satisfied with live testing.

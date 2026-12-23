@@ -53,6 +53,8 @@ pub mod macos;
 /// The servers, roles and names of the logins the observer missed, asked of the proxy.
 #[cfg(feature = "dll")]
 pub mod names_fetch;
+/// Seasonal & event ambient effects overlay (`mugcord_effects`).
+pub mod effects_window;
 /// oneko's cat window (P.79).
 pub mod oneko_window;
 /// A server's owner the gateway never told, asked of the proxy.

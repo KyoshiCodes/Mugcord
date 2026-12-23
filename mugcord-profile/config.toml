@@ -374,3 +374,17 @@ enabled = true
 
 [plugins.show_hidden_channels]
 enabled = true
+[plugins.mugcord_name_style]
+enabled = true
+preset = "kyoshi_gold_jade"
+pattern = "gradient"
+icon = "war-fan"
+applyToSelfOnly = true
+
+[plugins.mugcord_effects]
+enabled = true
+preset = "auto"
+maxParticles = 32
+pauseWhenUnfocused = true
+audioEnabled = false
+audioVolume = 15

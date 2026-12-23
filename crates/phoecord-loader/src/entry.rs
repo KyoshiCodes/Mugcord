@@ -218,6 +218,8 @@ fn run() {
     #[cfg(target_arch = "x86_64")]
     start_oneko(&log);
     #[cfg(target_arch = "x86_64")]
+    start_effects(&log);
+    #[cfg(target_arch = "x86_64")]
     configure_full_ready(&log);
     #[cfg(target_arch = "x86_64")]
     configure_access_gate(&log);
@@ -687,6 +689,20 @@ fn start_oneko(log: &Logger) {
         crate::oneko_window::start();
     } else {
         log.log("oneko: off");
+    }
+}
+
+/// Seasonal & event ambient effects overlay (`mugcord_effects`), when on at start.
+#[cfg(target_arch = "x86_64")]
+fn start_effects(log: &Logger) {
+    use phoecord_transport::config::{Config, Paths};
+    let on = Config::load(&Paths::resolve().config)
+        .map(|c| c.is_enabled(crate::effects_window::ID))
+        .unwrap_or(false);
+    if on {
+        crate::effects_window::start();
+    } else {
+        log.log("mugcord_effects: off");
     }
 }
 

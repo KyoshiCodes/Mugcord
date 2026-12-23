@@ -60,6 +60,8 @@ pub const AT_START: &[&str] = &[
     // SoundboardToVoice's detour in the voice engine (`hooks::mic_block`); its settings are live.
     phoecord_plugins::soundboard_to_voice::PLUGIN_ID,
     crate::oneko_window::ID,
+    crate::effects_window::ID,
+    "mugcord_name_style",
     calls::ID,
     voice_join::ID,
     attachment_size::ID,
