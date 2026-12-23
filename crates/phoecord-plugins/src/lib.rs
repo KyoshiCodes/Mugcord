@@ -16,8 +16,10 @@ pub mod anonymise_file_names;
 pub mod ansi_colors;
 pub mod anti_rickroll;
 pub mod better_activities;
+pub mod better_folders;
 pub mod better_gif_alt_text;
 pub mod better_gif_picker;
+pub mod better_role_context;
 pub mod better_role_dot;
 pub mod better_search;
 pub mod better_sessions;
@@ -120,6 +122,7 @@ pub mod normalize_message_links;
 pub mod notification_volume;
 pub mod one_ping_per_dm;
 pub mod oneko;
+pub mod open_in_app;
 pub mod outside;
 pub mod override_forum_defaults;
 pub mod pause_invites_forever;
@@ -990,6 +993,26 @@ pub const I18N: &[(&str, &str, &str)] = &[
         "reverse_image_search",
         "ru",
         include_str!("../i18n/ru/reverse_image_search.ftl"),
+    ),
+    (
+        "better_role_context",
+        "en",
+        include_str!("../i18n/en/better_role_context.ftl"),
+    ),
+    (
+        "better_role_context",
+        "ru",
+        include_str!("../i18n/ru/better_role_context.ftl"),
+    ),
+    (
+        "open_in_app",
+        "en",
+        include_str!("../i18n/en/open_in_app.ftl"),
+    ),
+    (
+        "open_in_app",
+        "ru",
+        include_str!("../i18n/ru/open_in_app.ftl"),
     ),
     (
         "reverse_image_search",
@@ -3032,6 +3055,8 @@ fn build(observer: bool) -> Vec<Box<dyn Plugin>> {
         Box::new(image_zoom::ImageZoom::new()),
         Box::new(account_panel_server_profile::AccountPanelServerProfile::new()),
         Box::new(picture_in_picture::PictureInPicture::new()),
+        Box::new(better_role_context::BetterRoleContext::new()),
+        Box::new(open_in_app::OpenInApp::new()),
         Box::new(image_filename::ImageFilename::new()),
         Box::new(hide_media::HideMedia::new()),
         Box::new(reveal_all_spoilers::RevealAllSpoilers::new()),
@@ -3148,6 +3173,7 @@ fn build(observer: bool) -> Vec<Box<dyn Plugin>> {
         )),
         // 2.3.19: the list plugins; the loader's list hooks read the pins.
         Box::new(pin_dms::PinDms::with_model(pin_dms::shared_pins())),
+        Box::new(better_folders::BetterFolders::new()),
         Box::new(favorite_emoji_first::FavoriteEmojiFirst::new()),
         // 2.3.13: the name plugins share one model, which the loader's name surfaces read.
         Box::new(if observer {

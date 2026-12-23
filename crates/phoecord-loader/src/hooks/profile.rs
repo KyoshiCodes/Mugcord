@@ -884,7 +884,7 @@ impl KitShared {
 /// The click keys of the profile: past the message rows'.
 pub const PROFILE_KEYS: usize = crate::hooks::click::ROUTED_KEYS + (1 << 20);
 
-pub use crate::shell::{may_open, open_url};
+pub use crate::shell::{may_open, may_open_app, open_app_url, open_url};
 
 impl<M: Memory + Send + Sync + 'static> PhoenixProfile<M> {
     /// `config` decides which plugins are on and `lang` the strings, both as at start.

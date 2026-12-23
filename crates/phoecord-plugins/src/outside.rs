@@ -91,6 +91,7 @@ pub struct Video {
 }
 
 static OPENER: OnceLock<Opener> = OnceLock::new();
+static APP_OPENER: OnceLock<Opener> = OnceLock::new();
 static COPIER: OnceLock<Copier> = OnceLock::new();
 static PASTER: OnceLock<Paster> = OnceLock::new();
 static DOWNLOADER: OnceLock<Downloader> = OnceLock::new();
@@ -103,6 +104,16 @@ static PICKER: OnceLock<Picker> = OnceLock::new();
 /// How links are opened. The first one set stays.
 pub fn set_opener(open: Opener) {
     let _ = OPENER.set(open);
+}
+
+/// How app links (OpenInApp: `spotify:`, `steam:`, etc.) are opened. The first one set stays.
+pub fn set_app_opener(open: Opener) {
+    let _ = APP_OPENER.set(open);
+}
+
+/// Opens an app link with the registered app opener; `false` when none is set or it refused.
+pub fn open_app(url: &str) -> bool {
+    APP_OPENER.get().is_some_and(|open| open(url))
 }
 
 /// How texts are copied. The first one set stays.

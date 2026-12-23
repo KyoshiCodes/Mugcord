@@ -60,6 +60,27 @@ pub fn ask_full_ready(payload: &mut Val) -> Option<usize> {
     Some(n)
 }
 
+/// Sets `d.client_state.user_settings_version` of an `IDENTIFY` (op 2) to "none cached" (-1), so
+/// `READY` carries `user_settings_proto`: Phoenix keeps the settings on disk and the gateway
+/// leaves them out of `READY`, and BetterFolders has nothing to reorder. Whether it changed.
+pub fn ask_settings(payload: &mut Val) -> bool {
+    if payload.get("op").and_then(Val::as_i64) != Some(2) {
+        return false;
+    }
+    let Some(version) = payload
+        .get_mut("d")
+        .and_then(|d| d.get_mut("client_state"))
+        .and_then(|s| s.get_mut("user_settings_version"))
+    else {
+        return false;
+    };
+    if version.as_i64() == Some(-1) {
+        return false;
+    }
+    *version = Val::from_json(serde_json::json!(-1));
+    true
+}
+
 /// Sets `d.client_state.private_channels_version` of an `IDENTIFY` to "none cached" the same way,
 /// so `READY` carries every DM channel: PinDMs finds a user's DM among them, since the user menu
 /// of Phoenix 0.1.0.2498 gives no channel, and ReadAllNotificationsButton sees every DM's last
