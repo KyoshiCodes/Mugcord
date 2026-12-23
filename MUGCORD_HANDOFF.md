@@ -1,0 +1,103 @@
+# Mugcord — Project Handoff & Continuity Guide
+
+> **Last updated:** 2026-12-23
+> **Repo:** `https://github.com/KyoshiCodes/Mugcord` (**Private**)
+> **Active branch:** `mugcord/restore-deleted-plugins`
+> **Upstream remote:** `https://github.com/Nanda070/phoecord.git` (v1.5.1, GPL-3.0)
+
+This document lets any AI agent or human pick up Mugcord immediately with zero lost context. Update this file locally and push to GitHub after every meaningful task.
+
+---
+
+## 1. Local Machine Paths
+
+| Purpose | Path |
+| :--- | :--- |
+| **Project / Repo** | `C:\Projects\Mugcord` |
+| **Discord Phoenix binary (active)** | `C:\Users\Kyosh\AppData\Local\Discord\phoenix-2.0.101989\Discord.exe` |
+| **PhoeCord installed binaries & loader (v1.5.1)** | `C:\Users\Kyosh\AppData\Local\PhoeCord` |
+| **PhoeCord live config, themes & plugin data** | `C:\Users\Kyosh\AppData\Roaming\phoecord` |
+| **Previous Vencord settings (reference)** | `C:\Users\Kyosh\AppData\Roaming\Vencord\settings\settings.json` |
+| **Winlibs `dlltool.exe` (required for GNU target builds)** | `C:\Users\Kyosh\Documents\Codex\2026-12-22\i-r\work\gcc\mingw64\bin` |
+
+> **Security Rule:** Never commit `ca.key`, `ca.pem`, `dev-token`, `access-gate.json`, `*.log`, `kv.json`, `messages.jsonl`, `deletions.jsonl`, `questmaster.log`, or `updates/` from `%APPDATA%\phoecord`.
+
+---
+
+## 2. Build & Test Commands
+
+Always prepend winlibs `mingw64\bin` to `PATH` when building/testing crates that link `windows-sys` or `getrandom`:
+
+```powershell
+$env:PATH = "C:\Users\Kyosh\Documents\Codex\2026-12-22\i-r\work\gcc\mingw64\bin;$env:PATH"
+
+# Fast plugin check + targeted tests
+cargo test -p phoecord-plugins -- summaries better_role_context better_folders open_in_app
+
+# Loader check
+cargo check -p phoecord-loader
+
+# Build debug binaries (already built once)
+cargo build -p phoecord-loader -p phoecord-cli
+
+# Release build (for live deployment, ~50 MB instead of ~800 MB–1 GB debug)
+cargo build --release -p phoecord-loader -p phoecord-cli
+```
+
+---
+
+## 3. Completed Work (Chronological)
+
+1. **Repo & Profile Setup (`c083494b`, `main`)**
+   - Cloned `Nanda070/phoecord` into `C:\Projects\Mugcord`, renamed upstream to `upstream`, created private `KyoshiCodes/Mugcord` as `origin`.
+   - Snapshotted non-secret config, `kyoshi` theme, and 4 third-party WASM plugins (`copy_sticker_links`, `deleted_history_manager`, `server_info`, `show_hidden_channels`) into `mugcord-profile/`.
+2. **Enabled 3 Installed WASM Plugins (`bb3b06d0`, `main`)**
+   - Added `enabled = true` for `copy_sticker_links`, `server_info`, and `show_hidden_channels` in both live and repo `config.toml`; confirmed hot-reload in `phoecord.log`.
+3. **Vencord Parity Audit & Config Sync (`c616f91a`, `mugcord/restore-deleted-plugins`)**
+   - Compared all 105 enabled plugins in `Vencord\settings\settings.json`:
+     - 73 matched built-in & enabled; 3 matched installed WASM; 21 internal/replaced/N/A; `better_youtube_embeds` covers both `FixYoutubeEmbeds` (`fixBlockedEmbeds=true`) and `YoutubeAdblock` (`blockAds=true`).
+   - Synced exact valid keys in both live & repo `config.toml`:
+     - `spotify_tweaks`: `freeListenAlong=true`, `keepPlayingInVoice=true`, `keepActivityWhenIdle=false`
+     - `better_settings`: `disableFade=true`, `organizeMenu=true`
+     - `server_list_indicators`: `mode="both"`
+     - `typing_indicator`: `indicatorMode="both"`
+     - `better_youtube_embeds`: `fixBlockedEmbeds=true`, `blockAds=true`
+4. **Restored Deleted Upstream Plugins (`c616f91a`, `b38f844c`)**
+   - Restored **`better_role_context`**, **`better_folders`** (including full rail-order loader hook in `ui/lists.rs`, `hooks/lists.rs`, `entry.rs`, `worker.rs`, `ui/restart.rs`, and `ask_settings` in `full_ready.rs`), and **`open_in_app`** (including `APP_OPENER`, `may_open_app`, `open_app_url`).
+   - Left `BlurNSFW`, `CollapseChannels`, and `FontChanger` removed.
+   - Built debug `target\debug\phoecord.exe` and `target\debug\phoecord_loader.dll`.
+5. **New Plugin: `summaries.rs` + Hook-Order Bug Fix (`1fe1e7ae`)**
+   - Implemented `crates/phoecord-plugins/src/summaries.rs` (+ `en`/`ru` `.ftl` files): zero external APIs, bounded memory (`MAX_CHANNELS=64`, `MAX_MESSAGES=60`, `MAX_CONTENT_CHARS=240`), time-gap topic clustering, keyword ranking, jump links via `MenuKind::ChatBar` and `MenuKind::Channel`.
+   - Fixed a real hook-install ordering bug in `crates/phoecord-loader/src/entry.rs` (`set.install_since(before)` was running before `prepare_rail_order`). Zero warnings in `phoecord-loader`.
+   - Unit tests: **19 passed; 0 failed** (`summaries`, `better_folders`, `better_role_context`, `open_in_app`).
+6. **Theme Suite & Higgsfield Assets (current commit)**
+   - **Installed live & repo theme presets** (Obsidian-Emerald `#06100c`, War-Fan Gold `#e6b84c`, Spirit Jade `#3bff9c`):
+     - `kyoshi.toml` (`kyoshi.jpg` — original)
+     - `kyoshi-shrine.toml` (`Main-App-Background.png` / `kyoshi-shrine.png`)
+     - `kyoshi-dawn.toml` (`Kyoshi-Dawn-(Warm-Gold).png` / `kyoshi-dawn.png`)
+     - `kyoshi-storm.toml` (`Kyoshi-Storm-(Cyber-HUD).png` / `kyoshi-storm.png`)
+   - **Brand/UI icons in `mugcord-profile/themes/`:**
+     - `Custom-Mugcord-+-Kyoshi-Server-App-Icon.png`
+     - `War-Fan-(Home-DMs).png` *(white background — ready for transparent cutout)*
+     - `Jade-Seal-(Pinned-Folder).png` *(white background — ready for transparent cutout)*
+     - `Spirit-Lantern-(Voice-Gaming-Folder).png` *(white background — ready for transparent cutout)*
+   - **Asset needing regen:** `Custom-Profile-Modal-Banner.png` (currently 1:1 with a horizontal seam; regenerate in `16:5` or `16:9`).
+
+---
+
+## 4. Machine Side-Note (AntiPod Updater)
+
+Unrelated to Mugcord code, resolved during this session:
+- Both Windows Scheduled Tasks (`AntiPod English Pending Update` & `AntiPod English Upstream Check`) were flashing a terminal window because they ran `powershell.exe -WindowStyle Hidden` directly.
+- Fixed by wrapping them in `C:\Windows\System32\wscript.exe //B //Nologo "C:\Users\Kyosh\Documents\Codex\2026-12-22\i-r\work\run-hidden.vbs" <pending|upstream>`.
+- Changed `AntiPod English Pending Update` from **every 15 minutes** to **daily at 10:05 AM** (right after the 10:00 AM upstream check).
+
+---
+
+## 5. Next Steps / Backlog
+
+1. **Performance:** Profile & optimize `member_count.rs` — live `phoecord.log` showed `800–1358 ms` spikes on `PHOECORD_TIMER` (and `message_logger` `18–33 ms`).
+2. **Release build & deploy:** Run `cargo build --release -p phoecord-loader -p phoecord-cli`, back up `%LOCALAPPDATA%\PhoeCord`, and deploy Mugcord binaries (`phoecord.exe` + `version.dll`).
+3. **Icons polish:** Strip white backgrounds from the 3 new glyph PNGs (`War-Fan`, `Jade-Seal`, `Spirit-Lantern`) into transparent assets, generate `.ico` from the Mugcord icon, and replace `Custom-Profile-Modal-Banner.png` once regenerated in `16:5`/`16:9`.
+4. **`FullUserInChatbox`:** Implement Stage 1 (`MenuKind::ChatBar` user-lookup/mention preview modal from gateway member state).
+5. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once live-tested.
