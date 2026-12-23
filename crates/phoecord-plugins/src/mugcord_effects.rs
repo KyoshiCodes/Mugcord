@@ -1,13 +1,11 @@
-//! MugcordEffects: bounded, pass-through seasonal & event ambient effects engine for Mugcord
-//! (MVP 2 per `docs/MUGCORD_STUDIO_DESIGN.md`).
+//! MugcordEffects: bounded, interactive seasonal, weather & disaster ambient effects engine
+//! for Mugcord (`docs/MUGCORD_STUDIO_DESIGN.md`).
 //!
-//! Hard performance & comfort guardrails:
-//! - Strictly capped at [`MAX_PARTICLES_CAP`] (40) active particles.
-//! - Target [`FPS_CAP`] (30 FPS) step budget; completely skips simulation when unfocused/minimized
-//!   and `pauseWhenUnfocused` is enabled.
+//! Guardrails:
+//! - Strictly capped at [`MAX_PARTICLES_CAP`] (64) active particles.
+//! - Target [`FPS_CAP`] (30 FPS) step budget; skips simulation when unfocused/minimized.
+//! - Supports growing snow-cap accumulation (`snow_bins` heightmap) and cursor-reactive wind.
 //! - Audio is **off by default** and volume-capped at [`MAX_AUDIO_VOLUME`] (25%).
-//! - Presets: `auto`, `winter`, `spring`, `summer`, `autumn`, `storm`, `kyoshi`, `celebration`,
-//!   `off`.
 
 use phoecord_core::{
     Event, EventKind, Host, Layer, Manifest, MenuEntry, MenuKind, Plugin, UiEvent, Verdict,
@@ -17,18 +15,27 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 pub const PLUGIN_ID: &str = "mugcord_effects";
 const MENU_CYCLE: &str = "mugcord_effects_cycle";
 
-pub const MAX_PARTICLES_CAP: usize = 40;
-pub const DEFAULT_PARTICLES: usize = 32;
+pub const MAX_PARTICLES_CAP: usize = 64;
+pub const DEFAULT_PARTICLES: usize = 42;
+pub const SNOW_BINS: usize = 128;
+pub const MAX_SNOW_PX: f32 = 16.0;
 pub const FPS_CAP: u32 = 30;
 pub const MAX_AUDIO_VOLUME: i64 = 25;
 
 pub const PRESETS: &[&str] = &[
     "auto",
     "winter",
+    "christmas",
+    "blizzard",
     "spring",
     "summer",
     "autumn",
+    "halloween",
     "storm",
+    "lightning",
+    "sandstorm",
+    "tornado",
+    "hurricane",
     "kyoshi",
     "celebration",
     "off",
@@ -37,10 +44,17 @@ pub const PRESETS: &[&str] = &[
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Season {
     Winter,
+    Christmas,
+    Blizzard,
     Spring,
     Summer,
     Autumn,
+    Halloween,
     Storm,
+    Lightning,
+    Sandstorm,
+    Tornado,
+    Hurricane,
     Kyoshi,
     Celebration,
     Off,
@@ -50,10 +64,17 @@ impl Season {
     pub fn as_str(self) -> &'static str {
         match self {
             Season::Winter => "winter",
+            Season::Christmas => "christmas",
+            Season::Blizzard => "blizzard",
             Season::Spring => "spring",
             Season::Summer => "summer",
             Season::Autumn => "autumn",
+            Season::Halloween => "halloween",
             Season::Storm => "storm",
+            Season::Lightning => "lightning",
+            Season::Sandstorm => "sandstorm",
+            Season::Tornado => "tornado",
+            Season::Hurricane => "hurricane",
             Season::Kyoshi => "kyoshi",
             Season::Celebration => "celebration",
             Season::Off => "off",
@@ -63,10 +84,17 @@ impl Season {
     pub fn from_preset(preset: &str, month: u8) -> Self {
         match preset {
             "winter" => Season::Winter,
+            "christmas" => Season::Christmas,
+            "blizzard" => Season::Blizzard,
             "spring" => Season::Spring,
             "summer" => Season::Summer,
             "autumn" => Season::Autumn,
+            "halloween" => Season::Halloween,
             "storm" => Season::Storm,
+            "lightning" => Season::Lightning,
+            "sandstorm" => Season::Sandstorm,
+            "tornado" => Season::Tornado,
+            "hurricane" => Season::Hurricane,
             "kyoshi" => Season::Kyoshi,
             "celebration" => Season::Celebration,
             "off" => Season::Off,
@@ -77,29 +105,39 @@ impl Season {
     pub fn next(self) -> Self {
         match self {
             Season::Kyoshi => Season::Winter,
-            Season::Winter => Season::Spring,
+            Season::Winter => Season::Christmas,
+            Season::Christmas => Season::Blizzard,
+            Season::Blizzard => Season::Spring,
             Season::Spring => Season::Summer,
             Season::Summer => Season::Autumn,
-            Season::Autumn => Season::Storm,
-            Season::Storm => Season::Celebration,
+            Season::Autumn => Season::Halloween,
+            Season::Halloween => Season::Storm,
+            Season::Storm => Season::Lightning,
+            Season::Lightning => Season::Sandstorm,
+            Season::Sandstorm => Season::Tornado,
+            Season::Tornado => Season::Hurricane,
+            Season::Hurricane => Season::Celebration,
             Season::Celebration => Season::Off,
             Season::Off => Season::Kyoshi,
         }
     }
 
-    /// Subtle panel-top accumulation cap enabled for winter snow themes.
+    /// Growing organic snowdrift accumulation enabled for snow/holiday winter presets.
     pub fn accumulates_on_panels(self) -> bool {
-        matches!(self, Season::Winter)
+        matches!(self, Season::Winter | Season::Christmas | Season::Blizzard)
     }
 }
 
 /// Maps calendar month (1..=12) to its default ambient season.
 pub fn season_for_month(month: u8) -> Season {
     match month {
-        12 | 1 | 2 => Season::Winter,
+        12 => Season::Christmas,
+        1 | 2 => Season::Winter,
         3 | 4 | 5 => Season::Spring,
         6 | 7 | 8 => Season::Summer,
-        9 | 10 | 11 => Season::Autumn,
+        9 => Season::Autumn,
+        10 => Season::Halloween,
+        11 => Season::Autumn,
         _ => Season::Kyoshi,
     }
 }
@@ -112,6 +150,7 @@ pub struct Particle {
     pub vy: f32,
     pub size: f32,
     pub alpha: f32,
+    pub phase: f32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -121,6 +160,10 @@ pub struct EffectsState {
     pub pause_when_unfocused: bool,
     pub audio_enabled: bool,
     pub audio_volume: i64,
+    pub time_secs: f32,
+    pub lightning_flash: f32,
+    pub next_lightning: f32,
+    pub snow_bins: Vec<f32>,
     pub particles: Vec<Particle>,
 }
 
@@ -139,6 +182,10 @@ impl EffectsState {
             pause_when_unfocused: true,
             audio_enabled: false,
             audio_volume: 15,
+            time_secs: 0.0,
+            lightning_flash: 0.0,
+            next_lightning: 3.5,
+            snow_bins: vec![0.0; SNOW_BINS],
             particles: Vec::with_capacity(cap),
         };
         s.seed_particles();
@@ -147,44 +194,123 @@ impl EffectsState {
 
     pub fn seed_particles(&mut self) {
         self.particles.clear();
+        self.snow_bins.fill(0.0);
+        self.lightning_flash = 0.0;
         if self.season == Season::Off || self.max_particles == 0 {
             return;
         }
         let (base_vx, base_vy) = match self.season {
-            Season::Winter => (0.015, 0.06),
+            Season::Winter | Season::Christmas => (0.015, 0.065),
+            Season::Blizzard => (-0.22, 0.19),
             Season::Spring => (0.035, 0.045),
-            Season::Summer => (0.01, -0.035),
-            Season::Autumn => (0.04, 0.055),
-            Season::Storm => (-0.09, 0.32),
+            Season::Summer => (0.012, -0.035),
+            Season::Autumn | Season::Halloween => (0.045, 0.055),
+            Season::Storm | Season::Lightning => (-0.11, 0.36),
+            Season::Sandstorm => (0.42, 0.04),
+            Season::Tornado => (0.0, -0.08),
+            Season::Hurricane => (-0.26, 0.28),
             Season::Kyoshi => (0.012, -0.025),
-            Season::Celebration => (0.02, 0.09),
+            Season::Celebration => (0.02, 0.095),
             Season::Off => (0.0, 0.0),
         };
         for i in 0..self.max_particles {
             let fi = i as f32 / self.max_particles.max(1) as f32;
-            let jitter = ((i * 37) % 100) as f32 / 100.0;
+            let jitter = ((i * 37 + 13) % 100) as f32 / 100.0;
             self.particles.push(Particle {
                 x: fi,
                 y: jitter,
                 vx: base_vx * (0.7 + 0.6 * jitter),
                 vy: base_vy * (0.7 + 0.6 * fi),
                 size: 2.0 + 3.0 * jitter,
-                alpha: 0.25 + 0.35 * (1.0 - jitter),
+                alpha: 0.28 + 0.38 * (1.0 - jitter),
+                phase: jitter * 6.283,
             });
         }
     }
 
-    /// Advances simulation by `dt_secs`. Returns `false` when paused/off (zero work performed).
-    pub fn step(&mut self, dt_secs: f32, focused: bool) -> bool {
+    /// Advances simulation by `dt_secs` with optional normalized cursor `(mx, my)` in `0..=1`.
+    pub fn step_with_cursor(&mut self, dt_secs: f32, focused: bool, cursor: Option<(f32, f32)>) -> bool {
         if self.season == Season::Off || (self.pause_when_unfocused && !focused) {
             return false;
         }
         let dt = dt_secs.clamp(0.0, 1.0 / FPS_CAP as f32 * 2.0);
+        self.time_secs += dt;
+
+        // Lightning flash decay & trigger
+        if self.season == Season::Lightning {
+            self.lightning_flash = (self.lightning_flash - dt * 2.8).max(0.0);
+            self.next_lightning -= dt;
+            if self.next_lightning <= 0.0 {
+                self.lightning_flash = 0.85;
+                self.next_lightning = 3.0 + ((self.time_secs * 17.3).fract() * 5.0);
+            }
+        } else {
+            self.lightning_flash = 0.0;
+        }
+
+        // Gentle snow melt/settle so snowdrifts stay organic and never overtake UI
+        if self.season.accumulates_on_panels() {
+            for b in &mut self.snow_bins {
+                *b = (*b - dt * 0.04).max(0.0);
+            }
+        }
+
+        let funnel_cx = 0.5 + 0.28 * (self.time_secs * 0.35).sin();
         for p in &mut self.particles {
-            p.x = (p.x + p.vx * dt).rem_euclid(1.0);
-            p.y = (p.y + p.vy * dt).rem_euclid(1.0);
+            let prev_y = p.y;
+            match self.season {
+                Season::Tornado => {
+                    // Swirling vortex funnel
+                    let dy = p.y - 0.5;
+                    let radius = 0.03 + 0.14 * (1.0 - p.y).clamp(0.0, 1.0);
+                    p.phase = (p.phase + dt * (5.5 + 3.0 * (1.0 - p.y))).rem_euclid(6.283);
+                    p.x = (funnel_cx + radius * p.phase.cos()).rem_euclid(1.0);
+                    p.y = (p.y + p.vy * dt + dy * 0.02 * dt).rem_euclid(1.0);
+                }
+                Season::Hurricane => {
+                    // Spiral eye + gusting rainband
+                    let dx = p.x - 0.5;
+                    let dy = p.y - 0.5;
+                    let swirl_x = -dy * 0.65;
+                    let swirl_y = dx * 0.65;
+                    p.x = (p.x + (p.vx + swirl_x) * dt).rem_euclid(1.0);
+                    p.y = (p.y + (p.vy + swirl_y) * dt).rem_euclid(1.0);
+                }
+                _ => {
+                    let sway = (self.time_secs * 1.6 + p.phase).sin() * 0.012;
+                    p.x = (p.x + (p.vx + sway) * dt).rem_euclid(1.0);
+                    p.y = (p.y + p.vy * dt).rem_euclid(1.0);
+                }
+            }
+
+            // Cursor-reactive wind repulsion
+            if let Some((mx, my)) = cursor {
+                let dx = p.x - mx;
+                let dy = p.y - my;
+                let dist2 = dx * dx + dy * dy;
+                if dist2 > 0.0001 && dist2 < 0.018 {
+                    let push = (0.018 - dist2) * 1.8 * dt;
+                    p.x = (p.x + dx * push * 12.0).rem_euclid(1.0);
+                    p.y = (p.y + dy * push * 12.0).rem_euclid(1.0);
+                }
+            }
+
+            // Accumulate snow when a flake wraps past the bottom edge
+            if self.season.accumulates_on_panels() && prev_y > 0.85 && p.y < 0.15 {
+                let bin = ((p.x * SNOW_BINS as f32) as usize).min(SNOW_BINS - 1);
+                let add = if self.season == Season::Blizzard { 0.85 } else { 0.55 };
+                for offset in [-1isize, 0, 1] {
+                    let idx = (bin as isize + offset).clamp(0, (SNOW_BINS - 1) as isize) as usize;
+                    let weight = if offset == 0 { 1.0 } else { 0.55 };
+                    self.snow_bins[idx] = (self.snow_bins[idx] + add * weight).min(MAX_SNOW_PX);
+                }
+            }
         }
         true
+    }
+
+    pub fn step(&mut self, dt_secs: f32, focused: bool) -> bool {
+        self.step_with_cursor(dt_secs, focused, None)
     }
 
     pub fn apply_host(&mut self, host: &dyn Host, month: u8) {
@@ -249,7 +375,7 @@ impl MugcordEffects {
             PLUGIN_ID,
             "MugcordEffects",
             env!("CARGO_PKG_VERSION"),
-            "Bounded, pass-through seasonal & event ambient effects engine",
+            "Bounded, interactive seasonal, weather & disaster ambient effects engine",
         );
         m.authors = vec!["KyoshiCodes".into()];
         m.layers = vec![Layer::Ui];
@@ -283,7 +409,9 @@ impl Plugin for MugcordEffects {
                 self.model.with_mut(|s| s.apply_host(host, 12));
                 Verdict::Pass
             }
-            Event::Ui(UiEvent::MenuAction { entry, .. }) if entry == MENU_CYCLE => {
+            Event::Ui(UiEvent::TitleBarAction { entry, .. } | UiEvent::MenuAction { entry, .. })
+                if entry == MENU_CYCLE =>
+            {
                 let (season, count) = self.model.with_mut(|s| {
                     s.season = s.season.next();
                     s.seed_particles();
@@ -324,14 +452,25 @@ mod tests {
     }
 
     #[test]
+    fn snow_accumulates_over_time_and_stays_bounded() {
+        let mut st = EffectsState::new(Season::Blizzard, 32);
+        for _ in 0..300 {
+            st.step(0.033, true);
+        }
+        let max_bin = st.snow_bins.iter().copied().fold(0.0f32, f32::max);
+        assert!(max_bin > 0.5, "snow should accumulate over time");
+        assert!(max_bin <= MAX_SNOW_PX, "snow must stay capped");
+    }
+
+    #[test]
     fn auto_season_and_cycle_cover_all_presets() {
-        assert_eq!(season_for_month(12), Season::Winter);
+        assert_eq!(season_for_month(12), Season::Christmas);
         assert_eq!(season_for_month(4), Season::Spring);
         assert_eq!(season_for_month(7), Season::Summer);
-        assert_eq!(season_for_month(10), Season::Autumn);
+        assert_eq!(season_for_month(10), Season::Halloween);
 
         let mut s = Season::Kyoshi;
-        for _ in 0..8 {
+        for _ in 0..15 {
             s = s.next();
         }
         assert_eq!(s, Season::Kyoshi);

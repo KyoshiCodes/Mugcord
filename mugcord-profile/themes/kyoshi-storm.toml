@@ -353,7 +353,7 @@ css = '''
 }
 
 /* Floating Account / Voice User Panel. */
-#user-panels { left: -8dpx; bottom: -8dpx; background: rgba(6, 16, 12, 0.94); border: 2px solid transparent; padding-top: 6px; overflow: hidden; }
+#user-panels { left: -8dpx; bottom: -8dpx; background: rgba(6, 16, 12, 0.94); border: 2px solid transparent; overflow: visible; }
 #user-panels::before {
     content: "";
     position: absolute;

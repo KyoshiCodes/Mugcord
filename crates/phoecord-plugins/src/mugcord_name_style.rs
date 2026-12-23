@@ -223,28 +223,36 @@ impl Plugin for MugcordNameStyle {
                 self.model.set(NameStyleConfig::from_host(host));
                 Verdict::Pass
             }
+            Event::Ui(UiEvent::TitleBarAction { entry, channel_id }) if entry == MENU_PREVIEW => {
+                self.preview(host, channel_id);
+                Verdict::Pass
+            }
             Event::Ui(UiEvent::MenuAction {
                 entry, channel_id, ..
             }) if entry == MENU_PREVIEW => {
-                let cfg = NameStyleConfig::from_host(host);
-                self.model.set(cfg.clone());
-                let title = host.t("mns-title", &[]);
-                let summary = cfg.summary();
-                if channel_id != 0 {
-                    let body = host.t("mns-preview-msg", &[("summary", &summary)]);
-                    let mut frame = local_message(channel_id, &body);
-                    if let (Some(d), Some(g)) =
-                        (frame.get_mut("d"), host.channel_guild(channel_id))
-                    {
-                        d.set("guild_id", Val::Str(g.to_string()));
-                    }
-                    host.emit_dispatch(frame);
-                } else {
-                    host.notify(&title, &summary);
-                }
+                self.preview(host, (channel_id != 0).then_some(channel_id));
                 Verdict::Pass
             }
             _ => Verdict::Pass,
+        }
+    }
+}
+
+impl MugcordNameStyle {
+    fn preview(&self, host: &mut dyn Host, channel: Option<u64>) {
+        let cfg = NameStyleConfig::from_host(host);
+        self.model.set(cfg.clone());
+        let title = host.t("mns-title", &[]);
+        let summary = cfg.summary();
+        if let Some(ch) = channel {
+            let body = host.t("mns-preview-msg", &[("summary", &summary)]);
+            let mut frame = local_message(ch, &body);
+            if let (Some(d), Some(g)) = (frame.get_mut("d"), host.channel_guild(ch)) {
+                d.set("guild_id", Val::Str(g.to_string()));
+            }
+            host.emit_dispatch(frame);
+        } else {
+            host.notify(&title, &summary);
         }
     }
 }

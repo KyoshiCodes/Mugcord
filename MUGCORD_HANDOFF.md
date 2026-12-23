@@ -100,10 +100,13 @@ cargo build --release -p phoecord-loader -p phoecord-cli
 13. **Shortcuts Fixed + `mugcord_name_style` Hook Wired (`3f33d249`)**
     - Updated **both** Start Menu (`Programs\Discord Phoenix (PhoeCord).lnk`) and **Pinned TaskBar** (`User Pinned\TaskBar\Discord Phoenix (PhoeCord).lnk`) to target `C:\Users\Kyosh\AppData\Local\PhoeCord\phoecord.exe` with `launch --channel phoenix` (required for `version.dll` injection; raw `launch -- <path>` skips loader injection) and custom icon `C:\Projects\Mugcord\mugcord-profile\themes\icons\mugcord.ico`.
     - Wired `mugcord_name_style::shared_style()` live into `crates/phoecord-loader/src/hooks/row_ui.rs` (`Plugins::name_color`) and `crates/phoecord-loader/src/worker.rs` so colors/gradients/patterns animate across message headers (`47 passed; 0 failed` in `phoecord-loader -- row_ui`).
-14. **Wired `mugcord_effects` Click-Through Overlay + Deployed Updated Release Binaries (current commit)**
-    - Added `crates/phoecord-loader/src/effects_window.rs` (wired into `lib.rs`, `entry.rs`, `ui/restart.rs`): transparent, click-through (`WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`) Win32 overlay owned by Discord's main `HWND`, 30 FPS cap, reused DIB section, winter snow-cap accumulation along top border, automatic hide/sleep when minimized or unfocused.
-    - Enabled `[plugins.mugcord_name_style]` (`kyoshi_gold_jade`, `gradient`, `war-fan`) and `[plugins.mugcord_effects]` (`auto`, `maxParticles = 32`, `pauseWhenUnfocused = true`, `audioEnabled = false`) in both live and repo `config.toml`.
-    - Rebuilt `--release` (`phoecord-loader` + `phoecord-cli`) and deployed `phoecord.exe` & `loader\version.dll` to `%LOCALAPPDATA%\PhoeCord`.
+15. **TitleBar Clicks, Interactive Weather/Snowdrift, `#user-panels` Clip & Taskbar `WM_SETICON` (current commit)**
+    - Registered Mugcord in `C:\Projects\Kyoshi-Island\10-Projects\mugcord\` (`STATE.md`, `CONVENTIONS.md`, `TASKS.md`, `10-Projects/README.md`, `00-Meta/PROJECTS.md`).
+    - Fixed `#user-panels` clipping in all 4 `kyoshi*.toml` themes (removed `padding-top: 6px; overflow: hidden;` so Quest cards are unclipped).
+    - Fixed `UiEvent::TitleBarAction` handling in `mugcord_name_style.rs` and `mugcord_effects.rs` so **Name Style Preview** and **Cycle Seasonal Effect** titlebar buttons work.
+    - Upgraded `mugcord_effects.rs` & `effects_window.rs`: growing organic snowdrift accumulation (`snow_bins`), cursor-reactive wind repulsion, and presets `christmas`, `blizzard`, `halloween`, `lightning` (flash + bolt), `sandstorm`, `tornado`, `hurricane` (`5 passed; 0 failed`).
+    - Updated `crates/phoecord-loader/src/taskbar.rs` to set Discord's main `HWND` icon via `WM_SETICON` (`ICON_BIG` / `ICON_SMALL`) from `%APPDATA%\phoecord\mugcord.ico` + `RelaunchIconResource`.
+    - Rebuilt `--release` and deployed `phoecord.exe` & `loader\version.dll` to `%LOCALAPPDATA%\PhoeCord`.
 
 ---
 
@@ -118,6 +121,10 @@ Unrelated to Mugcord code, resolved during this session:
 
 ## 5. Next Steps / Backlog
 
-1. **Live smoke test:** Launch Discord via your **pinned TaskBar or Start Menu shortcut** and verify `Kyoshi Shrine` (with `#user-panels` overlap fixed), `mugcord_name_style`, `mugcord_effects` seasonal overlay, `BetterFolders`, `Summaries`, and `FullUserInChatbox`.
-2. **Optional polish:** Add client-side icon glyph drawing in `row_ui.rs` and optional low-volume ambient audio playback in `effects_window.rs` (MVP 3).
+1. **Live smoke test:** Click your pinned taskbar icon to verify:
+   - `mugcord.ico` on the running taskbar button
+   - Unclipped Quest card in `#user-panels`
+   - Working **Name Style Preview** & **Cycle Seasonal Effect** titlebar buttons
+   - Growing snowdrift accumulation & cursor-reactive wind
+2. **Themed UI decorations (next):** Santa hat on Friends icon, Christmas trees / winter decor, Halloween elements, and username icon glyph rendering in `row_ui.rs`.
 3. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once satisfied with live testing.

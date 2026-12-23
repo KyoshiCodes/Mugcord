@@ -1,9 +1,14 @@
-//! Seasonal & event ambient effects overlay for Mugcord (`mugcord_effects`).
+//! Seasonal, weather & disaster ambient effects overlay for Mugcord (`mugcord_effects`).
 //!
 //! Uses a transparent, click-through (`WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`)
 //! popup owned by Discord's main window — identical in architecture to [`crate::oneko_window`].
-//! Zero GPUI hooks, zero click/scroll interception, automatic hide/sleep when minimized or
-//! unfocused, and a single reused DIB section at 30 FPS (`FPS_CAP`).
+//! Features:
+//! - Growing organic snowdrift accumulation (`snow_bins`) along the bottom edge + top frost.
+//! - Cursor-reactive wind/repulsion (`GetCursorPos` + `ScreenToClient`).
+//! - Advanced weather & holiday presets: `winter`, `christmas`, `blizzard`, `spring`, `summer`,
+//!   `autumn`, `halloween`, `storm`, `lightning`, `sandstorm`, `tornado`, `hurricane`, `kyoshi`,
+//!   `celebration`, `off`.
+//! - Hard 30 FPS cap and automatic hide/sleep (`200 ms`) when minimized or unfocused.
 
 pub const ID: &str = phoecord_plugins::mugcord_effects::PLUGIN_ID;
 
@@ -30,7 +35,8 @@ pub fn start() {
 mod win {
     use crate::log::Logger;
     use phoecord_plugins::mugcord_effects::{
-        DEFAULT_PARTICLES, EffectsState, FPS_CAP, MAX_PARTICLES_CAP, Season, shared_effects,
+        DEFAULT_PARTICLES, EffectsState, FPS_CAP, MAX_PARTICLES_CAP, SNOW_BINS, Season,
+        shared_effects,
     };
     use std::time::{Duration, Instant};
     use windows_sys::Win32::Foundation::{
@@ -39,15 +45,15 @@ mod win {
     use windows_sys::Win32::Graphics::Gdi::{
         AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
         ClientToScreen, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC,
-        DeleteObject, GetDC, HDC, HGDIOBJ, ReleaseDC, SelectObject,
+        DeleteObject, GetDC, HDC, HGDIOBJ, ReleaseDC, ScreenToClient, SelectObject,
     };
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::System::Threading::GetCurrentProcessId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EnumWindows, GW_OWNER,
-        GetClientRect, GetForegroundWindow, GetWindowThreadProcessId, GetWindow, IsIconic,
-        IsWindow, IsWindowVisible, MSG, PM_REMOVE, PeekMessageW, RegisterClassExW, SW_HIDE,
-        SW_SHOWNOACTIVATE, ShowWindow, TranslateMessage, ULW_ALPHA, UpdateLayeredWindow,
+        GetClientRect, GetCursorPos, GetForegroundWindow, GetWindow, GetWindowThreadProcessId,
+        IsIconic, IsWindow, IsWindowVisible, MSG, PM_REMOVE, PeekMessageW, RegisterClassExW,
+        SW_HIDE, SW_SHOWNOACTIVATE, ShowWindow, TranslateMessage, ULW_ALPHA, UpdateLayeredWindow,
         WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
         WS_POPUP,
     };
@@ -111,19 +117,25 @@ mod win {
 
     fn season_rgb(season: Season, idx: usize) -> (u8, u8, u8) {
         match season {
-            Season::Winter => (235, 245, 255),
+            Season::Winter | Season::Blizzard => (235, 245, 255),
+            Season::Christmas => match idx % 5 {
+                0 => (230, 184, 76),  // gold ornament
+                1 => (220, 68, 76),   // festive crimson
+                2 => (59, 255, 156),  // evergreen jade
+                _ => (238, 246, 255), // snow
+            },
             Season::Spring => {
                 if idx % 3 == 0 {
-                    (230, 184, 76) // warm gold accent
+                    (230, 184, 76)
                 } else {
-                    (247, 184, 204) // sakura pink
+                    (247, 184, 204)
                 }
             }
             Season::Summer => {
                 if idx % 2 == 0 {
-                    (59, 255, 156) // spirit jade firefly
+                    (59, 255, 156)
                 } else {
-                    (245, 215, 127) // warm lantern gold
+                    (245, 215, 127)
                 }
             }
             Season::Autumn => match idx % 3 {
@@ -131,12 +143,23 @@ mod win {
                 1 => (209, 92, 62),
                 _ => (230, 184, 76),
             },
-            Season::Storm => (140, 210, 230),
+            Season::Halloween => match idx % 3 {
+                0 => (249, 115, 22), // pumpkin orange
+                1 => (168, 85, 247), // spooky violet
+                _ => (230, 184, 76), // candle gold
+            },
+            Season::Storm | Season::Lightning => (150, 215, 235),
+            Season::Sandstorm => match idx % 2 {
+                0 => (218, 178, 108),
+                _ => (194, 148, 84),
+            },
+            Season::Tornado => (175, 195, 205),
+            Season::Hurricane => (135, 205, 225),
             Season::Kyoshi => {
                 if idx % 3 == 0 {
-                    (230, 184, 76) // War-Fan Gold dust
+                    (230, 184, 76)
                 } else {
-                    (59, 255, 156) // Spirit Jade wisp
+                    (59, 255, 156)
                 }
             }
             Season::Celebration => match idx % 3 {
@@ -148,7 +171,6 @@ mod win {
         }
     }
 
-    /// Premultiplied BGRA pixel blend (`src` over transparent buffer).
     #[inline]
     fn blend_pixel(buf: &mut [u8], w: i32, h: i32, x: i32, y: i32, r: u8, g: u8, b: u8, a: u8) {
         if x < 0 || y < 0 || x >= w || y >= h || a == 0 {
@@ -166,47 +188,91 @@ mod win {
         buf[off + 3] = a.saturating_add(((buf[off + 3] as u16 * inv) / 255) as u8);
     }
 
+    fn draw_snow_drift(buf: &mut [u8], w: i32, h: i32, state: &EffectsState) {
+        let bins = state.snow_bins.len().min(SNOW_BINS);
+        if bins < 2 {
+            return;
+        }
+        for x in 0..w {
+            let pos = (x as f32 / w.max(1) as f32) * (bins - 1) as f32;
+            let i0 = (pos.floor() as usize).min(bins - 1);
+            let i1 = (i0 + 1).min(bins - 1);
+            let frac = pos - i0 as f32;
+            let drift_h = state.snow_bins[i0] * (1.0 - frac) + state.snow_bins[i1] * frac;
+            let px_h = drift_h.round() as i32;
+            if px_h <= 0 {
+                continue;
+            }
+            for dy in 0..px_h.min(h) {
+                let y = h - 1 - dy;
+                let a = if dy == px_h - 1 { 150 } else { 115 };
+                blend_pixel(buf, w, h, x, y, 232, 243, 255, a);
+            }
+        }
+    }
+
     fn draw_frame(buf: &mut [u8], w: i32, h: i32, state: &EffectsState) {
         buf.fill(0);
         if state.season == Season::Off || w <= 0 || h <= 0 {
             return;
         }
 
-        // Subtle winter snow-cap along top window border (never covers UI controls)
-        if state.season.accumulates_on_panels() {
+        // Lightning flash atmospheric edge glow + forked bolt
+        if state.season == Season::Lightning && state.lightning_flash > 0.05 {
+            let flash_a = (state.lightning_flash * 48.0).clamp(0.0, 48.0) as u8;
             for x in 0..w {
-                let wave = ((x as f32 * 0.04).sin() + 1.0) * 1.2;
-                let cap_h = (1.5 + wave) as i32;
-                for y in 0..cap_h.min(h) {
-                    let a = if y == 0 { 95 } else { 55 };
-                    blend_pixel(buf, w, h, x, y, 235, 245, 255, a);
+                for y in 0..6.min(h) {
+                    blend_pixel(buf, w, h, x, y, 200, 230, 255, flash_a);
                 }
             }
+            if state.lightning_flash > 0.45 {
+                let mut bx = (w as f32 * 0.78) as i32;
+                let bolt_a = (state.lightning_flash * 210.0).min(210.0) as u8;
+                for y in 0..(h / 3) {
+                    if y % 14 == 0 {
+                        bx += if (y / 14) % 2 == 0 { -6 } else { 7 };
+                    }
+                    blend_pixel(buf, w, h, bx, y, 225, 242, 255, bolt_a);
+                    blend_pixel(buf, w, h, bx + 1, y, 160, 215, 255, bolt_a / 2);
+                }
+            }
+        }
+
+        // Growing snowdrift accumulation on winter / christmas / blizzard
+        if state.season.accumulates_on_panels() {
+            draw_snow_drift(buf, w, h, state);
         }
 
         for (i, p) in state.particles.iter().enumerate() {
             let cx = (p.x * w as f32) as i32;
             let cy = (p.y * h as f32) as i32;
             let (r, g, b) = season_rgb(state.season, i);
-            let a = (p.alpha * 255.0).clamp(10.0, 180.0) as u8;
+            let a = (p.alpha * 255.0).clamp(12.0, 190.0) as u8;
 
-            if state.season == Season::Storm {
-                // Diagonal rain streak
-                let len = (p.size * 3.0) as i32;
-                for step in 0..len {
-                    blend_pixel(buf, w, h, cx - step / 3, cy + step, r, g, b, a);
+            match state.season {
+                Season::Storm | Season::Lightning | Season::Hurricane => {
+                    let len = (p.size * 3.2) as i32;
+                    for step in 0..len {
+                        blend_pixel(buf, w, h, cx - step / 3, cy + step, r, g, b, a);
+                    }
                 }
-            } else {
-                // Soft circular particle
-                let rad = p.size.round().clamp(1.0, 4.0) as i32;
-                let rad2 = rad * rad;
-                for dy in -rad..=rad {
-                    for dx in -rad..=rad {
-                        let d2 = dx * dx + dy * dy;
-                        if d2 <= rad2 {
-                            let falloff = 1.0 - (d2 as f32 / (rad2 as f32 + 1.0));
-                            let pa = ((a as f32) * falloff) as u8;
-                            blend_pixel(buf, w, h, cx + dx, cy + dy, r, g, b, pa);
+                Season::Sandstorm => {
+                    let len = (p.size * 3.5) as i32;
+                    for step in 0..len {
+                        blend_pixel(buf, w, h, cx + step, cy + step / 8, r, g, b, a);
+                    }
+                }
+                _ => {
+                    let rad = p.size.round().clamp(1.0, 4.0) as i32;
+                    let rad2 = rad * rad;
+                    for dy in -rad..=rad {
+                        for dx in -rad..=rad {
+                            let d2 = dx * dx + dy * dy;
+                            if d2 <= rad2 {
+                                let falloff = 1.0 - (d2 as f32 / (rad2 as f32 + 1.0));
+                                let pa = ((a as f32) * falloff) as u8;
+                                blend_pixel(buf, w, h, cx + dx, cy + dy, r, g, b, pa);
+                            }
                         }
                     }
                 }
@@ -340,7 +406,7 @@ mod win {
         if hwnd.is_null() {
             return Err("CreateWindowExW failed".into());
         }
-        log.log("mugcord_effects: overlay started (click-through, 30 FPS cap)");
+        log.log("mugcord_effects: overlay started (click-through, interactive, 30 FPS cap)");
 
         let mut surface: Option<DibSurface> = None;
         let mut shown = false;
@@ -365,61 +431,78 @@ mod win {
             let dt = now.duration_since(last).as_secs_f32();
             last = now;
 
-            let stepped = visible
-                && model.with_mut(|st| {
-                    if st.step(dt, focused) {
-                        Some(st.clone())
-                    } else {
-                        None
-                    }
-                })
-                .is_some_and(|snapshot| {
-                    let mut rc: RECT = unsafe { std::mem::zeroed() };
-                    if unsafe { GetClientRect(owner, &mut rc) } == 0 {
-                        return false;
-                    }
-                    let w = (rc.right - rc.left).max(1);
-                    let h = (rc.bottom - rc.top).max(1);
-                    let mut pt = POINT {
-                        x: rc.left,
-                        y: rc.top,
-                    };
-                    unsafe { ClientToScreen(owner, &mut pt) };
+            let mut rc: RECT = unsafe { std::mem::zeroed() };
+            let has_rect = visible && unsafe { GetClientRect(owner, &mut rc) } != 0;
+            let w = (rc.right - rc.left).max(1);
+            let h = (rc.bottom - rc.top).max(1);
 
-                    let screen_dc = unsafe { GetDC(std::ptr::null_mut()) };
-                    if screen_dc.is_null() {
-                        return false;
-                    }
-                    if surface.as_ref().is_none_or(|s| s.w != w || s.h != h) {
-                        surface = DibSurface::new(screen_dc, w, h).ok();
-                    }
-                    if let Some(surf) = surface.as_mut() {
-                        draw_frame(surf.as_mut_slice(), w, h, &snapshot);
-                        let size = WSIZE { cx: w, cy: h };
-                        let src_pt = POINT { x: 0, y: 0 };
-                        let blend = BLENDFUNCTION {
-                            BlendOp: AC_SRC_OVER as u8,
-                            BlendFlags: 0,
-                            SourceConstantAlpha: 255,
-                            AlphaFormat: AC_SRC_ALPHA as u8,
-                        };
-                        unsafe {
-                            UpdateLayeredWindow(
-                                hwnd,
-                                screen_dc,
-                                &pt,
-                                &size,
-                                surf.hdc,
-                                &src_pt,
-                                0,
-                                &blend,
-                                ULW_ALPHA,
-                            );
+            let cursor = if has_rect && focused {
+                let mut cur = POINT { x: 0, y: 0 };
+                if unsafe { GetCursorPos(&mut cur) } != 0
+                    && unsafe { ScreenToClient(owner, &mut cur) } != 0
+                    && cur.x >= 0
+                    && cur.y >= 0
+                    && cur.x < w
+                    && cur.y < h
+                {
+                    Some((cur.x as f32 / w as f32, cur.y as f32 / h as f32))
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+
+            let stepped = has_rect
+                && model
+                    .with_mut(|st| {
+                        if st.step_with_cursor(dt, focused, cursor) {
+                            Some(st.clone())
+                        } else {
+                            None
                         }
-                    }
-                    unsafe { ReleaseDC(std::ptr::null_mut(), screen_dc) };
-                    true
-                });
+                    })
+                    .is_some_and(|snapshot| {
+                        let mut pt = POINT {
+                            x: rc.left,
+                            y: rc.top,
+                        };
+                        unsafe { ClientToScreen(owner, &mut pt) };
+
+                        let screen_dc = unsafe { GetDC(std::ptr::null_mut()) };
+                        if screen_dc.is_null() {
+                            return false;
+                        }
+                        if surface.as_ref().is_none_or(|s| s.w != w || s.h != h) {
+                            surface = DibSurface::new(screen_dc, w, h).ok();
+                        }
+                        if let Some(surf) = surface.as_mut() {
+                            draw_frame(surf.as_mut_slice(), w, h, &snapshot);
+                            let size = WSIZE { cx: w, cy: h };
+                            let src_pt = POINT { x: 0, y: 0 };
+                            let blend = BLENDFUNCTION {
+                                BlendOp: AC_SRC_OVER as u8,
+                                BlendFlags: 0,
+                                SourceConstantAlpha: 255,
+                                AlphaFormat: AC_SRC_ALPHA as u8,
+                            };
+                            unsafe {
+                                UpdateLayeredWindow(
+                                    hwnd,
+                                    screen_dc,
+                                    &pt,
+                                    &size,
+                                    surf.hdc,
+                                    &src_pt,
+                                    0,
+                                    &blend,
+                                    ULW_ALPHA,
+                                );
+                            }
+                        }
+                        unsafe { ReleaseDC(std::ptr::null_mut(), screen_dc) };
+                        true
+                    });
 
             if stepped {
                 if !shown {

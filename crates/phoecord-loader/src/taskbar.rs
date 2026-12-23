@@ -101,7 +101,9 @@ mod win {
     use windows_sys::Win32::System::Variant::VT_LPWSTR;
     use windows_sys::Win32::UI::Shell::PropertiesSystem::SHGetPropertyStoreForWindow;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GW_OWNER, GetWindow, GetWindowThreadProcessId, IsWindowVisible, RT_GROUP_ICON,
+        EnumWindows, GW_OWNER, GetWindow, GetWindowThreadProcessId, ICON_BIG, ICON_SMALL,
+        IMAGE_ICON, IsWindowVisible, LR_DEFAULTSIZE, LR_LOADFROMFILE, LoadImageW, RT_GROUP_ICON,
+        SendMessageW, WM_SETICON,
     };
     use windows_sys::core::{GUID, HRESULT};
 
@@ -284,13 +286,43 @@ mod win {
         ids
     }
 
+    fn mugcord_ico_path() -> Option<std::path::PathBuf> {
+        let dir = phoecord_transport::config::Paths::resolve().config;
+        let ico = dir.parent()?.join("mugcord.ico");
+        ico.is_file().then_some(ico)
+    }
+
     /// Finds the window and sets its relaunch properties. The first failure is the error.
     pub fn run(launcher: &Path) -> Result<(), String> {
         let command = relaunch_command(launcher).ok_or("launcher path cannot be quoted")?;
         let exe = std::env::current_exe().map_err(|e| format!("client exe unknown: {e}"))?;
-        // No icon group found: the property is left out and the shell uses the launcher's icon.
-        let icon = main_icon_id(&icon_group_ids()).and_then(|id| icon_resource(&exe, id));
+        let custom_ico = mugcord_ico_path();
+        // Prefer Mugcord's custom icon if present, else fall back to client exe icon group.
+        let icon = custom_ico
+            .as_ref()
+            .and_then(|p| p.to_str().map(|s| format!("{s},0")))
+            .or_else(|| main_icon_id(&icon_group_ids()).and_then(|id| icon_resource(&exe, id)));
         let hwnd = wait_for_window().ok_or("no main window in 60 s")?;
+
+        if let Some(ico) = custom_ico.as_ref().and_then(|p| p.to_str()) {
+            let wide_ico = wide(ico);
+            let hicon = unsafe {
+                LoadImageW(
+                    std::ptr::null_mut(),
+                    wide_ico.as_ptr(),
+                    IMAGE_ICON,
+                    0,
+                    0,
+                    LR_LOADFROMFILE | LR_DEFAULTSIZE,
+                )
+            };
+            if !hicon.is_null() {
+                unsafe {
+                    SendMessageW(hwnd, WM_SETICON, ICON_BIG as usize, hicon as isize);
+                    SendMessageW(hwnd, WM_SETICON, ICON_SMALL as usize, hicon as isize);
+                }
+            }
+        }
 
         // SAFETY: balanced with `CoUninitialize` below when it succeeds (S_OK or S_FALSE).
         let init = unsafe { CoInitializeEx(std::ptr::null(), COINIT_APARTMENTTHREADED as u32) };
