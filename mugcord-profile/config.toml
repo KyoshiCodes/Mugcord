@@ -1,4 +1,4 @@
-# PhoeCord config. Changes apply live (no restart), except `listen`.
+﻿# PhoeCord config. Changes apply live (no restart), except `listen`.
 # Plugins: `phoecord plugins`; switch with `phoecord enable NAME` / `phoecord disable NAME`.
 
 listen = "127.0.0.1:18463"
@@ -350,4 +350,13 @@ enabled = true
 enabled = true
 
 [plugins.who_reacted]
+enabled = true
+
+[plugins.copy_sticker_links]
+enabled = true
+
+[plugins.server_info]
+enabled = true
+
+[plugins.show_hidden_channels]
 enabled = true
