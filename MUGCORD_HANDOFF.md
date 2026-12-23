@@ -78,10 +78,13 @@ cargo build --release -p phoecord-loader -p phoecord-cli
      - `kyoshi-storm.toml` (`Kyoshi-Storm-(Cyber-HUD).png` / `kyoshi-storm.png`)
    - **Brand/UI icons in `mugcord-profile/themes/`:**
      - `Custom-Mugcord-+-Kyoshi-Server-App-Icon.png`
-     - `War-Fan-(Home-DMs).png` *(white background — ready for transparent cutout)*
-     - `Jade-Seal-(Pinned-Folder).png` *(white background — ready for transparent cutout)*
-     - `Spirit-Lantern-(Voice-Gaming-Folder).png` *(white background — ready for transparent cutout)*
+     - `icons/mugcord.ico` (256×256 Windows icon, 91 KB)
+     - `icons/war-fan.png`, `icons/jade-seal.png`, `icons/spirit-lantern.png` (256×256 transparent cutouts from the white-background glyphs)
    - **Asset needing regen:** `Custom-Profile-Modal-Banner.png` (currently 1:1 with a horizontal seam; regenerate in `16:5` or `16:9`).
+7. **Performance Fix: `member_count.rs` + Transparent Icons (current commit)**
+   - Fixed a real timer bug in `crates/phoecord-plugins/src/member_count.rs`: it previously handled *every* `PHOECORD_TIMER` event regardless of `d.tag`, triggering `GET /users/@me/guilds?with_counts=true` on unrelated plugin timers (causing the `800–1358 ms` spikes seen in live `phoecord.log`). Now ignores any timer whose `tag != "member_count_counts"`.
+   - Added unit test `ignores_unrelated_plugin_timers`.
+   - Flood-fill cut out white backgrounds and downsampled `war-fan.png`, `jade-seal.png`, and `spirit-lantern.png` to 256×256 transparent PNGs, plus built `mugcord.ico` (256×256 PNG-in-ICO) in `mugcord-profile/themes/icons/`.
 
 ---
 
@@ -96,8 +99,7 @@ Unrelated to Mugcord code, resolved during this session:
 
 ## 5. Next Steps / Backlog
 
-1. **Performance:** Profile & optimize `member_count.rs` — live `phoecord.log` showed `800–1358 ms` spikes on `PHOECORD_TIMER` (and `message_logger` `18–33 ms`).
-2. **Release build & deploy:** Run `cargo build --release -p phoecord-loader -p phoecord-cli`, back up `%LOCALAPPDATA%\PhoeCord`, and deploy Mugcord binaries (`phoecord.exe` + `version.dll`).
-3. **Icons polish:** Strip white backgrounds from the 3 new glyph PNGs (`War-Fan`, `Jade-Seal`, `Spirit-Lantern`) into transparent assets, generate `.ico` from the Mugcord icon, and replace `Custom-Profile-Modal-Banner.png` once regenerated in `16:5`/`16:9`.
-4. **`FullUserInChatbox`:** Implement Stage 1 (`MenuKind::ChatBar` user-lookup/mention preview modal from gateway member state).
-5. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once live-tested.
+1. **Release build & deploy:** Run `cargo build --release -p phoecord-loader -p phoecord-cli`, back up `%LOCALAPPDATA%\PhoeCord`, and deploy Mugcord binaries (`phoecord.exe` + `version.dll`) so the `member_count` fix, `summaries`, and restored plugins run live.
+2. **Banner polish:** Replace `Custom-Profile-Modal-Banner.png` once regenerated in `16:5`/`16:9` (transparent glyph PNGs and `mugcord.ico` are already done in `mugcord-profile/themes/icons/`).
+3. **`FullUserInChatbox`:** Implement Stage 1 (`MenuKind::ChatBar` user-lookup/mention preview modal from gateway member state).
+4. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once live-tested.
