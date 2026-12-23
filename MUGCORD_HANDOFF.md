@@ -89,9 +89,10 @@ cargo build --release -p phoecord-loader -p phoecord-cli
    - Implemented `crates/phoecord-plugins/src/full_user_in_chatbox.rs` (+ `en`/`ru` `.ftl` files, wired into `lib.rs`, `settings.rs`, `phoecord-i18n`).
    - Strictly bounded memory (`MAX_CHANNELS=64`, `MAX_USERS_PER_CHANNEL=32`, `MAX_GLOBAL_USERS=256`, `MAX_NAME_CHARS=64`), zero external network calls, zero loader hooks.
    - Adds a `MenuKind::ChatBar` button ("Recent Users") for a local roster of `Display Name (@username · id) — <@id>` and a `MenuKind::User` entry ("Insert Full Mention") that pastes `<@id> ` (with clipboard fallback).
-9. **Release Binaries Built & V2 Banner Approved (current commit)**
-   - Built optimized release binaries (`target/release/phoecord.exe` — **55.64 MB**, `target/release/phoecord_loader.dll` — **55.01 MB**).
-   - Approved `Custom-Profile-Modal-Banner-V2.png` (widescreen, seamless, gold war-fan ribs + spirit jade veins + calm dark center).
+10. **Deployed Mugcord Release Binaries Live (current commit)**
+    - Backed up stock v1.5.1 binaries to `C:\Users\Kyosh\AppData\Local\PhoeCord\backup-stock-2026-12-23\`.
+    - Installed `target/release/phoecord.exe` (**55.64 MB**) → `%LOCALAPPDATA%\PhoeCord\phoecord.exe` and `target/release/phoecord_loader.dll` (**55.01 MB**) → `%LOCALAPPDATA%\PhoeCord\loader\version.dll`.
+    - Confirmed Discord Phoenix boots cleanly via `phoecord.exe launch -- "C:\Users\Kyosh\AppData\Local\Discord\phoenix-2.0.101989\Discord.exe"`.
 
 ---
 
@@ -106,6 +107,6 @@ Unrelated to Mugcord code, resolved during this session:
 
 ## 5. Next Steps / Backlog
 
-1. **Deploy release binaries (live test):** Back up `%LOCALAPPDATA%\PhoeCord`, copy `target\release\phoecord.exe` → `phoecord.exe` and `target\release\phoecord_loader.dll` → `loader\version.dll`, then restart Discord Phoenix and verify live behavior.
-2. **`FullUserInChatbox` Stage 2 (optional):** Investigate a loader hook on Phoenix's composer mention pill if inline rich chips are desired.
-3. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once live-tested.
+1. **Live smoke test:** Verify `BetterFolders` rail reordering, `Summaries` chatbar button, `FullUserInChatbox` recent-users/mention actions, and confirm `member_count` foreign-timer spikes are gone in `%APPDATA%\phoecord\phoecord.log`.
+2. **Shortcut update (optional):** Note that `phoecord.exe launch --channel phoenix` looks in `%LOCALAPPDATA%\DiscordPhoenix\app`; this machine's Discord Phoenix binary is at `%LOCALAPPDATA%\Discord\phoenix-2.0.101989\Discord.exe`.
+3. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once satisfied with live testing.
