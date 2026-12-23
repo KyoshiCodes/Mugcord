@@ -202,6 +202,8 @@ pub struct Plugins {
     pub irc_colors: bool,
     /// `edit_users` is on.
     pub edit_users: bool,
+    /// `mugcord_name_style` is on.
+    pub mugcord_name_style: bool,
 }
 
 impl Plugins {
@@ -258,23 +260,31 @@ impl RowSource for Plugins {
     }
 
     fn name_color(&self, id: u64) -> Option<(u32, Vec<String>)> {
-        if !self.irc_colors && !self.edit_users {
+        if !self.irc_colors && !self.edit_users && !self.mugcord_name_style {
             return None;
         }
         let names = phoecord_plugins::names::shared_names();
         let (guild, author) = names.author_of(id)?;
+        let styled = self.mugcord_name_style.then(|| {
+            let secs = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs_f32())
+                .unwrap_or(0.0);
+            phoecord_plugins::mugcord_name_style::shared_style().color_at((secs * 0.25).fract())
+        });
         let edited = self.edited_color(author).filter(|&(_, over_role)| {
             over_role
                 || phoecord_plugins::role_colors::member_color(&names, guild, author).is_none()
         });
-        let color = match edited {
-            Some((color, _)) => color,
-            None if self.irc_colors => phoecord_plugins::irc_colors::message_color(
+        let color = match (styled, edited) {
+            (Some(color), _) => color,
+            (None, Some((color, _))) => color,
+            (None, None) if self.irc_colors => phoecord_plugins::irc_colors::message_color(
                 &names,
                 phoecord_plugins::irc_colors::shared_options().options(),
                 id,
             )?,
-            None => return None,
+            (None, None) => return None,
         };
         let who = names.who(guild, author)?;
         let mut shown: Vec<String> = Vec::new();
@@ -2883,6 +2893,7 @@ mod tests {
                 role_colors: false,
                 irc_colors,
                 edit_users,
+                mugcord_name_style: false,
             };
             plugins.header_color(&header_nodes::Message {
                 id: 5,

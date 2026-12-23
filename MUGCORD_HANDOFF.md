@@ -93,10 +93,13 @@ cargo build --release -p phoecord-loader -p phoecord-cli
     - Removed `#user-panels::after` (`AVATAR` label) and added solid `rgba(6, 16, 12, 0.94)` backing, `padding-top: 6px`, `overflow: hidden`, and aligned `::before` inset across all 4 Kyoshi theme presets (repo + live + active `theme.toml`) so Quest cards and Call Timer never collide with the label or bleed onto the channel list.
     - Activated `kyoshi-shrine.toml` as live `%APPDATA%\phoecord\theme.toml`.
     - Added `docs/MUGCORD_STUDIO_DESIGN.md` specifying **`mugcord_name_style`** and **`mugcord_effects`**.
-12. **Built MVP 1 (`mugcord_name_style.rs`) & MVP 2 (`mugcord_effects.rs`) (current commit)**
+12. **Built MVP 1 (`mugcord_name_style.rs`) & MVP 2 (`mugcord_effects.rs`) (`aeddd947`)**
     - `crates/phoecord-plugins/src/mugcord_name_style.rs` (+ `en`/`ru` `.ftl` files): presets (`kyoshi_gold_jade`, `sakura_dawn`, `storm_cyan`, `obsidian_gold`, `custom`), patterns (`solid`, `gradient`, `pulse`, `shimmer`), client-side icon glyph choices (`war-fan`, `jade-seal`, `spirit-lantern`), shared `StyleModel`, and titlebar preview entry.
     - `crates/phoecord-plugins/src/mugcord_effects.rs` (+ `en`/`ru` `.ftl` files): seasonal/event presets (`auto`, `winter`, `spring`, `summer`, `autumn`, `storm`, `kyoshi`, `celebration`, `off`), strict caps (`MAX_PARTICLES_CAP=40`, `FPS_CAP=30`, `pauseWhenUnfocused=true`, `audioEnabled=false`, `audioVolume<=25`), winter panel-top accumulation flag, shared `EffectsModel`, and titlebar cycle entry.
     - Verified: **4 passed; 0 failed** (`mugcord_name_style` + `mugcord_effects`).
+13. **Shortcuts Fixed + `mugcord_name_style` Hook Wired (current commit)**
+    - Updated **both** Start Menu (`Programs\Discord Phoenix (PhoeCord).lnk`) and **Pinned TaskBar** (`User Pinned\TaskBar\Discord Phoenix (PhoeCord).lnk`) to target `C:\Users\Kyosh\AppData\Local\PhoeCord\phoecord.exe` with explicit args `launch -- "C:\Users\Kyosh\AppData\Local\Discord\phoenix-2.0.101989\Discord.exe"` and custom icon `C:\Projects\Mugcord\mugcord-profile\themes\icons\mugcord.ico`.
+    - Wired `mugcord_name_style::shared_style()` live into `crates/phoecord-loader/src/hooks/row_ui.rs` (`Plugins::name_color`) and `crates/phoecord-loader/src/worker.rs` so colors/gradients/patterns animate across message headers.
 
 ---
 
@@ -111,7 +114,7 @@ Unrelated to Mugcord code, resolved during this session:
 
 ## 5. Next Steps / Backlog
 
-1. **Loader rendering hooks (MVP 3):** Wire `mugcord_name_style::shared_style()` into `hooks::message_header` for live gradient/glyph drawing and `mugcord_effects::shared_effects()` into a pass-through GPUI/overlay draw layer (plus panel-top snow caps & optional audio).
-2. **Rebuild & deploy release binaries:** Run `cargo build --release -p phoecord-loader -p phoecord-cli` once ready to deploy `mugcord_name_style` + `mugcord_effects` live.
+1. **Overlay render hook for `mugcord_effects`:** Wire `mugcord_effects::shared_effects()` into a pass-through GPUI/overlay layer (plus winter panel-top snow caps & optional audio).
+2. **Rebuild & deploy release binaries:** Run `cargo build --release -p phoecord-loader -p phoecord-cli` once ready to deploy the `row_ui.rs` name-style hook live.
 3. **QuestMaster polish (optional):** Enable `autoClaim = true` under `[plugins.quest_master]` if automatic reward claiming is wanted.
 4. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once satisfied with live testing.

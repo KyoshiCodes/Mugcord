@@ -5847,6 +5847,7 @@ pub fn row_ui_surface(
                 role_colors: role_colors_on(config),
                 irc_colors: config.is_enabled("irc_colors"),
                 edit_users: config.is_enabled("edit_users"),
+                mugcord_name_style: config.is_enabled("mugcord_name_style"),
             },
             shared,
         );
@@ -6180,8 +6181,9 @@ fn header_nodes_hook(
         role_colors: false,
         irc_colors: config.is_enabled("irc_colors"),
         edit_users: config.is_enabled("edit_users"),
+        mugcord_name_style: config.is_enabled("mugcord_name_style"),
     };
-    let colours = plugins.irc_colors || plugins.edit_users;
+    let colours = plugins.irc_colors || plugins.edit_users || plugins.mugcord_name_style;
     row_ui::start_edits(config);
     let pronouns = config.is_enabled("user_messages_pronouns");
     if (!plugins.voice && !plugins.latency && !colours && !pronouns)

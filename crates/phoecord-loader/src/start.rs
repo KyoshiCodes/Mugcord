@@ -578,6 +578,7 @@ mod tests {
                 role_colors: false,
                 irc_colors: false,
                 edit_users: false,
+                mugcord_name_style: false,
             };
             assert_eq!(rows.rickroll(id), Some(hit), "this process's own");
             let far = rows.rickroll(old).expect("the proxy's");
