@@ -7,8 +7,9 @@
 //! - Supports growing snow-cap accumulation (`snow_bins` heightmap) and cursor-reactive wind.
 //! - Audio is **off by default** and volume-capped at [`MAX_AUDIO_VOLUME`] (25%).
 
+use crate::commands::local_message;
 use phoecord_core::{
-    Event, EventKind, Host, Layer, Manifest, MenuEntry, MenuKind, Plugin, UiEvent, Verdict,
+    Event, EventKind, Host, Layer, Manifest, MenuEntry, MenuKind, Plugin, UiEvent, Val, Verdict,
 };
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
@@ -409,27 +410,45 @@ impl Plugin for MugcordEffects {
                 self.model.with_mut(|s| s.apply_host(host, 12));
                 Verdict::Pass
             }
-            Event::Ui(UiEvent::TitleBarAction { entry, .. } | UiEvent::MenuAction { entry, .. })
-                if entry == MENU_CYCLE =>
-            {
-                let (season, count) = self.model.with_mut(|s| {
-                    s.season = s.season.next();
-                    s.seed_particles();
-                    (s.season, s.particles.len())
-                });
-                let title = host.t("mfx-title", &[]);
-                let body = host.t(
-                    "mfx-switched",
-                    &[
-                        ("preset", season.as_str()),
-                        ("count", &count.to_string()),
-                    ],
-                );
-                host.notify(&title, &body);
+            Event::Ui(UiEvent::TitleBarAction { entry, channel_id }) if entry == MENU_CYCLE => {
+                self.cycle_effect(host, channel_id);
+                Verdict::Pass
+            }
+            Event::Ui(UiEvent::MenuAction {
+                entry, channel_id, ..
+            }) if entry == MENU_CYCLE => {
+                self.cycle_effect(host, (channel_id != 0).then_some(channel_id));
                 Verdict::Pass
             }
             _ => Verdict::Pass,
         }
+    }
+}
+
+impl MugcordEffects {
+    fn cycle_effect(&self, host: &mut dyn Host, channel: Option<u64>) {
+        let (season, count) = self.model.with_mut(|s| {
+            s.season = s.season.next();
+            s.seed_particles();
+            (s.season, s.particles.len())
+        });
+        let title = host.t("mfx-title", &[]);
+        let body = host.t(
+            "mfx-switched",
+            &[
+                ("preset", season.as_str()),
+                ("count", &count.to_string()),
+            ],
+        );
+        if let Some(ch) = channel {
+            let msg = format!("**{title}:** {body}");
+            let mut frame = local_message(ch, &msg);
+            if let (Some(d), Some(g)) = (frame.get_mut("d"), host.channel_guild(ch)) {
+                d.set("guild_id", Val::Str(g.to_string()));
+            }
+            host.emit_dispatch(frame);
+        }
+        host.notify(&title, &body);
     }
 }
 

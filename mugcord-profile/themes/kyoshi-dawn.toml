@@ -363,7 +363,7 @@ css = '''
     border-radius: 0 0 var(--ky-cut) 0;
 }
 #user-panels > div:not(#account-row) { border-width: 0; }
-#user-panels > div, #user-panels > div[id]:not(#account-row) > div { margin-right: -4px; }
+#user-panels > div:not(#account-row) { padding: 4px 6px; }
 
 /* Content column spacing (12px gaps between every floating HUD island). */
 #app-body > div > div:not([id]) { background: transparent; border-width: 0; margin-top: 7px; }

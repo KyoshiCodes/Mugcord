@@ -110,6 +110,11 @@ cargo build --release -p phoecord-loader -p phoecord-cli
 
 ---
 
+16. **In-App Cycle Feedback, `#user-panels` Spacing, `CLAUDE.md` & `AGENT_WORKFLOW.md` (current commit)**
+    - Updated `mugcord_effects.rs` so clicking **Cycle Seasonal Effect** posts a local-only in-chat confirmation message (`local_message`) inside Discord in addition to the Windows toast.
+    - Updated `#user-panels` spacing (`padding: 4px 6px;`, removed negative `margin-right: -4px`) across all 4 `kyoshi*.toml` themes (repo + live + active `theme.toml`).
+    - Added `CLAUDE.md` (low-token startup rules) and `docs/AGENT_WORKFLOW.md` (ChatGPT 5.2 Instant + ML.ai 7-day unlimited + Claude Code Pro + Antigravity routing + single copy-paste prompts).
+
 ## 4. Machine Side-Note (AntiPod Updater)
 
 Unrelated to Mugcord code, resolved during this session:
