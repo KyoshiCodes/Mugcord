@@ -19,6 +19,7 @@ pub const KNOWN: &[&str] = &[
     "better_folders",
     "open_in_app",
     "summaries",
+    "full_user_in_chatbox",
     "image_filename",
     "copy_emoji_markdown",
     "one_ping_per_dm",

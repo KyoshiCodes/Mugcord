@@ -85,6 +85,10 @@ cargo build --release -p phoecord-loader -p phoecord-cli
    - Fixed a real timer bug in `crates/phoecord-plugins/src/member_count.rs`: it previously handled *every* `PHOECORD_TIMER` event regardless of `d.tag`, triggering `GET /users/@me/guilds?with_counts=true` on unrelated plugin timers (causing the `800–1358 ms` spikes seen in live `phoecord.log`). Now ignores any timer whose `tag != "member_count_counts"`.
    - Added unit test `ignores_unrelated_plugin_timers`.
    - Flood-fill cut out white backgrounds and downsampled `war-fan.png`, `jade-seal.png`, and `spirit-lantern.png` to 256×256 transparent PNGs, plus built `mugcord.ico` (256×256 PNG-in-ICO) in `mugcord-profile/themes/icons/`.
+8. **New Plugin: `full_user_in_chatbox.rs` Stage 1 (current commit)**
+   - Implemented `crates/phoecord-plugins/src/full_user_in_chatbox.rs` (+ `en`/`ru` `.ftl` files, wired into `lib.rs`, `settings.rs`, `phoecord-i18n`).
+   - Strictly bounded memory (`MAX_CHANNELS=64`, `MAX_USERS_PER_CHANNEL=32`, `MAX_GLOBAL_USERS=256`, `MAX_NAME_CHARS=64`), zero external network calls, zero loader hooks.
+   - Adds a `MenuKind::ChatBar` button ("Recent Users") for a local roster of `Display Name (@username · id) — <@id>` and a `MenuKind::User` entry ("Insert Full Mention") that pastes `<@id> ` (with clipboard fallback).
 
 ---
 
@@ -99,7 +103,7 @@ Unrelated to Mugcord code, resolved during this session:
 
 ## 5. Next Steps / Backlog
 
-1. **Release build & deploy:** Run `cargo build --release -p phoecord-loader -p phoecord-cli`, back up `%LOCALAPPDATA%\PhoeCord`, and deploy Mugcord binaries (`phoecord.exe` + `version.dll`) so the `member_count` fix, `summaries`, and restored plugins run live.
+1. **Release build & deploy:** Run `cargo build --release -p phoecord-loader -p phoecord-cli`, back up `%LOCALAPPDATA%\PhoeCord`, and deploy Mugcord binaries (`phoecord.exe` + `version.dll`) so the `member_count` fix, `summaries`, `full_user_in_chatbox`, and restored plugins run live.
 2. **Banner polish:** Replace `Custom-Profile-Modal-Banner.png` once regenerated in `16:5`/`16:9` (transparent glyph PNGs and `mugcord.ico` are already done in `mugcord-profile/themes/icons/`).
-3. **`FullUserInChatbox`:** Implement Stage 1 (`MenuKind::ChatBar` user-lookup/mention preview modal from gateway member state).
+3. **`FullUserInChatbox` Stage 2 (optional):** Investigate a loader hook on Phoenix's composer mention pill if inline rich chips are desired.
 4. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once live-tested.

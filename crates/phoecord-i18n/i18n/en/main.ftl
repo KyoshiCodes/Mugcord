@@ -178,6 +178,7 @@ plugin-desc-better_gif_picker = The GIF picker opens on your favourites (restart
 plugin-desc-replace_google_search = Search a message's text with the engine you choose
 plugin-desc-open_in_app = Open a message's Spotify, Steam, Epic Games, Tidal or Apple Music link in its app
 plugin-desc-summaries = Local topic-window channel summaries with jump links (zero external APIs)
+plugin-desc-full_user_in_chatbox = Quick full-user info & mention helper from the chat bar and user menu
 plugin-desc-direct_file_download = Save a message's attachments to the Downloads folder from its menu
 plugin-desc-always_animate = Animated avatars, banners and group chat icons without a hover (restart needed)
 plugin-desc-permissions_viewer = What users, channels and roles are allowed to do

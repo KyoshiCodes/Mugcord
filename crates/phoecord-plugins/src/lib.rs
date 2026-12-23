@@ -67,6 +67,7 @@ pub mod follow_user;
 pub mod force_owner_crown;
 pub mod friend_invites;
 pub mod full_search_context;
+pub mod full_user_in_chatbox;
 pub mod game_activity_toggle;
 pub mod gif_names;
 pub mod gif_paste;
@@ -1024,6 +1025,16 @@ pub const I18N: &[(&str, &str, &str)] = &[
         "summaries",
         "ru",
         include_str!("../i18n/ru/summaries.ftl"),
+    ),
+    (
+        "full_user_in_chatbox",
+        "en",
+        include_str!("../i18n/en/full_user_in_chatbox.ftl"),
+    ),
+    (
+        "full_user_in_chatbox",
+        "ru",
+        include_str!("../i18n/ru/full_user_in_chatbox.ftl"),
     ),
     (
         "reverse_image_search",
@@ -3069,6 +3080,7 @@ fn build(observer: bool) -> Vec<Box<dyn Plugin>> {
         Box::new(better_role_context::BetterRoleContext::new()),
         Box::new(open_in_app::OpenInApp::new()),
         Box::new(summaries::Summaries::new()),
+        Box::new(full_user_in_chatbox::FullUserInChatbox::new()),
         Box::new(image_filename::ImageFilename::new()),
         Box::new(hide_media::HideMedia::new()),
         Box::new(reveal_all_spoilers::RevealAllSpoilers::new()),
