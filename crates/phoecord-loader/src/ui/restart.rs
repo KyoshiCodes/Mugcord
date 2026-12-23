@@ -83,6 +83,7 @@ pub const AT_START: &[&str] = &[
     "edit_users",
     "user_voice_show",
     "pin_dms",
+    "better_folders",
     "typing_tweaks",
     "no_typing_animation",
     "radial_status",

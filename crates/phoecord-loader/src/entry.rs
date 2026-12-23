@@ -446,6 +446,7 @@ fn analyze(log: &Logger) -> Option<Report> {
         #[cfg(target_arch = "x86_64")]
         if (name == crate::found::CLIENT_STATE && crate::hooks::client_state::installed())
             || (name == crate::found::GATEWAY_SEND_TEXT && crate::hooks::gateway_send_text::early())
+            || (name == crate::found::RAIL_ITEMS_CLONE && crate::hooks::lists::early_rail())
             || (name == crate::found::DM_LIST_IDS && crate::hooks::lists::early_dm())
         {
             log.log(&format!(
@@ -4622,14 +4623,15 @@ fn install_list_order(
     #[cfg(target_arch = "x86_64")]
     {
         use crate::hooks::lists::{
-            early_dm, early_status, enable, prepare_dm_order, same_as_placed,
+            early_dm, early_rail, early_status, enable, prepare_dm_order, prepare_rail_order,
+            same_as_placed,
         };
         use crate::ui::lists::On;
         if let Some(status) = early_status() {
             log.log(status);
         }
         let on = crate::worker::lists_on();
-        if !on.pin_dms {
+        if !on.pin_dms && !on.better_folders {
             return false;
         }
         if on.pin_dms {
@@ -4695,9 +4697,32 @@ fn install_list_order(
             log.log(&format!("lists: order not installed ({e})"));
             return false;
         }
+        let mut rail = false;
+        if on.better_folders {
+            if early_rail() {
+                rail = same_as_placed(sigs, structural(), crate::found::RAIL_ITEMS_CLONE);
+                if !rail {
+                    log.log("better_folders: rail order off (placed early by another build's signature)");
+                }
+            } else {
+                match scan.rail_items_clone() {
+                    // SAFETY: the target is the unique match of its locator in this image.
+                    Ok(found) => {
+                        match unsafe { prepare_rail_order(&mut set, base + found.rva as usize) } {
+                            Ok(()) => (rail, placed_now) = (true, true),
+                            Err(e) => log.log(&format!("better_folders: rail order off ({e})")),
+                        }
+                    }
+                    Err(e) => log.log(&format!("better_folders: rail order off ({e})")),
+                }
+            }
+        }
         // Exactly these: an early detour whose signature is not this build's is turned off.
-        enable(On { pin_dms: dm });
-        if !dm {
+        enable(On {
+            pin_dms: dm,
+            better_folders: rail,
+        });
+        if !dm && !rail {
             return false;
         }
         if sync {

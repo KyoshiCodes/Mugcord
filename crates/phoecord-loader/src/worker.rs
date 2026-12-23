@@ -6436,6 +6436,7 @@ pub fn lists_on() -> crate::ui::lists::On {
     let config = Config::load(&Paths::resolve().config).unwrap_or_default();
     crate::ui::lists::On {
         pin_dms: config.is_enabled("pin_dms"),
+        better_folders: config.is_enabled("better_folders"),
     }
 }
 
