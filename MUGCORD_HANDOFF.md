@@ -80,7 +80,7 @@ cargo build --release -p phoecord-loader -p phoecord-cli
      - `Custom-Mugcord-+-Kyoshi-Server-App-Icon.png`
      - `icons/mugcord.ico` (256×256 Windows icon, 91 KB)
      - `icons/war-fan.png`, `icons/jade-seal.png`, `icons/spirit-lantern.png` (256×256 transparent cutouts from the white-background glyphs)
-   - **Asset needing regen:** `Custom-Profile-Modal-Banner.png` (currently 1:1 with a horizontal seam; regenerate in `16:5` or `16:9`).
+   - **Banner asset (ready):** `Custom-Profile-Modal-Banner-V2.png` (widescreen, seamless, gold fan ribs + jade veins + calm dark center). *(Supersedes v1 `Custom-Profile-Modal-Banner.png`.)*
 7. **Performance Fix: `member_count.rs` + Transparent Icons (current commit)**
    - Fixed a real timer bug in `crates/phoecord-plugins/src/member_count.rs`: it previously handled *every* `PHOECORD_TIMER` event regardless of `d.tag`, triggering `GET /users/@me/guilds?with_counts=true` on unrelated plugin timers (causing the `800–1358 ms` spikes seen in live `phoecord.log`). Now ignores any timer whose `tag != "member_count_counts"`.
    - Added unit test `ignores_unrelated_plugin_timers`.
@@ -104,6 +104,6 @@ Unrelated to Mugcord code, resolved during this session:
 ## 5. Next Steps / Backlog
 
 1. **Release build & deploy:** Run `cargo build --release -p phoecord-loader -p phoecord-cli`, back up `%LOCALAPPDATA%\PhoeCord`, and deploy Mugcord binaries (`phoecord.exe` + `version.dll`) so the `member_count` fix, `summaries`, `full_user_in_chatbox`, and restored plugins run live.
-2. **Banner polish:** Replace `Custom-Profile-Modal-Banner.png` once regenerated in `16:5`/`16:9` (transparent glyph PNGs and `mugcord.ico` are already done in `mugcord-profile/themes/icons/`).
+2. **Banner polish:** Done (`Custom-Profile-Modal-Banner-V2.png` added; remove v1 later if desired).
 3. **`FullUserInChatbox` Stage 2 (optional):** Investigate a loader hook on Phoenix's composer mention pill if inline rich chips are desired.
 4. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once live-tested.
