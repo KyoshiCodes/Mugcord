@@ -89,10 +89,10 @@ cargo build --release -p phoecord-loader -p phoecord-cli
    - Implemented `crates/phoecord-plugins/src/full_user_in_chatbox.rs` (+ `en`/`ru` `.ftl` files, wired into `lib.rs`, `settings.rs`, `phoecord-i18n`).
    - Strictly bounded memory (`MAX_CHANNELS=64`, `MAX_USERS_PER_CHANNEL=32`, `MAX_GLOBAL_USERS=256`, `MAX_NAME_CHARS=64`), zero external network calls, zero loader hooks.
    - Adds a `MenuKind::ChatBar` button ("Recent Users") for a local roster of `Display Name (@username · id) — <@id>` and a `MenuKind::User` entry ("Insert Full Mention") that pastes `<@id> ` (with clipboard fallback).
-10. **Deployed Mugcord Release Binaries Live (current commit)**
-    - Backed up stock v1.5.1 binaries to `C:\Users\Kyosh\AppData\Local\PhoeCord\backup-stock-2026-12-23\`.
-    - Installed `target/release/phoecord.exe` (**55.64 MB**) → `%LOCALAPPDATA%\PhoeCord\phoecord.exe` and `target/release/phoecord_loader.dll` (**55.01 MB**) → `%LOCALAPPDATA%\PhoeCord\loader\version.dll`.
-    - Confirmed Discord Phoenix boots cleanly via `phoecord.exe launch -- "C:\Users\Kyosh\AppData\Local\Discord\phoenix-2.0.101989\Discord.exe"`.
+11. **Kyoshi `#user-panels` Overlap Fix + Mugcord Studio Design (current commit)**
+    - Removed `#user-panels::after` (`AVATAR` label) and added solid `rgba(6, 16, 12, 0.94)` backing, `padding-top: 6px`, `overflow: hidden`, and aligned `::before` inset across all 4 Kyoshi theme presets (repo + live + active `theme.toml`) so Quest cards and Call Timer never collide with the label or bleed onto the channel list.
+    - Activated `kyoshi-shrine.toml` as live `%APPDATA%\phoecord\theme.toml`.
+    - Added `docs/MUGCORD_STUDIO_DESIGN.md` specifying **`mugcord_name_style`** (client-side color/gradient/pattern/icon flair) and **`mugcord_effects`** (bounded, pass-through seasonal weather/ambient effects + optional audio).
 
 ---
 
@@ -107,6 +107,7 @@ Unrelated to Mugcord code, resolved during this session:
 
 ## 5. Next Steps / Backlog
 
-1. **Live smoke test:** Verify `BetterFolders` rail reordering, `Summaries` chatbar button, `FullUserInChatbox` recent-users/mention actions, and confirm `member_count` foreign-timer spikes are gone in `%APPDATA%\phoecord\phoecord.log`.
-2. **Shortcut update (optional):** Note that `phoecord.exe launch --channel phoenix` looks in `%LOCALAPPDATA%\DiscordPhoenix\app`; this machine's Discord Phoenix binary is at `%LOCALAPPDATA%\Discord\phoenix-2.0.101989\Discord.exe`.
-3. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once satisfied with live testing.
+1. **MVP 1 — `mugcord_name_style`:** Implement client-side username color/gradient/pattern + custom icon glyph plugin per `docs/MUGCORD_STUDIO_DESIGN.md`.
+2. **MVP 2 — `mugcord_effects`:** Build bounded (≤ 40 particles, 30 FPS, pause-on-unfocus) seasonal effects engine starting with Winter Snow, Sakura Petals, and Kyoshi Spirit Wisps.
+3. **QuestMaster polish (optional):** Enable `autoClaim = true` under `[plugins.quest_master]` if automatic reward claiming is wanted.
+4. **Live smoke test & merge decision:** Verify theme overlap fix, `BetterFolders`, `Summaries`, `FullUserInChatbox`, and merge `mugcord/restore-deleted-plugins` → `main` when ready.
