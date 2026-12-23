@@ -4693,10 +4693,6 @@ fn install_list_order(
                 Err(e) => log.log(&format!("pin_dms: forced DM list sync off ({e})")),
             }
         }
-        if placed_now && let Err(e) = set.install_since(before) {
-            log.log(&format!("lists: order not installed ({e})"));
-            return false;
-        }
         let mut rail = false;
         if on.better_folders {
             if early_rail() {
@@ -4716,6 +4712,10 @@ fn install_list_order(
                     Err(e) => log.log(&format!("better_folders: rail order off ({e})")),
                 }
             }
+        }
+        if placed_now && let Err(e) = set.install_since(before) {
+            log.log(&format!("lists: order not installed ({e})"));
+            return false;
         }
         // Exactly these: an early detour whose signature is not this build's is turned off.
         enable(On {

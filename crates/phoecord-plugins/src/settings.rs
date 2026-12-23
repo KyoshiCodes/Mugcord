@@ -18,6 +18,7 @@ pub const KNOWN: &[&str] = &[
     "better_role_context",
     "better_folders",
     "open_in_app",
+    "summaries",
     "image_filename",
     "copy_emoji_markdown",
     "one_ping_per_dm",
@@ -1599,6 +1600,12 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
             SettingKind::Bool,
             Val::Bool(true),
             "setting-open-links-in-app",
+        )],
+        "summaries" => vec![SettingSpec::new(
+            "gapMinutes",
+            SettingKind::Number,
+            Val::Int(10),
+            "setting-summaries-gap",
         )],
         "show_connections" => vec![
             SettingSpec::new(
