@@ -1,0 +1,9 @@
+mns-preview = Name Style Preview
+mns-title = Mugcord Name Style
+mns-preview-msg = **Name Style:** { $summary }
+setting-mns-preset = Color preset
+setting-mns-pattern = Pattern mode
+setting-mns-icon = Client-side icon glyph
+setting-mns-primary = Custom primary hex color
+setting-mns-secondary = Custom secondary hex color
+setting-mns-self-only = Apply only to your own username

@@ -89,10 +89,14 @@ cargo build --release -p phoecord-loader -p phoecord-cli
    - Implemented `crates/phoecord-plugins/src/full_user_in_chatbox.rs` (+ `en`/`ru` `.ftl` files, wired into `lib.rs`, `settings.rs`, `phoecord-i18n`).
    - Strictly bounded memory (`MAX_CHANNELS=64`, `MAX_USERS_PER_CHANNEL=32`, `MAX_GLOBAL_USERS=256`, `MAX_NAME_CHARS=64`), zero external network calls, zero loader hooks.
    - Adds a `MenuKind::ChatBar` button ("Recent Users") for a local roster of `Display Name (@username · id) — <@id>` and a `MenuKind::User` entry ("Insert Full Mention") that pastes `<@id> ` (with clipboard fallback).
-11. **Kyoshi `#user-panels` Overlap Fix + Mugcord Studio Design (current commit)**
+11. **Kyoshi `#user-panels` Overlap Fix + Mugcord Studio Design (`255d561e`)**
     - Removed `#user-panels::after` (`AVATAR` label) and added solid `rgba(6, 16, 12, 0.94)` backing, `padding-top: 6px`, `overflow: hidden`, and aligned `::before` inset across all 4 Kyoshi theme presets (repo + live + active `theme.toml`) so Quest cards and Call Timer never collide with the label or bleed onto the channel list.
     - Activated `kyoshi-shrine.toml` as live `%APPDATA%\phoecord\theme.toml`.
-    - Added `docs/MUGCORD_STUDIO_DESIGN.md` specifying **`mugcord_name_style`** (client-side color/gradient/pattern/icon flair) and **`mugcord_effects`** (bounded, pass-through seasonal weather/ambient effects + optional audio).
+    - Added `docs/MUGCORD_STUDIO_DESIGN.md` specifying **`mugcord_name_style`** and **`mugcord_effects`**.
+12. **Built MVP 1 (`mugcord_name_style.rs`) & MVP 2 (`mugcord_effects.rs`) (current commit)**
+    - `crates/phoecord-plugins/src/mugcord_name_style.rs` (+ `en`/`ru` `.ftl` files): presets (`kyoshi_gold_jade`, `sakura_dawn`, `storm_cyan`, `obsidian_gold`, `custom`), patterns (`solid`, `gradient`, `pulse`, `shimmer`), client-side icon glyph choices (`war-fan`, `jade-seal`, `spirit-lantern`), shared `StyleModel`, and titlebar preview entry.
+    - `crates/phoecord-plugins/src/mugcord_effects.rs` (+ `en`/`ru` `.ftl` files): seasonal/event presets (`auto`, `winter`, `spring`, `summer`, `autumn`, `storm`, `kyoshi`, `celebration`, `off`), strict caps (`MAX_PARTICLES_CAP=40`, `FPS_CAP=30`, `pauseWhenUnfocused=true`, `audioEnabled=false`, `audioVolume<=25`), winter panel-top accumulation flag, shared `EffectsModel`, and titlebar cycle entry.
+    - Verified: **4 passed; 0 failed** (`mugcord_name_style` + `mugcord_effects`).
 
 ---
 
@@ -107,7 +111,7 @@ Unrelated to Mugcord code, resolved during this session:
 
 ## 5. Next Steps / Backlog
 
-1. **MVP 1 — `mugcord_name_style`:** Implement client-side username color/gradient/pattern + custom icon glyph plugin per `docs/MUGCORD_STUDIO_DESIGN.md`.
-2. **MVP 2 — `mugcord_effects`:** Build bounded (≤ 40 particles, 30 FPS, pause-on-unfocus) seasonal effects engine starting with Winter Snow, Sakura Petals, and Kyoshi Spirit Wisps.
+1. **Loader rendering hooks (MVP 3):** Wire `mugcord_name_style::shared_style()` into `hooks::message_header` for live gradient/glyph drawing and `mugcord_effects::shared_effects()` into a pass-through GPUI/overlay draw layer (plus panel-top snow caps & optional audio).
+2. **Rebuild & deploy release binaries:** Run `cargo build --release -p phoecord-loader -p phoecord-cli` once ready to deploy `mugcord_name_style` + `mugcord_effects` live.
 3. **QuestMaster polish (optional):** Enable `autoClaim = true` under `[plugins.quest_master]` if automatic reward claiming is wanted.
-4. **Live smoke test & merge decision:** Verify theme overlap fix, `BetterFolders`, `Summaries`, `FullUserInChatbox`, and merge `mugcord/restore-deleted-plugins` → `main` when ready.
+4. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once satisfied with live testing.

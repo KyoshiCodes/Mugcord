@@ -1,0 +1,9 @@
+mns-preview = Предпросмотр стиля имени
+mns-title = Mugcord Name Style
+mns-preview-msg = **Стиль имени:** { $summary }
+setting-mns-preset = Палитра
+setting-mns-pattern = Режим узора
+setting-mns-icon = Локальный значок
+setting-mns-primary = Основной цвет (hex)
+setting-mns-secondary = Второй цвет (hex)
+setting-mns-self-only = Применять только к вашему имени

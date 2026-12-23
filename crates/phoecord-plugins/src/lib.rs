@@ -99,6 +99,8 @@ pub mod message_latency;
 pub mod message_link_embeds;
 pub mod message_logger;
 pub mod more_quick_reactions;
+pub mod mugcord_effects;
+pub mod mugcord_name_style;
 pub mod music_rich_presence;
 pub mod muted_servers_activity_badge;
 pub mod mutual_group_dms;
@@ -1035,6 +1037,26 @@ pub const I18N: &[(&str, &str, &str)] = &[
         "full_user_in_chatbox",
         "ru",
         include_str!("../i18n/ru/full_user_in_chatbox.ftl"),
+    ),
+    (
+        "mugcord_name_style",
+        "en",
+        include_str!("../i18n/en/mugcord_name_style.ftl"),
+    ),
+    (
+        "mugcord_name_style",
+        "ru",
+        include_str!("../i18n/ru/mugcord_name_style.ftl"),
+    ),
+    (
+        "mugcord_effects",
+        "en",
+        include_str!("../i18n/en/mugcord_effects.ftl"),
+    ),
+    (
+        "mugcord_effects",
+        "ru",
+        include_str!("../i18n/ru/mugcord_effects.ftl"),
     ),
     (
         "reverse_image_search",
@@ -3081,6 +3103,8 @@ fn build(observer: bool) -> Vec<Box<dyn Plugin>> {
         Box::new(open_in_app::OpenInApp::new()),
         Box::new(summaries::Summaries::new()),
         Box::new(full_user_in_chatbox::FullUserInChatbox::new()),
+        Box::new(mugcord_name_style::MugcordNameStyle::new()),
+        Box::new(mugcord_effects::MugcordEffects::new()),
         Box::new(image_filename::ImageFilename::new()),
         Box::new(hide_media::HideMedia::new()),
         Box::new(reveal_all_spoilers::RevealAllSpoilers::new()),

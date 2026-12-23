@@ -20,6 +20,8 @@ pub const KNOWN: &[&str] = &[
     "open_in_app",
     "summaries",
     "full_user_in_chatbox",
+    "mugcord_name_style",
+    "mugcord_effects",
     "image_filename",
     "copy_emoji_markdown",
     "one_ping_per_dm",
@@ -1608,6 +1610,88 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
             Val::Int(10),
             "setting-summaries-gap",
         )],
+        "mugcord_name_style" => vec![
+            SettingSpec::choice(
+                "preset",
+                crate::mugcord_name_style::PRESETS
+                    .iter()
+                    .map(|s| Val::Str((*s).into()))
+                    .collect(),
+                Val::Str("kyoshi_gold_jade".into()),
+                "setting-mns-preset",
+            ),
+            SettingSpec::choice(
+                "pattern",
+                crate::mugcord_name_style::PATTERNS
+                    .iter()
+                    .map(|s| Val::Str((*s).into()))
+                    .collect(),
+                Val::Str("gradient".into()),
+                "setting-mns-pattern",
+            ),
+            SettingSpec::choice(
+                "icon",
+                crate::mugcord_name_style::ICONS
+                    .iter()
+                    .map(|s| Val::Str((*s).into()))
+                    .collect(),
+                Val::Str("war-fan".into()),
+                "setting-mns-icon",
+            ),
+            SettingSpec::new(
+                "primaryColor",
+                SettingKind::Text,
+                Val::Str("#e6b84c".into()),
+                "setting-mns-primary",
+            ),
+            SettingSpec::new(
+                "secondaryColor",
+                SettingKind::Text,
+                Val::Str("#3bff9c".into()),
+                "setting-mns-secondary",
+            ),
+            SettingSpec::new(
+                "applyToSelfOnly",
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-mns-self-only",
+            ),
+        ],
+        "mugcord_effects" => vec![
+            SettingSpec::choice(
+                "preset",
+                crate::mugcord_effects::PRESETS
+                    .iter()
+                    .map(|s| Val::Str((*s).into()))
+                    .collect(),
+                Val::Str("auto".into()),
+                "setting-mfx-preset",
+            ),
+            SettingSpec::new(
+                "maxParticles",
+                SettingKind::Number,
+                Val::Int(crate::mugcord_effects::DEFAULT_PARTICLES as i64),
+                "setting-mfx-particles",
+            ),
+            SettingSpec::new(
+                "pauseWhenUnfocused",
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-mfx-pause",
+            ),
+            SettingSpec::new(
+                "audioEnabled",
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-mfx-audio",
+            ),
+            SettingSpec::new(
+                "audioVolume",
+                SettingKind::Number,
+                Val::Int(15),
+                "setting-mfx-volume",
+            ),
+        ],
         "show_connections" => vec![
             SettingSpec::new(
                 "iconSize",
