@@ -42,6 +42,7 @@ pub mod iat;
 #[cfg(windows)]
 pub mod inject;
 pub mod ipc;
+mod kept;
 /// The Linux loader (3.4.3): its constructor, memory, image and the stop-the-world of the hooks.
 /// The parsing parts build on every OS.
 pub mod linux;
@@ -55,6 +56,9 @@ pub mod macos;
 pub mod names_fetch;
 /// Seasonal & event ambient effects overlay (`mugcord_effects`).
 pub mod effects_window;
+/// The next build Discord installs, searched before its first start.
+#[cfg(windows)]
+pub mod next_build;
 /// oneko's cat window (P.79).
 pub mod oneko_window;
 /// A server's owner the gateway never told, asked of the proxy.
@@ -64,6 +68,7 @@ pub mod pe;
 pub mod plan;
 /// Portable mode's credential store (M8).
 pub mod portable_store;
+pub mod search;
 pub mod signatures;
 pub mod structural;
 pub mod supported;
@@ -86,6 +91,10 @@ pub mod pipe;
 /// What the loader reports about its client, told again to a proxy that started anew.
 #[cfg(any(windows, unix))]
 pub mod report;
+
+/// The allocator of the hooks' suspended window.
+#[cfg(all(windows, feature = "dll"))]
+pub mod window_heap;
 
 /// In-process hooks: locators, panic guards and the bridge to `Engine` (tasks 2.2.2, 2.2.3).
 #[cfg(feature = "dll")]

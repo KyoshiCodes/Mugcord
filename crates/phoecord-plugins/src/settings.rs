@@ -6,6 +6,7 @@
 //! they are still read, only not drawn yet.
 
 use crate::account_panel_server_profile;
+use crate::app_icon;
 use phoecord_core::{SettingKind, SettingSpec, Val};
 
 /// The plugins [`specs`] describes.
@@ -33,6 +34,7 @@ pub const KNOWN: &[&str] = &[
     "permissions_viewer",
     "anonymise_file_names",
     "anti_rickroll",
+    "app_icon",
     "better_activities",
     "better_sessions",
     "clear_urls",
@@ -51,6 +53,9 @@ pub const KNOWN: &[&str] = &[
     "gif_names",
     "server_list_indicators",
     "no_server_emojis",
+    "quick_switcher_filter",
+    "read_receipts",
+    "spotify_controls",
     "implicit_relationships",
     "message_latency",
     "timezone_db",
@@ -98,10 +103,12 @@ pub const KNOWN: &[&str] = &[
     "global_badges",
     "usrbg",
     "spotify_tweaks",
+    "better_role_context",
     "better_role_dot",
     "disable_call_idle",
     "ignore_calls",
     "stream_codec_selector",
+    "web_screen_share",
     "no_f1",
     "no_pending_count",
     "no_animations",
@@ -129,6 +136,31 @@ pub const KNOWN: &[&str] = &[
 /// The specs of built-in plugin `id`, in the order the settings tab shows them.
 pub fn specs(id: &str) -> Vec<SettingSpec> {
     match id {
+        "app_icon" => vec![
+            SettingSpec::choice(
+                "color",
+                app_icon::COLORS
+                    .iter()
+                    .map(|(name, _)| *name)
+                    .chain([app_icon::CUSTOM])
+                    .map(|name| Val::Str(name.into()))
+                    .collect(),
+                Val::Str(app_icon::COLORS[0].0.into()),
+                "setting-app-icon-color",
+            ),
+            SettingSpec::new(
+                "customColor",
+                SettingKind::Text,
+                Val::Str(String::new()),
+                "setting-app-icon-custom-color",
+            ),
+            SettingSpec::new(
+                "picture",
+                SettingKind::Text,
+                Val::Str(String::new()),
+                "setting-app-icon-picture",
+            ),
+        ],
         "anonymise_file_names" => vec![
             SettingSpec::new(
                 "anonymise_by_default",
@@ -521,6 +553,29 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
             Val::Bool(true),
             "setting-gif-names-replace",
         )],
+        "read_receipts" => vec![
+            SettingSpec::new(
+                crate::read_receipts::SHOW_SENT,
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-read-receipts-show-sent",
+            ),
+            SettingSpec::new(
+                crate::read_receipts::SHOW_AVATAR,
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-read-receipts-show-avatar",
+            ),
+        ],
+        "spotify_controls" => vec![SettingSpec::choice(
+            crate::spotify_controls::LOOK,
+            vec![
+                Val::Str(crate::spotify_controls::LOOK_VENCORD.into()),
+                Val::Str(crate::spotify_controls::LOOK_PHOECORD.into()),
+            ],
+            Val::Str(crate::spotify_controls::LOOK_VENCORD.into()),
+            "setting-spotify-controls-look",
+        )],
         "no_server_emojis" => vec![SettingSpec::choice(
             crate::no_server_emojis::SHOWN,
             vec![
@@ -530,6 +585,12 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
             ],
             Val::Str("onlyUnicode".into()),
             "setting-no-server-emojis-shown",
+        )],
+        "quick_switcher_filter" => vec![SettingSpec::choice(
+            crate::quick_switcher_filter::OTHERS,
+            vec![Val::Str("lower".into()), Val::Str("hide".into())],
+            Val::Str("lower".into()),
+            "setting-quick-switcher-others",
         )],
         "server_list_indicators" => vec![SettingSpec::choice(
             "mode",
@@ -1351,6 +1412,13 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                 Val::Bool(true),
                 "setting-quick-translate",
             ),
+            // The loader's: the chat bar button.
+            SettingSpec::new(
+                "showButton",
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-show-button",
+            ),
             SettingSpec::new(
                 "sentInput",
                 SettingKind::Text,
@@ -2017,6 +2085,14 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                 "setting-strip-sensitive-data",
             ),
         ],
+        "better_role_context" => vec![SettingSpec::choice(
+            crate::better_role_context::KEY_FORMAT,
+            crate::better_role_context::FORMATS
+                .map(|v| Val::Str(v.into()))
+                .to_vec(),
+            Val::Str(crate::better_role_context::FORMATS[0].into()),
+            "setting-role-icon-file-format",
+        )],
         "better_role_dot" => vec![
             SettingSpec::new(
                 "bothStyles",
@@ -2098,6 +2174,21 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                 Val::Str("ctrl+alt+shift+g".into()),
                 "setting-instant-screenshare-hotkey",
             ),
+            SettingSpec::choice(
+                crate::instant_screenshare::SOURCE,
+                crate::instant_screenshare::SOURCES
+                    .iter()
+                    .map(|&s| Val::Str(s.into()))
+                    .collect(),
+                Val::Str(crate::instant_screenshare::SOURCE_MAIN.into()),
+                "setting-instant-screenshare-source",
+            ),
+            SettingSpec::new(
+                crate::instant_screenshare::SOURCE_NAME,
+                SettingKind::Text,
+                Val::Str(String::new()),
+                "setting-instant-screenshare-source-name",
+            ),
             SettingSpec::new(
                 "startOnJoin",
                 SettingKind::Bool,
@@ -2171,6 +2262,29 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                 "setting-ignore-calls-notify",
             ),
         ],
+        "web_screen_share" => {
+            use crate::web_screen_share::{
+                AS_DISCORD, AUDIO, AUDIO_CHOICES, FPS, HINT, HINTS, RATES, RESOLUTION, RESOLUTIONS,
+            };
+            let choice = |key: &'static str, values: &[&str], label: &'static str| {
+                SettingSpec::choice(
+                    key,
+                    values.iter().map(|&v| Val::Str(v.into())).collect(),
+                    Val::Str(AS_DISCORD.into()),
+                    label,
+                )
+            };
+            vec![
+                choice(
+                    RESOLUTION,
+                    &RESOLUTIONS,
+                    "setting-web-screen-share-resolution",
+                ),
+                choice(FPS, &RATES, "setting-web-screen-share-fps"),
+                choice(HINT, &HINTS, "setting-web-screen-share-hint"),
+                choice(AUDIO, &AUDIO_CHOICES, "setting-web-screen-share-audio"),
+            ]
+        }
         "stream_codec_selector" => vec![
             SettingSpec::choice(
                 "videoCodec",

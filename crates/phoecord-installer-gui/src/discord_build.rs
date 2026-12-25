@@ -389,7 +389,8 @@ fn install_phoenix_in(
     }
     let env = mode.env().map_err(other)?;
     if cfg!(windows) || mode.is_dry() {
-        let desktop = phoecord_installer::early_access::desktop_dir_if_enabled(&cfg.extra);
+        let desktop = phoecord_installer::early_access::desktop_dir_if_enabled(&cfg.extra)
+            .map(|real| mode.desktop(real));
         rules::create_shortcuts(&env, mode.system().as_ref(), desktop.as_deref()).map_err(other)?;
     } else {
         // Linux: the `.desktop` entries for every Phoenix found, ours included.
@@ -479,6 +480,9 @@ mod tests {
         assert!(run().is_ok(), "{:?}", run());
         let cfg = phoecord_proxy::config::Config::load(&config).unwrap();
         assert_eq!(cfg.clients, std::slice::from_ref(&app));
+        if cfg!(windows) {
+            assert!(t.path().join("desktop").read_dir().unwrap().count() == 1);
+        }
     }
 
     /// Whether PhoeCord has a signature table for `version` (2.4.30): a build without one starts

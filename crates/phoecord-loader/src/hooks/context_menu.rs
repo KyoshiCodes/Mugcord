@@ -47,7 +47,7 @@ use crate::hook::{HookError, HookSet};
 use crate::linux::detour::redirect_call;
 use crate::ui::context_menu::{self as layout, ClosureIds, ITEM_MAX};
 use phoecord_core::{MenuKind, MenuWhen};
-use phoecord_plugins::{fake_deafen, permissions_viewer, pin_dms, status_presets, timezone_db};
+use phoecord_plugins::{fake_deafen, permissions_viewer, pin_dms, timezone_db};
 use phoecord_transport::menu::MenuClick;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
@@ -82,6 +82,7 @@ macro_rules! sysv_saved {
 }
 
 mod grow;
+mod place;
 
 /// Where a menu's ids come from.
 pub enum IdSource {
@@ -1192,12 +1193,13 @@ unsafe extern "C" fn build_entry() {
     );
 }
 
-/// Linux: the user menu's builder takes the user's id in `rsi` and the server's in `rcx`.
+/// Linux: the user menu's builder takes the user's id in `rsi`, the server's in `rcx` and its
+/// options in `r8`.
 #[cfg(target_os = "linux")]
 #[unsafe(naked)]
 unsafe extern "C" fn user_entry() {
     std::arch::naked_asm!(
-        sysv_saved!("mov rdi, rsi", "mov rsi, rcx", "xor edx, edx"; "{hook}"),
+        sysv_saved!("mov rdi, rsi", "mov rsi, rcx", "mov rdx, r8"; "{hook}"),
         "jmp qword ptr [rip + {original}]",
         hook = sym on_user,
         original = sym USER_ORIGINAL,
@@ -1720,6 +1722,9 @@ fn insert_record(state: &State, vec: usize) {
 /// The offset of the byte that says so in a user menu's options, plus one ([`know_voice_menus`]);
 /// 0: not known on this build.
 static VOICE_MENU_AT: AtomicUsize = AtomicUsize::new(0);
+/// The offset of the word that says the options name a voice channel, plus one
+/// ([`know_voice_channels`]); 0: not known on this build.
+static VOICE_CHANNEL_AT: AtomicUsize = AtomicUsize::new(0);
 /// The user menu built last is a voice row's.
 static VOICE_MENU: AtomicBool = AtomicBool::new(false);
 
@@ -1727,6 +1732,23 @@ static VOICE_MENU: AtomicBool = AtomicBool::new(false);
 /// voice row's (`phoecord_sigs::table::voice::voice_menu`).
 pub fn know_voice_menus(at: usize) {
     VOICE_MENU_AT.store(at + 1, Ordering::Relaxed);
+}
+
+/// The options of the user menu's builder name a voice channel when the word at `+at` is 1, its id
+/// the next word: how a row of Discord's new channel list says it is a voice row's
+/// (`phoecord_sigs::table::voice::voice_menu_channel`).
+pub fn know_voice_channels(at: usize) {
+    VOICE_CHANNEL_AT.store(at + 1, Ordering::Relaxed);
+}
+
+/// Whether the `options` a user menu is built with name a voice channel; `known` is
+/// [`VOICE_CHANNEL_AT`].
+fn names_voice_channel(mem: &dyn Memory, options: usize, known: usize) -> bool {
+    let word = |at: usize| mem.word(options.checked_add(at)?);
+    options != 0
+        && known
+            .checked_sub(1)
+            .is_some_and(|at| word(at) == Some(1) && word(at + 8).is_some_and(|id| id != 0))
 }
 
 /// Whether the `options` a user menu is built with say it is a voice row's; `known` is
@@ -1765,6 +1787,10 @@ extern "C" fn on_user(user: u64, guild: u64, options: usize) {
                     &ProcessMemory,
                     options,
                     VOICE_MENU_AT.load(Ordering::Relaxed),
+                ) || names_voice_channel(
+                    &ProcessMemory,
+                    options,
+                    VOICE_CHANNEL_AT.load(Ordering::Relaxed),
                 ),
                 Ordering::Relaxed,
             );
@@ -2464,8 +2490,17 @@ fn offered(slot: &Slot, click: &MenuClick, grouped: bool) -> bool {
     let target = match click {
         MenuClick::Message { message_id, .. } => Some(*message_id),
         MenuClick::Channel { channel_id, .. } => Some(*channel_id),
-        // The one user entry with a gate: only on your own accounts.
-        MenuClick::User { user_id, .. } if slot.plugin == status_presets::ID => Some(*user_id),
+        MenuClick::User {
+            user_id,
+            guild_id,
+            channel_id,
+        } => phoecord_plugins::menu_gate::user_target(
+            &slot.plugin,
+            &slot.entry,
+            *user_id,
+            *guild_id,
+            *channel_id,
+        ),
         _ => None,
     };
     if let MenuClick::Message { message_id, .. } = click
@@ -2487,6 +2522,13 @@ fn offered(slot: &Slot, click: &MenuClick, grouped: bool) -> bool {
     }
     match click {
         MenuClick::User { guild_id: None, .. } if slot.plugin == permissions_viewer::PLUGIN_ID => {
+            false
+        }
+        // Vencord has "View Banner" in a server's menu only; the profile's banner runs this entry.
+        MenuClick::User { .. }
+            if slot.plugin == phoecord_plugins::view_icons::PLUGIN_ID
+                && slot.entry == phoecord_plugins::view_icons::MENU_BANNER =>
+        {
             false
         }
         // ExportMessages' user entry is for a DM's menu; a server's channels have their own.
@@ -3416,6 +3458,21 @@ mod tests {
         assert!(!voice(0x40, 0xb7), "not a bool");
         assert!(!voice(1, 0), "not known on this build");
         assert!(!is_voice_menu(&ProcessMemory, 0, 0xb7));
+    }
+
+    #[test]
+    fn a_voice_rows_menu_is_told_by_the_channel_its_options_name() {
+        let names = |tag: usize, id: usize, known| {
+            let mut options = [0usize; 0x18];
+            (options[14], options[15]) = (tag, id);
+            let options = std::hint::black_box(options);
+            names_voice_channel(&ProcessMemory, options.as_ptr() as usize, known)
+        };
+        assert!(names(1, 77, 0x71));
+        assert!(!names(0, 77, 0x71), "no channel");
+        assert!(!names(1, 0, 0x71));
+        assert!(!names(1, 77, 0), "not known on this build");
+        assert!(!names_voice_channel(&ProcessMemory, 0, 0x71));
     }
 
     #[test]

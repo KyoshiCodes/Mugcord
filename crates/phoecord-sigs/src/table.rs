@@ -16,6 +16,7 @@ pub mod pictures;
 pub mod settings;
 pub mod views;
 pub mod voice;
+pub mod voice_over;
 pub mod volume;
 
 /// The table names [`locate`] covers, in the order it reports them.
@@ -109,6 +110,7 @@ pub const NAMES: &[&str] = &[
     "banner_render_4",
     "profile_roles_render",
     "composer_buttons_render",
+    "edit_field_render",
     "gif_picker_render",
     "server_tooltip_render",
     "message_body_render",
@@ -298,6 +300,10 @@ pub fn locate(ix: &Index<'_>, rva: &dyn Fn(usize) -> usize) -> Vec<(String, Foun
     found
 }
 
+/// The most bytes a text field may take: the buffer `hooks::input` has the client build one in
+/// (0x310 on 2.0.101321, 0x328 on Canary 2.0.102196, with room for it to grow).
+pub const TEXT_FIELD_MAX: usize = 0x400;
+
 /// The text field as `hooks::input` builds and reads one: `TextInput`'s size (what its
 /// constructor writes), its placeholder and the `FieldState`'s `pending_value`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -360,6 +366,9 @@ pub const LAYOUT_NAMES: &[&str] = &[
     "dm name",
     "voice row flags",
     "voice menu flag",
+    "voice menu channel",
+    "voice list row",
+    "voice row over",
 ];
 
 /// The struct layouts the loader's hooks read, decoded from the code of a build without a
@@ -391,6 +400,14 @@ pub struct Layouts {
     /// (`hooks::context_menu`, issue #497).
     #[serde(default = "not_decoded")]
     pub menu_icon: Found<locate::menu::MenuIcon>,
+    /// GPUI's `ScrollHandle` (`locate::scroll`), for the bar of a long list
+    /// (`hooks::modal::scrollbar`); its functions as RVAs.
+    #[serde(default = "not_decoded")]
+    pub scroll_handle: Found<locate::scroll::ScrollHandle>,
+    /// The role menus, for BetterRoleContext's entries in them (`locate::role_menu`,
+    /// `hooks::role_menu`): their functions and the click that opens a role's settings, as RVAs.
+    #[serde(default = "not_decoded")]
+    pub role_menus: Found<locate::role_menu::RoleMenus>,
     /// `MenuItem::Submenu` beside `MenuItem::Action` in one menu record, for PhoeCord's own
     /// submenus in the 0x210-record menus (`hooks::context_menu`, PinDMs' "Pin DMs ›").
     #[serde(default = "not_decoded")]
@@ -465,6 +482,10 @@ pub struct Layouts {
     /// (`locate::gif_picker_start`, `hooks::gif_picker_start`), the constructor as an RVA.
     #[serde(default = "not_decoded")]
     pub gif_picker_start: Found<locate::gif_picker_start::GifPickerStart>,
+    /// The search box's menu, for BetterSearch's filters in it (`locate::search_menu`,
+    /// `hooks::search_menu`): its list, a row's drawing and its choice, as RVAs.
+    #[serde(default = "not_decoded")]
+    pub search_menu: Found<locate::search_menu::SearchMenu>,
     /// The chat box's "+" click and the pane's menu slot, for BetterUploadButton
     /// (`locate::attach_button`, `hooks::upload_button`), the click as an RVA.
     #[serde(default = "not_decoded")]
@@ -473,18 +494,35 @@ pub struct Layouts {
     /// serializer of Phoenix's `Vec<Codec>` as an RVA and the codec struct's field offsets.
     #[serde(default = "not_decoded")]
     pub codec_list: Found<locate::codecs::CodecList>,
+    /// What a stream's quality and sound go through on their way to the engine and the voice
+    /// server (`locate::stream_policy`, `hooks::stream_policy`, WebScreenShare), as RVAs.
+    #[serde(default = "not_decoded")]
+    pub stream_policy: Found<locate::stream_policy::StreamPolicy>,
     /// The DM list's name call and the recipient in the row's frame, for the marks after a DM's
     /// name (`hooks::dm_name`, UserVoiceShow's badge) on 2.0.x Windows; the call as an RVA.
     #[serde(default = "not_decoded")]
     pub dm_name: Found<views::DmName>,
     /// Where a voice row's member record keeps the mute and deafen flags its icons are drawn by
-    /// (`hooks::voice_user_row`, FakeDeafen's mark on your own row) on 2.0.x Windows.
+    /// (`hooks::voice_user_row`, FakeDeafen's mark on your own row) on 2.0.x Windows and Linux.
     #[serde(default = "not_decoded")]
     pub voice_row: Found<voice::VoiceRowFlags>,
     /// Where the options of the user menu's builder (its fifth argument) say that the menu is a
-    /// voice row's (`hooks::context_menu`, FakeDeafen's entry in your own) on 2.0.x Windows.
+    /// voice row's (`hooks::context_menu`, FakeDeafen's entry in your own) on 2.0.x Windows and
+    /// Linux.
     #[serde(default = "not_decoded")]
     pub voice_menu: Found<usize>,
+    /// Where they keep the voice channel a row's menu of the new channel list names
+    /// ([`voice::voice_menu_channel`]) on 2.0.x Windows and Linux.
+    #[serde(default = "not_decoded")]
+    pub voice_menu_channel: Found<usize>,
+    /// What makes a voice row's values out of its member record in the new channel list
+    /// ([`voice::list_row`], `hooks::voice_user_row`) on 2.0.x Windows and Linux, as an RVA.
+    #[serde(default = "not_decoded")]
+    pub voice_list_row: Found<usize>,
+    /// The layer over a voice row of the new channel list ([`voice_over::voice_row_over`],
+    /// `hooks::voice_row_over`, CallTimer's hover card) on 2.0.x Windows, its render as an RVA.
+    #[serde(default = "not_decoded")]
+    pub voice_row_over: Found<voice_over::VoiceRowOver>,
 }
 
 /// The message body's builder as `hooks::body_tint` hooks it: `build` an RVA (its first argument
@@ -565,6 +603,8 @@ impl Layouts {
             menu_item_size: Err(why.to_owned()),
             menu_push_grows: Err(why.to_owned()),
             menu_icon: Err(why.to_owned()),
+            scroll_handle: Err(why.to_owned()),
+            role_menus: Err(why.to_owned()),
             menu_submenu: Err(why.to_owned()),
             sidebar_captures: Err(why.to_owned()),
             sidebar_list_call: Err(why.to_owned()),
@@ -584,11 +624,16 @@ impl Layouts {
             message_author: Err(why.to_owned()),
             pending_delete: Err(why.to_owned()),
             gif_picker_start: Err(why.to_owned()),
+            search_menu: Err(why.to_owned()),
             attach_button: Err(why.to_owned()),
             codec_list: Err(why.to_owned()),
+            stream_policy: Err(why.to_owned()),
             dm_name: Err(why.to_owned()),
             voice_row: Err(why.to_owned()),
             voice_menu: Err(why.to_owned()),
+            voice_menu_channel: Err(why.to_owned()),
+            voice_list_row: Err(why.to_owned()),
+            voice_row_over: Err(why.to_owned()),
         }
     }
 
@@ -596,6 +641,7 @@ impl Layouts {
     pub fn locate(ix: &Index<'_>, rva: &dyn Fn(usize) -> usize) -> Layouts {
         let menu = locate::menu::message_context_menu(ix);
         let section = locate::settings::settings_section(ix);
+        let voice_row = voice::voice_row(ix);
         Layouts {
             switch_row: switch_row(ix),
             settings_page_byte: section
@@ -620,6 +666,23 @@ impl Layouts {
                 )
             }),
             menu_icon: menu.and_then(|m| locate::menu::menu_icon(ix, &m)),
+            scroll_handle: locate::scroll::scroll_handle(ix).map(|found| {
+                locate::scroll::ScrollHandle {
+                    new: rva(found.new),
+                    set_offset: rva(found.set_offset),
+                    ..found
+                }
+            }),
+            role_menus: locate::role_menu::role_menus(ix).map(|m| locate::role_menu::RoleMenus {
+                copy_id: rva(m.copy_id),
+                open: rva(m.open),
+                mention: rva(m.mention),
+                settings: rva(m.settings),
+                workspace: m.workspace.map(|w| locate::role_menu::Workspace {
+                    update: rva(w.update),
+                    type_id: rva(w.type_id),
+                }),
+            }),
             sidebar_captures: settings::captures(ix),
             sidebar_list_call: settings::list_call(ix).map(rva),
             view_layout: views::view_layout(ix),
@@ -655,6 +718,14 @@ impl Layouts {
                     ..start
                 }
             }),
+            search_menu: locate::search_menu::search_menu(ix).map(|m| {
+                locate::search_menu::SearchMenu {
+                    rows: rva(m.rows),
+                    draw: rva(m.draw),
+                    choose: rva(m.choose),
+                    free: rva(m.free),
+                }
+            }),
             attach_button: locate::attach_button::attach_button(ix).map(|b| {
                 locate::attach_button::AttachButton {
                     click: rva(b.click),
@@ -665,9 +736,16 @@ impl Layouts {
                 serialize: rva(c.serialize),
                 ..c
             }),
+            stream_policy: locate::stream_policy::stream_policy(ix).map(|p| p.map(rva)),
             dm_name: views::dm_name(ix, rva),
-            voice_row: voice::voice_row(ix),
             voice_menu: voice::voice_menu(ix),
+            voice_menu_channel: voice::voice_menu_channel(ix),
+            voice_list_row: voice::list_row(ix, &voice_row).map(rva),
+            voice_row_over: voice_over::voice_row_over(ix).map(|o| voice_over::VoiceRowOver {
+                render: rva(o.render),
+                ..o
+            }),
+            voice_row,
         }
     }
 
@@ -698,6 +776,13 @@ impl Layouts {
                     Ok(true) => format!("{size}, push inlined (the hook appends to the built Vec)"),
                     _ => size,
                 }),
+            ),
+            (
+                "role menus",
+                self.role_menus
+                    .as_ref()
+                    .map(|v| format!("{v:x?}"))
+                    .map_err(Clone::clone),
             ),
             (
                 "menu icon",
@@ -837,6 +922,13 @@ impl Layouts {
                     .map_err(Clone::clone),
             ),
             (
+                "search menu",
+                self.search_menu
+                    .as_ref()
+                    .map(|v| format!("{v:x?}"))
+                    .map_err(Clone::clone),
+            ),
+            (
                 "attach button",
                 self.attach_button
                     .as_ref()
@@ -846,6 +938,13 @@ impl Layouts {
             (
                 "codec list",
                 self.codec_list
+                    .as_ref()
+                    .map(|v| format!("{v:x?}"))
+                    .map_err(Clone::clone),
+            ),
+            (
+                "stream policy",
+                self.stream_policy
                     .as_ref()
                     .map(|v| format!("{v:x?}"))
                     .map_err(Clone::clone),
@@ -865,6 +964,15 @@ impl Layouts {
                     .map_err(Clone::clone),
             ),
             ("voice menu flag", hex(&self.voice_menu)),
+            ("voice menu channel", hex(&self.voice_menu_channel)),
+            ("voice list row", hex(&self.voice_list_row)),
+            (
+                "voice row over",
+                self.voice_row_over
+                    .as_ref()
+                    .map(|v| format!("{v:x?}"))
+                    .map_err(Clone::clone),
+            ),
         ]
     }
 }

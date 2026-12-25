@@ -24,7 +24,7 @@
 //! | `avatars.push` | proxy → loader | `users`: pairs of user id and nullable avatar hash; empty for keep-alive |
 //! | `profile.get` | loader → proxy | `id`, `user` |
 //! | `profile.data` | proxy → loader | `id`, `url?`, `body?` (JSON text) |
-//! | `modal.op` | proxy → loader | `id`, `op?` ([`ModalOp`]: a plugin's window opened or closed, or a channel or message link to go to) |
+//! | `modal.op` | proxy → loader | `id`, `op?` ([`ModalOp`]: a plugin's window opened or closed, a channel or message link to go to, or a toast) |
 //! | `timeout.get` | loader → proxy | `id`, `message` |
 //! | `timeout.value` | proxy → loader | `id`, `until_ms?`, `hover_only` |
 //! | `rickroll.get` | loader → proxy | `id`, `message` |
@@ -235,8 +235,8 @@ pub enum Msg {
     #[serde(rename = "names.value")]
     NamesValue {
         id: u64,
-        /// `phoecord_plugins::names::Fact`s as JSON, each read on its own: a kind this side does
-        /// not know is skipped.
+        /// `phoecord_plugins::names::Fact`s and `quick_switcher_filter::Told`s as JSON, each read
+        /// on its own: a kind this side does not know is skipped.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         facts: Vec<Value>,
         /// Another `names.value` of this `id` follows.
@@ -487,6 +487,56 @@ pub enum Msg {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         remove: Vec<u64>,
     },
+    /// Subscribe to the track SpotifyControls asked Spotify for while your status is Invisible or
+    /// the track is paused (no gateway event names it then): the loader's card shows it. An older proxy drops the
+    /// connection.
+    #[serde(rename = "spotify.sub")]
+    SpotifySub,
+    /// The whole answer each time (pushed on `spotify.sub`); without `track` none plays, or you are
+    /// visible. The same again is a keep-alive.
+    #[serde(rename = "spotify.push")]
+    SpotifyPush {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        track: Option<WireTrack>,
+        /// Whether shuffle is on, and Spotify's word for what repeat is at; without them, off.
+        #[serde(default)]
+        shuffle: bool,
+        #[serde(default)]
+        repeat: String,
+    },
+}
+
+/// `phoecord_plugins::spotify_controls::Links` on the wire.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WireLinks {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub track: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub album: Option<String>,
+    /// Each artist's name and ID.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub artists: Vec<(String, Option<String>)>,
+}
+
+/// `phoecord_plugins::spotify_controls::Track` on the wire (this module is built without that crate
+/// too).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WireTrack {
+    pub title: String,
+    pub artists: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub album: Option<String>,
+    /// The cover's hash; its link is always built on Spotify's image host.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<String>,
+    #[serde(default)]
+    pub links: WireLinks,
+    /// Unix milliseconds.
+    pub start_ms: u64,
+    pub end_ms: u64,
+    /// When it was found paused; without it the track plays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paused_ms: Option<u64>,
 }
 
 /// `phoecord_plugins::soundboard_to_voice::Mic` on the wire.
@@ -1143,8 +1193,8 @@ pub fn parse_menu_action(payload: &Value) -> Option<(String, String, Click)> {
     Some((s("plugin")?, s("entry")?, click))
 }
 
-/// What a plugin in the proxy asks of the client: its window opening or closing, or a place to go
-/// to (`Host::open_link_in_client`).
+/// What a plugin in the proxy asks of the client: its window opening or closing, a place to go
+/// to (`Host::open_link_in_client`), or a toast.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum ModalOp {
@@ -1164,6 +1214,22 @@ pub enum ModalOp {
         /// Whether another account is known beside it.
         several: bool,
     },
+    /// A toast at the top of the window (`phoecord_plugins::outside::toast_or_notify`).
+    Toast {
+        kind: WireToast,
+        text: String,
+        /// Of the desktop notification it becomes where it cannot be drawn.
+        title: String,
+    },
+}
+
+/// `phoecord_plugins::outside::ToastKind` on the wire.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WireToast {
+    Wait,
+    Success,
+    Critical,
 }
 
 /// A [`Modal`] on the wire.
@@ -1757,6 +1823,37 @@ mod tests {
         ] {
             let wire = super::encode_line(&msg).unwrap();
             assert!(wire.len() < 128);
+            assert_eq!(super::decode_line(&wire).unwrap(), msg);
+        }
+    }
+
+    #[test]
+    fn a_track_crosses_the_pipe() {
+        let push = super::Msg::SpotifyPush {
+            track: Some(super::WireTrack {
+                links: super::WireLinks {
+                    track: Some("T1".into()),
+                    album: None,
+                    artists: vec![("A".into(), Some("R1".into())), ("B".into(), None)],
+                },
+                title: "Song".into(),
+                artists: "A, B".into(),
+                album: Some("Album".into()),
+                cover: Some("ab67616d".into()),
+                start_ms: 1_000_000,
+                end_ms: 1_200_000,
+                paused_ms: Some(1_050_000),
+            }),
+            shuffle: true,
+            repeat: "track".into(),
+        };
+        let none = super::Msg::SpotifyPush {
+            track: None,
+            shuffle: false,
+            repeat: "off".into(),
+        };
+        for msg in [super::Msg::SpotifySub, push, none] {
+            let wire = super::encode_line(&msg).unwrap();
             assert_eq!(super::decode_line(&wire).unwrap(), msg);
         }
     }

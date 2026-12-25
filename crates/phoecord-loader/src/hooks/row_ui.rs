@@ -366,6 +366,7 @@ impl RowSource for Plugins {
             reactions: phoecord_plugins::who_reacted::shared_reactors()
                 .show(id)
                 .or_else(|| (REMOTE_MARKS.get()?.reactions)(id).map(|shown| (shown, false))),
+            receipt: phoecord_plugins::read_receipts::shared_receipts().of_message(id),
         }
     }
 
@@ -673,6 +674,7 @@ pub unsafe fn wake_row(clicked: usize, app: usize, message: u64, dismiss: bool) 
 pub unsafe fn repaint_marked(app: usize) -> usize {
     let mut changed = super::logger_marks::take_dirty();
     changed.extend(super::translations::take_dirty());
+    changed.extend(phoecord_plugins::read_receipts::shared_receipts().take_dirty());
     let (landed, later) = take_redraws(Instant::now());
     changed.extend(landed);
     let Some(shared) = LIVE.get() else {
@@ -995,6 +997,7 @@ impl<M: Memory + Send + Sync + 'static, S: RowSource> RowUiHook<M, S> {
         let kit = KitDraw {
             builders: &self.builders,
             key_base: ROW_KEYS,
+            secondary: None,
         };
         let nodes: Vec<Node> = marks
             .iter()
@@ -1173,6 +1176,7 @@ impl<M: Memory + Send + Sync + 'static, S: RowSource> RowUiHook<M, S> {
         let kit = KitDraw {
             builders: &self.builders,
             key_base: ROW_KEYS,
+            secondary: None,
         };
         let mut before = Vec::new();
         let mut after = Vec::new();
@@ -1550,6 +1554,7 @@ impl<M: Memory + Send + Sync + 'static, S: RowSource> ViewHook for RowUiHook<M, 
         let kit = KitDraw {
             builders: &self.builders,
             key_base: ROW_KEYS,
+            secondary: None,
         };
         // Under the message's content (or above its body), else first under the row (in the
         // text's column, as the lines below are): never above the row. When `plan.hide` hides the

@@ -2,6 +2,7 @@
 //!
 //! Every user-facing string comes from the `.ftl` bundles of `phoecord-i18n` through one `Localizer`.
 
+mod app_icon;
 mod catalog;
 mod check;
 mod client_watch;
@@ -270,6 +271,12 @@ enum Cmd {
     /// Starts the launch that handed over to a PhoeCord update again (the setup runs it).
     #[command(hide = true)]
     ResumeLaunch,
+    /// Reads Discord Phoenix ahead of its next start, in the background: the given exes, else the
+    /// ones the next start may open.
+    #[command(hide = true)]
+    WarmClient {
+        exe: Vec<std::path::PathBuf>,
+    },
     Uninstall,
     Stop,
     Upgrade,
@@ -719,6 +726,9 @@ fn dispatch(cli: Cli, paths: Paths, resolved: &Resolved, l10n: &Localizer) -> Re
             phoenix_release::update_command(&paths, release.map(Into::into), l10n)
         }
         Cmd::ResumeLaunch => upgrade::resume_launch(&paths, l10n),
+        Cmd::WarmClient { exe } => {
+            std::process::exit(warm_client(&paths, exe).exit_code());
+        }
         Cmd::Uninstall => uninstall(l10n),
         Cmd::Stop => upgrade::stop(l10n),
         Cmd::Upgrade => upgrade::run(&paths, l10n),
@@ -1587,6 +1597,17 @@ fn client_start_for(
         if l.transport == Some(PhoenixTransport::InProcess) {
             anyhow::bail!(l10n.t("cli-err-transport-phoenix-only"));
         }
+        if let Some(release) = l.release.filter(|_| l.command.is_empty()) {
+            let name = release.name();
+            eprintln!(
+                "{}",
+                tf(
+                    l10n,
+                    "cli-phoenix-release-phoenix-only",
+                    &[("release", name)]
+                )
+            );
+        }
         return Ok(ClientStart::Command(phoecord_installer::launch::command(
             &l.command, l.channel, &clients, listen,
         )?));
@@ -1667,6 +1688,7 @@ fn early_access_start(
             );
         }
     }
+    phoenix_release::say_not_followed(l, client, l10n);
     phoenix_start(l, l.gate_only, cfg, client, listen, paths, l10n)
 }
 
@@ -1730,6 +1752,29 @@ fn launch_transport(l: &Launch, cfg: &Config) -> PhoenixTransport {
         }
     }
     transport
+}
+
+/// `phoecord warm-client` ([`phoecord_installer::warm`]).
+fn warm_client(paths: &Paths, exes: Vec<std::path::PathBuf>) -> phoecord_installer::warm::Outcome {
+    use phoecord_installer::{update, warm};
+    if !exes.is_empty() {
+        return warm::warm(&exes);
+    }
+    let outcome = warm::warm(&warmable(paths));
+    warm::finish(&paths.data.join(update::DIR), outcome);
+    outcome
+}
+
+/// The client exes the next start may open; none on a system where nothing is read ahead.
+fn warmable(paths: &Paths) -> Vec<std::path::PathBuf> {
+    if !cfg!(windows) {
+        return Vec::new();
+    }
+    let clients = Config::load(&paths.config).map_or_else(|_| Vec::new(), |c| c.clients);
+    phoecord_installer::warm::clients(
+        &phoecord_installer::discover::discover_with(&clients),
+        &phoecord_loader::check::recent_exes(),
+    )
 }
 
 /// The start of the Phoenix in `client`: gate-only, or the transport [`phoenix::choose`] picks.
@@ -2358,7 +2403,8 @@ fn ask_terms(l10n: &Localizer, lang: &str, flag: bool) -> Result<()> {
         if !(a == "yes"
             || (lang == "ru" && a == "да")
             || (lang == "pl" && a == "tak")
-            || (lang == "es" && matches!(a.as_str(), "sí" | "si" | "s")))
+            || (lang == "es" && matches!(a.as_str(), "sí" | "si" | "s"))
+            || (lang == "tr" && matches!(a.as_str(), "evet" | "e")))
         {
             anyhow::bail!(l10n.t("terms-declined"));
         }

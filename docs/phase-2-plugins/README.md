@@ -6,17 +6,11 @@ The plugin work of Phase 2 that has no existing code to port: on-screen parts of
 
 ## Status
 
-23.12.2026, release 1.5.1. **107 tasks: 93 done, 3 partly done, 2 to do, 1 put off, 1 not needed, 7 removed.**
+25.12.2026, release 1.5.10. **108 tasks: 100 done, 1 put off, 1 not needed, 6 removed.**
 
-| Left to do | Owner |
-|:--|:--|
-| **P.94** InstantScreenshare: the list of sources, auto mute or deafen on join | Nanda |
-| **P.96** Translate: the toolbar button on Linux | jinjer |
-| **P.98** FakeDeafen: the mark and the menu entry on Linux | Nanda |
-| **P.104** WebScreenShare ([#1130](https://github.com/Nanda070/phoecord/issues/1130)) | meeeooooowwwwwww |
-| **P.107** ReadReceipts ([#1184](https://github.com/Nanda070/phoecord/issues/1184)) | ibryew |
+Nothing is open.
 
-Released, tested on stand-ins and found in the client's code, but nobody of the team has written down seeing them work in a running Discord: P.34, P.37, P.38, P.39, P.45, P.58, P.62, P.69, P.71, P.72, P.73, P.78, P.94, P.95, P.96, P.97 (new channel list), P.98, P.100, P.101, P.103, P.105, P.106. A bug there is reported as any other.
+Released, tested on stand-ins and found in the client's code, but nobody of the team has written down seeing them work in a running Discord: P.34, P.37, P.38, P.39, P.45, P.58, P.62, P.69, P.71, P.72, P.73, P.78, P.95, P.97 (new channel list), P.100, P.101, P.103, P.105, P.106. A bug there is reported as any other.
 
 **Reading the table:** ✅ done (with the release it came in, where known), 🛠 work left, ⏸ put off, ⛔ removed by the owner. "Not in it" is what the plugin does not do. The history of each task is in [the archive](../re/notes/plan-phase-2-plugins-2026-12-22.md).
 
@@ -24,13 +18,13 @@ Released, tested on stand-ins and found in the client's code, but nobody of the 
 
 | Developer | Area | Done | Open |
 |:--|:--|:--|:--|
-| Nanda | loader, sounds, themes, everything not assigned | P.1, P.13, P.27, P.29, P.33, P.46, P.71, P.72, P.74, P.76, P.81, P.84, P.85, P.87, P.88, P.99, P.100, P.103, P.105 | P.94, P.98 |
+| Nanda | loader, sounds, themes, everything not assigned | P.1, P.13, P.27, P.29, P.33, P.46, P.71, P.72, P.74, P.76, P.81, P.84, P.85, P.87, P.88, P.94, P.99, P.100, P.103, P.98, P.104, P.105, P.108 | — |
 | ken | profile, Friends, the Linux locators (Phase 2's 2.4.34) | P.2, P.3, P.4, P.32, P.61, P.63, P.70, P.73, P.79 | — |
-| meeeooooowwwwwww | message rows, chat input, server rail, DM list | P.6, P.7, P.8, P.9, P.10, P.11, P.14, P.26, P.35, P.36, P.40, P.42, P.45, P.62, P.64, P.69, P.90, P.91, P.101, P.102, P.106 | P.104 |
-| jinjer | media, pictures, stickers, role colours in voice; the main session runs his Windows checks | P.16, P.28, P.34, P.44, P.47, P.48, P.49, P.50, P.51, P.52, P.53, P.55, P.56, P.78, P.83, P.97 | P.96 |
+| meeeooooowwwwwww | message rows, chat input, server rail, DM list | P.6, P.7, P.8, P.9, P.10, P.11, P.14, P.26, P.35, P.36, P.40, P.42, P.45, P.62, P.64, P.69, P.90, P.91, P.101, P.102, P.106 | — |
+| jinjer | media, pictures, stickers, role colours in voice; the main session runs his Windows checks | P.16, P.28, P.34, P.44, P.47, P.48, P.49, P.50, P.51, P.52, P.53, P.55, P.56, P.78, P.83, P.96, P.97 | — |
 | ctyzc | macOS, plugin windows, settings pages | P.18, P.19, P.22, P.23, P.30, P.31, P.41, P.43, P.60, P.65, P.66, P.68, P.75, P.77, P.89, P.92, P.93, P.95 | — |
 | buslan | voice, channel list | P.12, P.25, P.80, P.82 | — |
-| ibryew | chat input, message rows | P.37, P.38, P.39 | P.107 |
+| ibryew | chat input, message rows | P.37, P.38, P.39, P.107 | — |
 | matvee | roles, status marks | P.57, P.58, P.59, P.67 | — |
 
 The toolbar button of P.96 on Windows is by KAVALDi, an outside contributor (#1215).
@@ -69,7 +63,7 @@ Every task here is independent: no task waits on another task, on another develo
 | **P.17** | ServerInfo | ⛔ removed | ctyzc | — |
 | **P.18** | FollowUser | ✅ done | ctyzc | the icon in the channel header |
 | **P.19** | PauseInvitesForever | ✅ done | ctyzc | the link in Discord's own invites dialog |
-| **P.20** | BetterRoleContext | ⛔ removed | ctyzc | — |
+| **P.20** | BetterRoleContext | ✅ done, 1.5.6 | ElPistoleroDev | Linux, macOS |
 | **P.21** | CustomRPC | ⛔ archived | ctyzc | — |
 | **P.22** | Experiments | ✅ done | ctyzc | Discord's developer menu in the toolbar |
 | **P.23** | BetterSessions | ✅ done | ctyzc | the badge and rename inside Discord's own devices page |
@@ -89,20 +83,21 @@ Every task here is independent: no task waits on another task, on another develo
 | **P.91** | CopyUserURLs | ✅ done | meeeooooowwwwwww | — |
 | **P.92** | macOS Phoenix discovery | ✅ done | ctyzc | — |
 | **P.93** | macOS proxy-only launch | ✅ done | ctyzc | — |
-| **P.94** | InstantScreenshare | 🛠 partly done, 1.4.4 | Nanda | step 2: the list of sources (screens, windows, cameras), auto mute or deafen on join |
+| **P.94** | InstantScreenshare | ✅ done, 1.5.5 | Nanda | Linux, macOS |
 | **P.95** | FakeNitro, themes and app icons | ✅ done, 1.3.5 | ctyzc | — |
-| **P.96** | Translate, toolbar button | 🛠 partly done, 1.4.4 | jinjer | the button in Discord's own message toolbar on Linux (it crashed there, so it is off) |
+| **P.96** | Translate, toolbar button | ✅ done, 1.5.8 | jinjer | macOS |
 | **P.97** | RoleColorEverywhere (`voiceUsers`) | ✅ done, 1.5.1 | jinjer | Linux |
-| **P.98** | FakeDeafen, voice list mark and menu | 🛠 partly done, 1.4.4 | Nanda | the mark and the menu entry on Linux |
+| **P.98** | FakeDeafen, voice list mark and menu | ✅ done, 1.5.7 | Nanda | Linux: new channel list built, not seen live |
 | **P.99** | ShowVoiceInMutedServers | ✅ not needed | Nanda | nothing to build: Discord 2.0.101989 and later do it themselves |
 | **P.100** | Windows notifications (#1096) | ✅ done, 1.4.4 | Nanda | — |
 | **P.101** | MessageLogger: remove deleted messages | ✅ done, 1.3.9 | meeeooooowwwwwww | — |
 | **P.102** | RoleColorEverywhere (`chatMentions`) | ✅ done, 1.3.9 | meeeooooowwwwwww | the message box; Linux |
 | **P.103** | NotificationVolume | ✅ done, 1.4.4 | Nanda | — |
-| **P.104** | WebScreenShare | 🛠 to do | meeeooooowwwwwww | all of it: Go Live's resolution, frame rate, encoding hints and system audio ([#1130](https://github.com/Nanda070/phoecord/issues/1130)) |
+| **P.104** | WebScreenShare | ✅ done, 1.5.8 | Nanda | Linux, macOS; a choice per stream |
 | **P.105** | GameActivityToggle | ✅ done, 1.4.1 | Nanda | — |
 | **P.106** | TimezoneDB | ✅ done, 1.4.3 | meeeooooowwwwwww | the line in the profile popout |
-| **P.107** | ReadReceipts | 🛠 to do | ibryew | all of it: "Sent" and "Seen" under your own direct messages ([#1184](https://github.com/Nanda070/phoecord/issues/1184)) |
+| **P.107** | ReadReceipts | ✅ done | ibryew | group DMs, servers ([#1184](https://github.com/Nanda070/phoecord/issues/1184)) |
+| **P.108** | QuickSwitcherFilter | ✅ done, 1.5.3 | Nanda | Linux, macOS |
 | **P.26** | AddAttachments | ✅ done | meeeooooowwwwwww | — |
 | **P.27** | BetterGifPicker | ✅ done | Nanda | — |
 | **P.28** | BetterUploadButton | ✅ done, 1.3.7 | jinjer | Linux |

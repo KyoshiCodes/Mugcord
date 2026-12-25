@@ -280,6 +280,7 @@ pub const OPTIONAL_TABLE: &[&str] = &[
     "banner_render_2",
     "banner_render_3",
     "banner_render_4",
+    "edit_field_render",
     "message_body_render_2",
     "message_body_render_3",
     "reaction_command_step_twin",
@@ -289,13 +290,26 @@ pub const OPTIONAL_TABLE: &[&str] = &[
 /// layout) instead of `MemberRowView`.
 pub const OPTIONAL_VIEWS: &[&str] = &["member_row_render"];
 
-/// Plugin targets of one platform only: the taskbar, tray, held message alerts and the new channel
-/// list's voice names (Windows), the access screen's patches (macOS); elsewhere their misses are listed apart.
+/// Targets of one platform only, a miss of which is listed apart elsewhere: the access screen's
+/// patches (macOS), and what only the Windows loader has a use for (task 2.4.34): the taskbar and
+/// the tray, Go Live's sources with the self mute it alone calls, the chat box's "+", whose hook
+/// presses Windows keys, the reading of `GetKeyState`, WebScreenShare's stream and CallTimer's
+/// card in the new channel list. By the names of the locators, the
+/// layouts, the plugin targets and the signature table.
 const WINDOWS_ONLY: &[&str] = &[
     "taskbar_overlay",
     "tray_icon",
-    "alert_hold",
-    "voice_name_view",
+    "go live",
+    "go live cameras",
+    "self mute",
+    "go_live",
+    "go_live_cameras",
+    "self_mute",
+    "attach button",
+    "modifier state",
+    "modifier_update",
+    "stream policy",
+    "voice row over",
 ];
 const MACOS_ONLY: &[&str] = &["access_gate", "access_enforced"];
 /// Plugin targets of Linux only (NoMiddleClickPaste's primary selection): elsewhere, and on a
@@ -317,13 +331,14 @@ pub fn runtime(image: &Image<'_>, targets: &Targets) -> Runtime {
     let abi = x86::Abi::of(image);
     let mut required: Vec<Line> = Vec::new();
     let mut optional: Vec<Line> = Vec::new();
+    let elf = image.format == crate::image::Format::Elf;
     for (name, found) in targets
         .tweaks
         .report()
         .into_iter()
         .chain(targets.calls_report())
     {
-        let elsewhere = elsewhere(name, abi, image.format == crate::image::Format::Elf);
+        let elsewhere = elsewhere(name, abi, elf);
         // A build from before the new channel list has no voice name view.
         let older = matches!(&found, Err(e) if e == crate::locate::voice_name_view::NO_VIEW);
         let line = (format!("plugin {name}"), found);
@@ -341,7 +356,7 @@ pub fn runtime(image: &Image<'_>, targets: &Targets) -> Runtime {
         let inlined = name == "settings_sidebar_list"
             && found.is_err()
             && targets.layouts.sidebar_list_call.is_ok();
-        if OPTIONAL_TABLE.contains(&name.as_str()) || inlined {
+        if OPTIONAL_TABLE.contains(&name.as_str()) || inlined || elsewhere(name, abi, elf) {
             optional.push(line);
         } else {
             required.push(line);
@@ -386,7 +401,17 @@ pub fn runtime(image: &Image<'_>, targets: &Targets) -> Runtime {
     Runtime { required, optional }
 }
 
-/// Whether the plugin target `name` belongs to another platform than this image's, so its miss is
+/// Takes the lines of another platform's targets out of `lines`, which count as needed: they are
+/// only listed on `image`.
+pub fn take_elsewhere(image: &Image<'_>, lines: &mut Vec<Line>) -> Vec<Line> {
+    let abi = x86::Abi::of(image);
+    let elf = image.format == crate::image::Format::Elf;
+    lines
+        .extract_if(.., |(name, _)| elsewhere(name, abi, elf))
+        .collect()
+}
+
+/// Whether the target `name` belongs to another platform than this image's, so its miss is
 /// only listed.
 fn elsewhere(name: &str, abi: x86::Abi, elf: bool) -> bool {
     (LINUX_ONLY.contains(&name) && !(elf && abi == x86::Abi::SysV))
@@ -511,11 +536,18 @@ fn text_field(table: &dyn Fn(&str) -> Found<usize>, targets: &Targets) -> Found<
         .allocator
         .as_ref()
         .map_err(|e| format!("no allocator ({e})"))?;
-    targets
+    let field = targets
         .layouts
         .text_field
         .as_ref()
         .map_err(|e| format!("no text field layout ({e})"))?;
+    if field.bar_len > crate::table::TEXT_FIELD_MAX {
+        return Err(format!(
+            "the text field takes {:#x} bytes, more than the loader's {:#x}",
+            field.bar_len,
+            crate::table::TEXT_FIELD_MAX
+        ));
+    }
     Ok("constructor, read and value, bar, into_any, allocator".to_owned())
 }
 
@@ -557,6 +589,10 @@ mod runtime_tests {
             assert!(elsewhere(name, x86::Abi::Win64, false));
         }
         assert!(elsewhere("tray_icon", x86::Abi::SysV, true));
+        // What the Linux loader hooks is needed there.
+        for name in ["voice_name_view", "quick_switcher"] {
+            assert!(!elsewhere(name, x86::Abi::SysV, true));
+        }
         assert!(!elsewhere("tray_icon", x86::Abi::Win64, false));
     }
 

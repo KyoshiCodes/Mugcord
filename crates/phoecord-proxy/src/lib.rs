@@ -15,6 +15,8 @@ pub mod gateway;
 pub mod hostnet;
 pub mod ipc;
 pub mod live;
+#[cfg(windows)]
+mod media;
 pub mod message_relay;
 pub mod mic_relay;
 pub mod modal_relay;
@@ -173,6 +175,7 @@ impl Proxy {
         let mut shared = Shared::with_network(paths.data.join("plugins"), net.clone());
         shared.config_path = paths.config.clone();
         shared.modals = modal_relay::shared();
+        phoecord_plugins::outside::set_toaster(modal_relay::toast);
         // Only Windows' clients were read for how they take a link.
         if cfg!(windows) {
             shared.client_links = modal_relay::shared();
@@ -604,13 +607,14 @@ impl Proxy {
 fn switch_state(plugin: &str, entry: &str) -> Option<bool> {
     use phoecord_plugins::{
         fake_deafen as deafen, silent_message_toggle as silent, silent_typing as typing,
-        spoiler_mode as spoiler,
+        spoiler_mode as spoiler, translate,
     };
     let armed = match (plugin, entry) {
         ("silent_message_toggle", silent::BUTTON) => silent::shared_armed(),
         ("spoiler_mode", spoiler::BUTTON) => spoiler::shared_armed(),
         ("fake_deafen", deafen::BUTTON) => deafen::shared_on(),
         ("silent_typing", typing::BUTTON) => typing::shared_on(),
+        ("translate", translate::BUTTON) => translate::shared_auto(),
         _ => return None,
     };
     Some(armed.load(std::sync::atomic::Ordering::Relaxed))
@@ -675,9 +679,17 @@ impl ipc::UiHost for Proxy {
     }
 
     fn reactions(&self, message: u64) -> Option<(Vec<phoecord_plugins::who_reacted::Shown>, bool)> {
-        use phoecord_plugins::who_reacted::{PLUGIN_ID, shared_reactors};
-        self.runs(PLUGIN_ID)
-            .then(|| shared_reactors().show(message))?
+        use phoecord_plugins::who_reacted::{PLUGIN_ID, TICK_TAG, shared_reactors};
+        let reactors = shared_reactors();
+        let idle = !reactors.waiting();
+        let shown = self.runs(PLUGIN_ID).then(|| reactors.show(message))?;
+        // The first row to ask does not wait for the idle tick.
+        if idle && reactors.waiting() {
+            self.shared
+                .timers
+                .hasten(PLUGIN_ID, TICK_TAG, std::time::Instant::now());
+        }
+        shown
     }
 
     fn rickroll(&self, message: u64) -> Option<phoecord_plugins::anti_rickroll::Rickroll> {

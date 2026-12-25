@@ -36,9 +36,13 @@ pub const AT_START: &[&str] = &[
     tweaks::COLOR_SIGHTED_ID,
     crate::hooks::no_mosaic::ID,
     crate::hooks::no_server_emojis::ID,
+    // The detour on the quick switcher's search (`hooks::quick_switcher`); its setting is live.
+    crate::hooks::quick_switcher::ID,
     // The picker's first tab and the upload button's clicks (`hooks::gif_picker_start`,
     // `hooks::upload_button`).
     crate::hooks::gif_picker_start::ID,
+    // The filters in the search box's menu (`hooks::search_menu`); typed ones work at once.
+    crate::hooks::search_menu::ID,
     crate::hooks::upload_button::ID,
     // The rows the client copies into its list as it starts, and the quest card's view.
     "hide_nitro_clutter",
@@ -46,8 +50,13 @@ pub const AT_START: &[&str] = &[
     "no_middle_click_paste",
     // FakeNitro's `enableStreamQualityBypass` patches the client's table at start.
     tweaks::FAKE_NITRO_ID,
+    // The icon is made by `phoecord launch` and set as the window opens (`taskbar`).
+    phoecord_plugins::app_icon::PLUGIN_ID,
     // StreamCodecSelector's detour on the voice codec list (`hooks::codecs`).
     crate::hooks::codecs::ID,
+    // The detours on a stream's quality and sound (`hooks::web_screen_share`); its settings are
+    // live.
+    crate::hooks::web_screen_share::ID,
     // The detour on the sound commands (`hooks::sounds`) of NotificationVolume,
     // SecretRingToneEnabler and CustomSounds; their other settings are live.
     crate::hooks::sounds::ID,
@@ -113,6 +122,8 @@ pub const AT_START: &[&str] = &[
     "member_count",
     // The account panel's clicks (`hooks::account_profile`).
     "account_panel_server_profile",
+    // The entries of the role menus (`hooks::role_menu`); switching it off is live.
+    crate::hooks::role_menu::ID,
     // The colour dots of a profile (`hooks::role_dots`).
     "better_role_dot",
     // The provider selector in the GIF picker; the answers themselves are switched live.
@@ -139,6 +150,9 @@ pub const AT_START: &[&str] = &[
     // Scripts of embedded pages, added when the loader starts (`hooks::frame_scripts`).
     "better_youtube_embeds",
 ];
+
+/// The plugins of [`AT_START`] whose settings, too, are read only at start.
+pub const SETTINGS_AT_START: &[&str] = &[phoecord_plugins::app_icon::PLUGIN_ID];
 
 /// The plugins the message rows ask at every draw: switched live while the rows are hooked.
 pub const IN_ROWS: &[&str] = &[
@@ -186,6 +200,11 @@ mod tests {
             assert!(known, "{id} is not a built-in plugin");
             assert!(!all[..i].contains(id), "{id} twice");
         }
+    }
+
+    #[test]
+    fn a_plugin_whose_settings_wait_for_a_start_waits_itself() {
+        assert!(SETTINGS_AT_START.iter().all(|id| AT_START.contains(id)));
     }
 
     #[test]

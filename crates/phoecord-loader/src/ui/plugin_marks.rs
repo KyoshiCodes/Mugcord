@@ -55,6 +55,11 @@ pub const SHIPPED: &[(&str, &str)] = &[
     ("pdf_preview", "1.5.0"),
     ("voice_channel_log", "1.5.0"),
     ("voice_rejoin", "1.5.0"),
+    ("read_receipts", "1.5.2"),
+    ("quick_switcher_filter", "1.5.3"),
+    ("app_icon", "1.5.5"),
+    ("better_role_context", "1.5.6"),
+    ("web_screen_share", "1.5.8"),
 ];
 
 /// The releases the "New" filter looks back over: the running one and the two before it.
@@ -64,7 +69,8 @@ const RECENT_RELEASES: usize = 3;
 /// the running version is not counted yet.
 const RELEASES: &[&str] = &[
     "1.2.0", "1.3.0", "1.3.1", "1.3.2", "1.3.3", "1.3.4", "1.3.5", "1.3.6", "1.3.7", "1.3.8",
-    "1.3.9", "1.4.0", "1.4.1", "1.4.2", "1.4.3", "1.4.4", "1.5.0", "1.5.1",
+    "1.3.9", "1.4.0", "1.4.1", "1.4.2", "1.4.3", "1.4.4", "1.5.0", "1.5.1", "1.5.2", "1.5.3",
+    "1.5.4", "1.5.5", "1.5.6", "1.5.7", "1.5.8", "1.5.9", "1.5.10",
 ];
 
 fn parse(version: &str) -> Option<(u32, u32, u32)> {

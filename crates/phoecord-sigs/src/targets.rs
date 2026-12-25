@@ -29,6 +29,7 @@ use crate::{
         mention_avatars::MentionAvatars,
         mosaic::Mosaic,
         panel_height::PanelHeight,
+        quick_switcher::QuickSwitcher,
         reactions::{BurstPicker, BurstToggle},
         settings_menu::SettingsMenu,
         settings_page::SettingsPageFns,
@@ -146,6 +147,11 @@ pub struct Targets {
     /// before the step collects them. Kept apart from [`Targets::report`] like `tweaks`.
     #[serde(default = "autocomplete_not_run")]
     pub autocomplete: Found<Autocomplete>,
+    /// The quick switcher's search and how its rows are laid out (`locate::quick_switcher`),
+    /// `search` and `drop_row` as RVAs; QuickSwitcherFilter (P.108) moves other people's rows
+    /// down, or takes them out, as it returns. Kept apart from [`Targets::report`] like `tweaks`.
+    #[serde(default = "quick_switcher_not_run")]
+    pub quick_switcher: Found<QuickSwitcher>,
     /// The join functions a sidebar voice channel click reaches (`locate::voice_join`), as RVAs;
     /// VoiceChatDoubleClick (P.74) skips a single click. Kept apart from [`Targets::report`] like
     /// `tweaks`.
@@ -224,7 +230,7 @@ pub struct Targets {
     #[serde(default = "voice_name_view_not_run")]
     pub voice_name_view: Found<VoiceNameView>,
     /// The message hover bar's builder, wrapper, native button builder and append
-    /// (`locate::hover_bar::hover_bar`), as RVAs plus the message id offset and icon index;
+    /// (`locate::hover_bar::hover_bar`) with the node calls that add to it, as RVAs;
     /// Translate's button in the native hover bar (P.96) detours `build` and `wrap`. Kept apart
     /// from [`Targets::report`] like `tweaks`.
     #[serde(default = "hover_bar_not_run")]
@@ -271,8 +277,8 @@ pub struct Targets {
     #[serde(default = "access_gate_not_run")]
     pub access_enforced: Found<usize>,
     /// The access module's "are message alerts held?" (`locate::alert_hold`), an RVA: on Windows
-    /// the loader answers it with "no", so an account past the access screen still gets its
-    /// alerts (#1096). Kept apart from [`Targets::report`] like `access_gate`.
+    /// and Linux the loader answers it with "no", so an account past the access screen still gets
+    /// its alerts (#1096). Kept apart from [`Targets::report`] like `access_gate`.
     #[serde(default = "access_gate_not_run")]
     pub alert_hold: Found<usize>,
     /// The inlined copies of `client_access::enforced` when it has no function of its own
@@ -313,8 +319,8 @@ pub struct Targets {
     #[serde(default = "window_refresh_not_run")]
     pub window_refresh: Found<WindowRefresh>,
     /// The user panel's height the sidebar's lists leave room for
-    /// (`locate::panel_height::panel_height`, Windows): `scale` and `scale_key` as RVAs, the rest
-    /// offsets. SpotifyControls' card adds its own height there. Kept apart from
+    /// (`locate::panel_height::panel_height`, Windows and Linux): `scale` and `scale_key` as RVAs,
+    /// the rest offsets. SpotifyControls' card adds its own height there. Kept apart from
     /// [`Targets::report`] like `element_ids`.
     #[serde(default = "panel_height_not_run")]
     pub panel_height: Found<PanelHeight>,
@@ -373,6 +379,10 @@ fn sounds_not_run() -> Found<SoundCommands> {
 }
 
 fn autocomplete_not_run() -> Found<Autocomplete> {
+    Err("not located by this locator code".to_owned())
+}
+
+fn quick_switcher_not_run() -> Found<QuickSwitcher> {
     Err("not located by this locator code".to_owned())
 }
 
@@ -576,9 +586,9 @@ pub struct Tweaks {
     /// its animation; on arm64 the animation's two only.
     pub status_shape: Found<Vec<Patch>>,
     /// DontRoundMyTimestamps: relative timestamps rounded down (`locate::relative_time`), the
-    /// six rounds of `relativeTime` and the next-change one made `floor`, then its `0.5` read at
-    /// a `1.0`, in that order.
-    pub round_down: Found<[Patch; 8]>,
+    /// six rounds of `relativeTime` (on Linux their one load of `round`) and the next-change one
+    /// made `floor`, then its `0.5` read at a `1.0`, in that order.
+    pub round_down: Found<Vec<Patch>>,
     /// MutedServersActivityBadge: the server activity summary made to treat a muted server as any
     /// other (`locate::muted_media`).
     #[serde(default = "muted_badge_not_run")]
@@ -594,6 +604,10 @@ pub struct Tweaks {
     /// Not a patch; here so a miss is no failed build check.
     #[serde(default = "go_live_not_run")]
     pub go_live: Found<crate::locate::go_live::GoLive>,
+    /// InstantScreenshare's `source` = a camera: the client's list of devices and the choice of
+    /// one (`locate::go_live::cameras`), as RVAs. Not a patch.
+    #[serde(default = "go_live_cameras_not_run")]
+    pub go_live_cameras: Found<crate::locate::go_live::Cameras>,
     /// InstantScreenshare `autoMute` and `autoDeafen`: the client's own mute and deafen of
     /// yourself (`locate::self_mute`), as RVAs. Not a patch.
     #[serde(default = "self_mute_not_run")]
@@ -661,6 +675,10 @@ fn go_live_not_run() -> Found<crate::locate::go_live::GoLive> {
     Err("not run on this cached result".into())
 }
 
+fn go_live_cameras_not_run() -> Found<crate::locate::go_live::Cameras> {
+    Err("not run on this cached result".into())
+}
+
 fn self_mute_not_run() -> Found<crate::locate::self_mute::SelfMute> {
     Err("not run on this cached result".into())
 }
@@ -688,6 +706,7 @@ pub const TWEAK_NAMES: &[&str] = &[
     "message_buttons",
     "streamer_mode",
     "go_live",
+    "go_live_cameras",
     "self_mute",
     "stream_gates",
     "stream_hd",
@@ -725,6 +744,7 @@ impl Tweaks {
             message_buttons: Err(why.to_owned()),
             streamer_mode: Err(why.to_owned()),
             go_live: Err(why.to_owned()),
+            go_live_cameras: Err(why.to_owned()),
             self_mute: Err(why.to_owned()),
             stream_gates: Err(why.to_owned()),
             stream_hd: Err(why.to_owned()),
@@ -749,6 +769,7 @@ impl Tweaks {
             message_fade, muted_media, onboarding, profile_roles, reactions, relative_time,
             settings_fade, spotify, streamer_mode,
         };
+        let go_live = crate::locate::go_live::go_live(ix);
         Tweaks {
             spotify_auto_pause: spotify::auto_pause(ix).map(|p| Patch::of(p, rva)),
             spotify_idle_activity: spotify::idle_activity(ix).map(|p| Patch::of(p, rva)),
@@ -771,11 +792,16 @@ impl Tweaks {
             onboarding_delay: onboarding::delay_patches(ix).map(|p| p.map(|p| Patch::of(p, rva))),
             status_shape: color_sighted::shape_patches(ix)
                 .map(|all| all.into_iter().map(|p| Patch::of(p, rva)).collect()),
-            round_down: relative_time::floor_patches(ix).map(|p| p.map(|p| Patch::of(p, rva))),
+            round_down: relative_time::floor_patches(ix)
+                .map(|all| all.into_iter().map(|p| Patch::of(p, rva)).collect()),
             muted_badge: muted_media::muted_patch(ix).map(|p| Patch::of(p, rva)),
             message_buttons: message_buttons::expanded_patch(ix).map(|p| Patch::of(p, rva)),
             streamer_mode: streamer_mode::set_streamer_mode(ix).map(rva),
-            go_live: crate::locate::go_live::go_live(ix).map(|g| g.map(rva)),
+            go_live_cameras: go_live
+                .clone()
+                .and_then(|go| crate::locate::go_live::cameras(ix, &go))
+                .map(|c| c.map(rva)),
+            go_live: go_live.map(|g| g.map(rva)),
             self_mute: crate::locate::self_mute::self_mute(ix).map(|m| m.map(rva)),
             stream_gates: crate::locate::stream::requirement_gates(ix)
                 .map(|all| all.into_iter().map(|p| Patch::of(p, rva)).collect()),
@@ -800,6 +826,7 @@ impl Tweaks {
                     new: rva(i.new),
                     into_any: rva(i.into_any),
                     inline_media: i.inline_media.map(rva),
+                    inline_prepaint: i.inline_prepaint.map(rva),
                     ..i
                 }),
             nav_nitro: nav(ix, Row::Nitro, rva),
@@ -918,6 +945,13 @@ impl Tweaks {
             (
                 "go_live",
                 self.go_live
+                    .as_ref()
+                    .map(|found| format!("{found:x?}"))
+                    .map_err(Clone::clone),
+            ),
+            (
+                "go_live_cameras",
+                self.go_live_cameras
                     .as_ref()
                     .map(|found| format!("{found:x?}"))
                     .map_err(Clone::clone),
@@ -1048,6 +1082,7 @@ impl Targets {
             gif_send: Err(not_x86()),
             burst_toggle: Err(not_x86()),
             autocomplete: Err(not_x86()),
+            quick_switcher: Err(not_x86()),
             voice_join: Err(not_x86()),
             ctrl_enter: Err(not_x86()),
             text_selection: Err(not_x86()),
@@ -1115,6 +1150,28 @@ impl Targets {
             _ => return Targets::missed_all("not an x86-64 Windows or Linux image"),
         };
         let rva = |addr: usize| addr.wrapping_sub(base);
+        // The costly groups run at once: each asks the index its own questions, and what they
+        // share is worked out once (`Index::memo`).
+        let (((tweaks, view_renders), (table, layouts)), (element_rules, window_refresh)) =
+            crate::both(
+                || {
+                    crate::both(
+                        || crate::both(|| Tweaks::locate(ix, rva), || view_renders(ix, rva)),
+                        || {
+                            crate::both(
+                                || crate::table::locate(ix, &rva),
+                                || crate::table::Layouts::locate(ix, &rva),
+                            )
+                        },
+                    )
+                },
+                || {
+                    crate::both(
+                        || crate::locate::elements::element_rules(ix),
+                        || crate::locate::frames::window_refresh(ix),
+                    )
+                },
+            );
         let http = crate::locate::http::http_transport(ix);
         let allocator = match &http {
             Ok(found) => match (found.host_alloc, found.host_dealloc) {
@@ -1171,7 +1228,7 @@ impl Targets {
                 render: rva(o.render),
                 ..o
             }),
-            tweaks: Tweaks::locate(ix, rva),
+            tweaks,
             calls: crate::locate::calls::call_buttons(ix).map(|c| CallButtons {
                 func: rva(c.func),
                 video: c.video,
@@ -1198,6 +1255,13 @@ impl Targets {
                 build: rva(a.build),
                 collect: rva(a.collect),
                 ..a
+            }),
+            quick_switcher: crate::locate::quick_switcher::quick_switcher(ix).map(|q| {
+                QuickSwitcher {
+                    search: rva(q.search),
+                    drop_row: rva(q.drop_row),
+                    ..q
+                }
             }),
             voice_join: crate::locate::voice_join::voice_join(ix).map(|v| VoiceJoin {
                 joins: v.joins.into_iter().map(rva).collect(),
@@ -1306,17 +1370,16 @@ impl Targets {
                 crate::locate::hover_bar::HoverBar {
                     mount: h.mount.map(|m| m.map(rva)),
                     component: h.component.map(|c| c.map(rva)),
+                    node_component: h.node_component.map(|c| c.map(rva)),
                     build: rva(h.build),
                     wrap: rva(h.wrap),
                     button: rva(h.button),
-                    interactivity: rva(h.interactivity),
                     append: rva(h.append),
-                    message_id: h.message_id,
-                    icon: h.icon,
                 }
             }),
             avatar_viewer: crate::locate::media_viewer::avatar_viewer(ix).map(|v| AvatarViewer {
                 build: rva(v.build),
+                open: v.open.map(rva),
                 ..v
             }),
             settings_menu: crate::locate::settings_menu::settings_menu(ix).map(|m| SettingsMenu {
@@ -1330,8 +1393,8 @@ impl Targets {
             }),
             image_into_any: crate::locate::image::image_into_any(ix)
                 .map(|(f, size)| (rva(f), size)),
-            view_renders: view_renders(ix, rva),
-            table: crate::table::locate(ix, &rva),
+            view_renders,
+            table,
             settings_page: crate::locate::settings_page::settings_page(ix).map(|s| {
                 SettingsPageFns {
                     render: rva(s.render),
@@ -1362,11 +1425,11 @@ impl Targets {
                 },
                 ..e
             }),
-            element_rules: crate::locate::elements::element_rules(ix).map(|e| e.map_code(rva)),
+            element_rules: element_rules.map(|e| e.map_code(rva)),
             add_fonts: crate::locate::add_fonts(ix).map(rva),
             name_font: crate::locate::name_font(ix)
                 .and_then(|func| crate::locate::hookable(ix, func).map(|_| rva(func))),
-            window_refresh: crate::locate::frames::window_refresh(ix).map(|w| WindowRefresh {
+            window_refresh: window_refresh.map(|w| WindowRefresh {
                 set_dirty: rva(w.set_dirty),
                 ..w
             }),
@@ -1385,7 +1448,7 @@ impl Targets {
                     ..p
                 }
             }),
-            layouts: crate::table::Layouts::locate(ix, &rva),
+            layouts,
         }
     }
 
@@ -1474,6 +1537,13 @@ impl Targets {
                     .map_err(Clone::clone),
             ),
             (
+                "quick_switcher",
+                self.quick_switcher
+                    .as_ref()
+                    .map(|q| format!("{q:x?}"))
+                    .map_err(Clone::clone),
+            ),
+            (
                 "voice_join",
                 self.voice_join
                     .as_ref()
@@ -1552,8 +1622,8 @@ impl Targets {
                     .as_ref()
                     .map(|v| {
                         format!(
-                            "{:#010x}, items +{:#x}, hide options +{:#x}, copy +{:#x}, save +{:#x}",
-                            v.build, v.items, v.hide_options, v.copy, v.save
+                            "{:#010x}, items +{:#x}, hide options +{:#x}, copy +{:#x}, save +{:#x}, open {:x?}, size {:x?}",
+                            v.build, v.items, v.hide_options, v.copy, v.save, v.open, v.size
                         )
                     })
                     .map_err(Clone::clone),
@@ -1658,14 +1728,16 @@ impl Targets {
                     .as_ref()
                     .map(|h| {
                         format!(
-                            "build {:#010x}, wrap {:#010x}, button {:#010x}, append {:#010x}, interactivity {:#010x}, message id +{:#x}, icon {:#x}",
+                            "build {:#010x}, wrap {:#010x}, button {:#010x}, append {:#010x}, node ABI {}",
                             h.build,
                             h.wrap,
                             h.button,
                             h.append,
-                            h.interactivity,
-                            h.message_id,
-                            h.icon
+                            if h.component.is_some() || h.node_component.is_some() {
+                                "found"
+                            } else {
+                                "missed"
+                            }
                         )
                     })
                     .map_err(Clone::clone),

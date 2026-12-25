@@ -32,6 +32,9 @@
 //! thread that may lead to one ([`watch`]) asks for the next frames, and [`redraw_if_wanted`]
 //! marks the root view dirty once the flag is up.
 
+mod listing;
+mod scrollbar;
+
 use crate::found::View;
 use crate::hooks::abi::Memory;
 use crate::hooks::element::{Block, Builders, Child, Click, intern};
@@ -206,7 +209,11 @@ impl<C: ModalClient> ViewHook for ModalHook<C> {
 }
 
 /// The root view's window and entity id, from its last render: what a plugin's modal wakes.
-static LAYER_WINDOW: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// The client's app, the first word of the context of that render.
+pub(crate) static LAYER_APP: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+pub(crate) static LAYER_WINDOW: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
 static LAYER_ENTITY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// How many frames a click waits for a plugin to open or close a modal on its own thread: two
@@ -393,6 +400,43 @@ pub unsafe fn scrim(
     builders: &Builders,
     mem: &dyn Memory,
     view: &ModalView,
+    inputs: Option<InputDraw<'_>>,
+) -> Option<Child> {
+    // SAFETY (both calls): forwarded from the caller's contract.
+    let panel = if listing::fits(view) {
+        unsafe { listing::panel(builders, view) }
+    } else {
+        unsafe { form(builders, mem, view, inputs) }
+    }?;
+    let key = KEYS + click_key(view.seq, Slot::Outside);
+    let click = Click {
+        id: "phoecord-modal-outside",
+        key,
+    };
+    let shade = Style {
+        width: Some(Length::Fraction(1.0)),
+        height: Some(Length::Fraction(1.0)),
+        background: Some(Hsla::rgb(0x000000, 0.7)),
+        align: Some(Align::Center),
+        justify: Some(Justify::Center),
+        blocks_hits: true,
+        ..Style {
+            flex: Some(Direction::Column),
+            ..Style::default()
+        }
+    };
+    // SAFETY: forwarded from the caller's contract.
+    unsafe { block(builders, shade, Some(click), &[panel]) }
+}
+
+/// The panel of any other modal than a [`listing`].
+///
+/// # Safety
+/// As [`scrim`].
+unsafe fn form(
+    builders: &Builders,
+    mem: &dyn Memory,
+    view: &ModalView,
     mut inputs: Option<InputDraw<'_>>,
 ) -> Option<Child> {
     let mut parts: Vec<Child> = Vec::new();
@@ -514,26 +558,7 @@ pub unsafe fn scrim(
         ..column(PANEL_GAP)
     };
     // SAFETY: forwarded from the caller's contract.
-    let panel = unsafe { block(builders, panel, None, &parts) }?;
-    let key = KEYS + click_key(view.seq, Slot::Outside);
-    let click = Click {
-        id: "phoecord-modal-outside",
-        key,
-    };
-    let shade = Style {
-        width: Some(Length::Fraction(1.0)),
-        height: Some(Length::Fraction(1.0)),
-        background: Some(Hsla::rgb(0x000000, 0.7)),
-        align: Some(Align::Center),
-        justify: Some(Justify::Center),
-        blocks_hits: true,
-        ..Style {
-            flex: Some(Direction::Column),
-            ..Style::default()
-        }
-    };
-    // SAFETY: forwarded from the caller's contract.
-    unsafe { block(builders, shade, Some(click), &[panel]) }
+    unsafe { block(builders, panel, None, &parts) }
 }
 
 /// A button of the panel: a block with its click; the ✕ of a Corner button.
@@ -592,7 +617,21 @@ unsafe fn items(
         field_key,
     } in items
     {
-        // The slot this item's click names, when it takes one.
+        // A choice takes one click for its bar and, while open, one for each option; the others
+        // take their one when [`ModalItem::click_action`] names it.
+        if let ModalItem::Choice {
+            label,
+            open,
+            options,
+            picked,
+            ..
+        } = item
+        {
+            // SAFETY: forwarded from the caller's contract.
+            let part = unsafe { choice(builders, seq, label, *open, options, *picked, clickable) };
+            out.extend(part);
+            continue;
+        }
         let slot = item.click_action().map(|_| {
             *clickable += 1;
             Slot::Item(*clickable - 1)
@@ -611,9 +650,6 @@ unsafe fn items(
             // The settings pages' items: a modal says what they say.
             ModalItem::Row { title, .. } => unsafe {
                 text(builders, title, text_style(14.0, PANEL_TEXT))
-            },
-            ModalItem::Choice { label, .. } => unsafe {
-                text(builders, label, text_style(14.0, PANEL_TEXT))
             },
             ModalItem::Entry {
                 label,
@@ -862,6 +898,152 @@ unsafe fn text(builders: &Builders, text: &str, style: Style) -> Option<Child> {
     unsafe { block(builders, style, None, &[child]) }
 }
 
+/// The most of a choice's open list shown at once: the rest scrolls inside the list.
+const CHOICE_HEIGHT: f32 = 240.0;
+/// A row of a choice's open list.
+const CHOICE_ROW: f32 = 36.0;
+const CHOICE_BACKGROUND: u32 = 0x2B2D31;
+
+/// A dropdown ([`ModalItem::Choice`]): the label, the bar with the picked option and a chevron,
+/// and while open, a list of the options under it in a scrolled box, the picked one checked.
+/// `clickable` numbers the slots (`Modal::item_actions`): the bar's first, then each option's.
+///
+/// # Safety
+/// As [`scrim`].
+unsafe fn choice(
+    builders: &Builders,
+    seq: u64,
+    label: &str,
+    open: bool,
+    options: &[String],
+    picked: Option<usize>,
+    clickable: &mut usize,
+) -> Option<Child> {
+    let bar_slot = *clickable;
+    *clickable += 1;
+    let option_slots = *clickable;
+    if open {
+        *clickable += options.len();
+    }
+    // SAFETY (every call below): forwarded from the caller's contract.
+    let label = unsafe { text(builders, label, text_style(13.0, MUTED_TEXT)) };
+    let chosen = picked
+        .and_then(|i| options.get(i))
+        .cloned()
+        .unwrap_or_default();
+    let mut bar_children: Vec<Child> = Vec::new();
+    if !chosen.is_empty() {
+        let chosen_style = Style {
+            grow: Some(1.0),
+            shrink: Some(1.0),
+            min_width: Some(Length::Px(0.0)),
+            ..text_style(14.0, PANEL_TEXT)
+        };
+        if let Some(child) = unsafe { text(builders, &chosen, chosen_style) } {
+            bar_children.push(child);
+        }
+    }
+    let chevron = if open { "\u{25B4}" } else { "\u{25BE}" };
+    if let Some(child) = unsafe { text(builders, chevron, text_style(12.0, MUTED_TEXT)) } {
+        bar_children.push(child);
+    }
+    let bar_style = Style {
+        flex: Some(Direction::Row),
+        align: Some(Align::Center),
+        justify: Some(Justify::SpaceBetween),
+        gap: Some(8.0),
+        padding: Some(Edges::xy(12.0, 8.0)),
+        width: Some(Length::Fraction(1.0)),
+        min_height: Some(Length::Px(38.0)),
+        border: Some(Border {
+            width: 1.0,
+            color: Hsla::rgb(
+                if open { BLURPLE } else { GREY },
+                if open { 1.0 } else { 0.5 },
+            ),
+        }),
+        radius: Some(4.0),
+        background: Some(Hsla::rgb(CHOICE_BACKGROUND, 1.0)),
+        pointer: true,
+        ..Style::default()
+    };
+    let bar_click = item_click(seq, Some(Slot::Item(bar_slot)), "c");
+    // SAFETY: forwarded from the caller's contract.
+    let bar = unsafe { block(builders, bar_style, bar_click, &bar_children) };
+    let mut children: Vec<Child> = label.into_iter().chain(bar).collect();
+    if open && !options.is_empty() {
+        let mut rows: Vec<Child> = Vec::with_capacity(options.len());
+        for (i, option) in options.iter().enumerate() {
+            let picked_row = picked == Some(i);
+            let mut row_children: Vec<Child> = Vec::new();
+            let label_style = Style {
+                grow: Some(1.0),
+                shrink: Some(1.0),
+                min_width: Some(Length::Px(0.0)),
+                ..text_style(14.0, PANEL_TEXT)
+            };
+            // SAFETY: forwarded from the caller's contract.
+            if let Some(child) = unsafe { text(builders, option, label_style) } {
+                row_children.push(child);
+            }
+            if picked_row
+                && let Some(child) =
+                    unsafe { text(builders, "\u{2713}", text_style(14.0, PANEL_TEXT)) }
+            {
+                row_children.push(child);
+            }
+            let row_style = Style {
+                flex: Some(Direction::Row),
+                align: Some(Align::Center),
+                justify: Some(Justify::SpaceBetween),
+                gap: Some(8.0),
+                padding: Some(Edges::xy(12.0, 8.0)),
+                width: Some(Length::Fraction(1.0)),
+                min_height: Some(Length::Px(CHOICE_ROW)),
+                radius: Some(2.0),
+                background: picked_row.then(|| Hsla::rgb(GREY, 0.25)),
+                pointer: true,
+                ..Style::default()
+            };
+            let click = item_click(seq, Some(Slot::Item(option_slots + i)), "o");
+            // SAFETY: forwarded from the caller's contract.
+            if let Some(row) = unsafe { block(builders, row_style, click, &row_children) } {
+                rows.push(row);
+            }
+        }
+        let scroll_id = intern(&format!("phoecord-modal-choice-{seq}-{bar_slot}"))
+            .unwrap_or("phoecord-modal-choice");
+        let list_style = Style {
+            flex: Some(Direction::Column),
+            gap: Some(0.0),
+            width: Some(Length::Fraction(1.0)),
+            max_height: Some(Length::Px(CHOICE_HEIGHT)),
+            min_height: Some(Length::Px(0.0)),
+            scroll_y: true,
+            padding: Some(Edges::xy(0.0, 4.0)),
+            border: Some(Border {
+                width: 1.0,
+                color: Hsla::rgb(GREY, 0.35),
+            }),
+            radius: Some(4.0),
+            background: Some(Hsla::rgb(CHOICE_BACKGROUND, 1.0)),
+            ..Style::default()
+        };
+        let list_block = Block {
+            style: list_style,
+            children: &rows,
+            id: Some(scroll_id),
+            ..Block::default()
+        };
+        // SAFETY: forwarded from the caller's contract.
+        if let Ok(built) = unsafe { builders.block(&list_block) } {
+            children.push(built.element);
+        }
+    }
+    // SAFETY: forwarded from the caller's contract.
+    unsafe { block(builders, column(6.0), None, &children) }
+}
+
 /// A label over the client's text field; the label alone when the field cannot be drawn.
 ///
 /// # Safety
@@ -997,6 +1179,8 @@ impl<M: Memory + Send + Sync + 'static, R: Redraw> ModalClient for WrapClient<M,
     }
 
     fn entity(&self, call: &RenderCall) -> Option<u64> {
+        let app = call.cx.wrapping_add(crate::hooks::frames::CX_APP);
+        LAYER_APP.store(self.memory.word(app).unwrap_or(0), Ordering::Relaxed);
         crate::hooks::frames::entity_of(&self.memory, call.cx)
     }
 }
@@ -1469,6 +1653,99 @@ mod tests {
         // A modal with a side pane is wide and tall; one without is neither.
         assert_eq!(panel_width(&view), TWO_PANES_WIDTH);
         assert_eq!(panel_width(&image_modal(100)), PANEL_WIDTH);
+    }
+
+    #[test]
+    fn a_choice_is_a_bar_and_an_open_scrolling_list_whose_clicks_number_its_options() {
+        let modal = |open: bool| {
+            Modal::new("m", "Translate").with(ModalItem::Choice {
+                action: "lang:receivedInput".into(),
+                label: "Language incoming messages are translated from".into(),
+                open,
+                options: vec![
+                    "Detect language".into(),
+                    "Afrikaans".into(),
+                    "Albanian".into(),
+                ],
+                picked: Some(0),
+            })
+        };
+        let view = |open| {
+            let mut modals = Modals::new();
+            modals.open("translate", modal(open)).unwrap();
+            modals.top().unwrap()
+        };
+        let texts = || -> Vec<String> {
+            take()
+                .iter()
+                .filter_map(|c| match c {
+                    Call::Text { text, .. } => Some(text.clone()),
+                    _ => None,
+                })
+                .collect()
+        };
+        let mem = Words([0; 4]);
+        // Closed: the label, the bar with the picked language and the closed chevron.
+        take();
+        // SAFETY: the stand-in builders over stand-in memory.
+        let closed = unsafe { scrim(&BUILDERS, &mem, &view(false), None) };
+        assert!(closed.is_some());
+        assert_eq!(
+            texts(),
+            [
+                "Translate",
+                "Language incoming messages are translated from",
+                "Detect language",
+                "\u{25BE}",
+            ]
+        );
+        let mut modals = Modals::new();
+        modals.open("translate", modal(false)).unwrap();
+        let seq = modals.top().unwrap().seq;
+        assert!(modals.click(click_key(seq, Slot::Item(0))));
+        assert!(
+            !modals.click(click_key(seq, Slot::Item(1))),
+            "closed: no options"
+        );
+        // Open: the picked language checked, the others listed under it.
+        take();
+        // SAFETY: as above.
+        let opened = unsafe { scrim(&BUILDERS, &mem, &view(true), None) };
+        assert!(opened.is_some());
+        assert_eq!(
+            texts(),
+            [
+                "Translate",
+                "Language incoming messages are translated from",
+                "Detect language",
+                "\u{25B4}",
+                "Detect language",
+                "\u{2713}",
+                "Afrikaans",
+                "Albanian",
+            ]
+        );
+        let mut modals = Modals::new();
+        modals.open("translate", modal(true)).unwrap();
+        let seq = modals.top().unwrap().seq;
+        for (slot, action) in [
+            (Slot::Item(0), "lang:receivedInput"),
+            (Slot::Item(1), "lang:receivedInput:0"),
+            (Slot::Item(2), "lang:receivedInput:1"),
+            (Slot::Item(3), "lang:receivedInput:2"),
+        ] {
+            modals.take_outgoing();
+            assert!(modals.click(click_key(seq, slot)), "{slot:?}");
+            let said = modals.take_outgoing();
+            assert!(
+                matches!(said.as_slice(), [Outgoing::Action { action: got, .. }] if got == action),
+                "{slot:?}: {said:?}"
+            );
+        }
+        assert!(
+            !modals.click(click_key(seq, Slot::Item(4))),
+            "past the options"
+        );
     }
 
     #[test]
