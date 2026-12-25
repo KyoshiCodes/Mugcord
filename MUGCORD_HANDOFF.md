@@ -119,6 +119,11 @@ cargo build --release -p phoecord-loader -p phoecord-cli
     - Fixed `ICON_FORMATS` → `FORMATS` in `crates/phoecord-plugins/src/settings.rs`.
     - Verified: **24 passed; 0 failed** (`phoecord-plugins`), `phoecord-loader` check passed, `--release` built & deployed to `%LOCALAPPDATA%\PhoeCord`.
 
+18. **Multi-Size `mugcord.ico`, Cross-Process `Cycle Seasonal Effect` Sync & Seasonal Companions (current commit)**
+    - Regenerated `mugcord-profile/themes/icons/mugcord.ico` (and `%APPDATA%\phoecord\mugcord.ico`) with **16×16, 32×32, 48×48, and 256×256** frames so Win32 `LoadImageW` (`SM_CXICON` / `SM_CXSMICON`) renders cleanly instead of a blank page.
+    - Added cross-process preset sync (`%APPDATA%\phoecord\effects-preset.txt` written by `mugcord_effects.rs` and polled every 1s by `effects_window.rs`) so **Cycle Seasonal Effect** immediately changes live weather in `Discord.exe`.
+    - Upgraded `effects_window.rs` with two-tone layered snowdrifts (`snow_bins`) and corner companions (scarf snowman + Christmas tree in `Christmas`, Jack-o'-lantern in `Halloween`, Spirit Shrine Lantern in `Kyoshi`/`Spring`/`Summer`).
+
 ## 4. Machine Side-Note (AntiPod Updater)
 
 Unrelated to Mugcord code, resolved during this session:

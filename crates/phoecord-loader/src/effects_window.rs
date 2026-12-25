@@ -36,7 +36,7 @@ mod win {
     use crate::log::Logger;
     use phoecord_plugins::mugcord_effects::{
         DEFAULT_PARTICLES, EffectsState, FPS_CAP, MAX_PARTICLES_CAP, SNOW_BINS, Season,
-        shared_effects,
+        preset_sync_path, read_synced_preset, shared_effects,
     };
     use std::time::{Duration, Instant};
     use windows_sys::Win32::Foundation::{
@@ -199,15 +199,95 @@ mod win {
             let i1 = (i0 + 1).min(bins - 1);
             let frac = pos - i0 as f32;
             let drift_h = state.snow_bins[i0] * (1.0 - frac) + state.snow_bins[i1] * frac;
-            let px_h = drift_h.round() as i32;
+            // Subtle baseline wave + accumulated snowdrift height
+            let base_wave = ((x as f32 * 0.025).sin() + 1.0) * 1.8 + 2.0;
+            let px_h = (base_wave + drift_h).round() as i32;
             if px_h <= 0 {
                 continue;
             }
             for dy in 0..px_h.min(h) {
                 let y = h - 1 - dy;
-                let a = if dy == px_h - 1 { 150 } else { 115 };
-                blend_pixel(buf, w, h, x, y, 232, 243, 255, a);
+                if dy >= px_h - 3 {
+                    // Crisp bright snow ridge
+                    blend_pixel(buf, w, h, x, y, 245, 250, 255, 220);
+                } else {
+                    // Soft shaded snowbank body
+                    blend_pixel(buf, w, h, x, y, 212, 228, 246, 185);
+                }
             }
+        }
+    }
+
+    #[inline]
+    fn draw_circle(buf: &mut [u8], w: i32, h: i32, cx: i32, cy: i32, rad: i32, r: u8, g: u8, b: u8, a: u8) {
+        let rad2 = rad * rad;
+        for dy in -rad..=rad {
+            for dx in -rad..=rad {
+                if dx * dx + dy * dy <= rad2 {
+                    blend_pixel(buf, w, h, cx + dx, cy + dy, r, g, b, a);
+                }
+            }
+        }
+    }
+
+    #[inline]
+    fn draw_rect(buf: &mut [u8], w: i32, h: i32, x0: i32, y0: i32, rw: i32, rh: i32, r: u8, g: u8, b: u8, a: u8) {
+        for dy in 0..rh {
+            for dx in 0..rw {
+                blend_pixel(buf, w, h, x0 + dx, y0 + dy, r, g, b, a);
+            }
+        }
+    }
+
+    /// Draws a subtle themed companion in the bottom-right corner (never blocks chat).
+    fn draw_companion(buf: &mut [u8], w: i32, h: i32, state: &EffectsState) {
+        if w < 260 || h < 180 {
+            return;
+        }
+        let cx = w - 42;
+        let base_y = h - 10;
+        match state.season {
+            Season::Winter | Season::Christmas | Season::Blizzard => {
+                // Cute Snowman sitting on the snowbank (Claude Duet style)
+                draw_circle(buf, w, h, cx, base_y - 10, 11, 242, 248, 255, 235);
+                draw_circle(buf, w, h, cx, base_y - 25, 8, 248, 252, 255, 240);
+                // Warm crimson scarf
+                draw_rect(buf, w, h, cx - 7, base_y - 19, 14, 3, 217, 72, 72, 240);
+                draw_rect(buf, w, h, cx + 3, base_y - 16, 3, 7, 200, 56, 56, 235);
+                // Eyes + carrot nose
+                blend_pixel(buf, w, h, cx - 3, base_y - 27, 25, 30, 38, 245);
+                blend_pixel(buf, w, h, cx + 3, base_y - 27, 25, 30, 38, 245);
+                draw_rect(buf, w, h, cx, base_y - 25, 5, 2, 249, 115, 22, 245);
+                // Stick arms
+                for k in 0..7 {
+                    blend_pixel(buf, w, h, cx - 10 - k, base_y - 12 - k / 2, 120, 82, 50, 220);
+                    blend_pixel(buf, w, h, cx + 10 + k, base_y - 12 - k / 2, 120, 82, 50, 220);
+                }
+                // Extra festive gold star/tree accent in Christmas mode
+                if state.season == Season::Christmas {
+                    let tx = cx - 26;
+                    for row in 0..14 {
+                        let half = (row / 2) + 1;
+                        draw_rect(buf, w, h, tx - half, base_y - 18 + row, half * 2, 1, 38, 130, 82, 215);
+                    }
+                    draw_circle(buf, w, h, tx, base_y - 20, 2, 245, 215, 110, 245);
+                }
+            }
+            Season::Halloween => {
+                // Glowing Jack-o'-lantern
+                draw_circle(buf, w, h, cx, base_y - 11, 11, 234, 88, 12, 230);
+                draw_rect(buf, w, h, cx - 2, base_y - 24, 4, 4, 62, 110, 52, 230);
+                draw_rect(buf, w, h, cx - 5, base_y - 15, 3, 3, 253, 224, 71, 245);
+                draw_rect(buf, w, h, cx + 2, base_y - 15, 3, 3, 253, 224, 71, 245);
+                draw_rect(buf, w, h, cx - 5, base_y - 8, 10, 2, 253, 224, 71, 240);
+            }
+            Season::Kyoshi | Season::Spring | Season::Summer => {
+                // Spirit Shrine Lantern (gold frame + pulsing spirit jade core)
+                draw_rect(buf, w, h, cx - 7, base_y - 20, 14, 16, 230, 184, 76, 210);
+                draw_rect(buf, w, h, cx - 5, base_y - 17, 10, 10, 59, 255, 156, 215);
+                draw_rect(buf, w, h, cx - 9, base_y - 22, 18, 3, 212, 168, 67, 230);
+            }
+            _ => {}
         }
     }
 
@@ -242,6 +322,7 @@ mod win {
         if state.season.accumulates_on_panels() {
             draw_snow_drift(buf, w, h, state);
         }
+        draw_companion(buf, w, h, state);
 
         for (i, p) in state.particles.iter().enumerate() {
             let cx = (p.x * w as f32) as i32;
@@ -354,11 +435,14 @@ mod win {
             return;
         };
         shared_effects().with_mut(|s| {
-            let preset = table
-                .get("preset")
-                .and_then(|v| v.as_str())
-                .unwrap_or("auto");
-            s.season = Season::from_preset(preset, 12);
+            let preset = read_synced_preset().unwrap_or_else(|| {
+                table
+                    .get("preset")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("auto")
+                    .to_string()
+            });
+            s.season = Season::from_preset(&preset, 12);
             s.max_particles = table
                 .get("maxParticles")
                 .and_then(|v| v.as_integer())
@@ -411,11 +495,34 @@ mod win {
         let mut surface: Option<DibSurface> = None;
         let mut shown = false;
         let mut last = Instant::now();
+        let mut last_sync_check = Instant::now();
+        let mut last_sync_mtime: Option<std::time::SystemTime> = None;
+        let sync_path = preset_sync_path();
         let model = shared_effects();
 
         loop {
             if unsafe { IsWindow(owner) } == 0 {
                 break;
+            }
+            // Cross-process preset sync (~1s poll on file mtime so Cycle Seasonal Effect works live)
+            if last_sync_check.elapsed() >= Duration::from_secs(1) {
+                last_sync_check = Instant::now();
+                if let Some(ref sp) = sync_path
+                    && let Ok(meta) = std::fs::metadata(sp)
+                    && let Ok(mtime) = meta.modified()
+                    && last_sync_mtime != Some(mtime)
+                {
+                    last_sync_mtime = Some(mtime);
+                    if let Some(preset) = read_synced_preset() {
+                        model.with_mut(|st| {
+                            let next_season = Season::from_preset(&preset, 12);
+                            if st.season != next_season {
+                                st.season = next_season;
+                                st.seed_particles();
+                            }
+                        });
+                    }
+                }
             }
             let mut msg: MSG = unsafe { std::mem::zeroed() };
             while unsafe { PeekMessageW(&mut msg, hwnd, 0, 0, PM_REMOVE) } != 0 {

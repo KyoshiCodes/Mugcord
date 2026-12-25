@@ -19,9 +19,37 @@ const MENU_CYCLE: &str = "mugcord_effects_cycle";
 pub const MAX_PARTICLES_CAP: usize = 64;
 pub const DEFAULT_PARTICLES: usize = 42;
 pub const SNOW_BINS: usize = 128;
-pub const MAX_SNOW_PX: f32 = 16.0;
+pub const MAX_SNOW_PX: f32 = 22.0;
 pub const FPS_CAP: u32 = 30;
 pub const MAX_AUDIO_VOLUME: i64 = 25;
+
+/// Path to the lightweight cross-process preset file (`%APPDATA%\phoecord\effects-preset.txt`).
+pub fn preset_sync_path() -> Option<std::path::PathBuf> {
+    #[cfg(windows)]
+    let base = std::env::var_os("APPDATA").map(std::path::PathBuf::from);
+    #[cfg(not(windows))]
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")));
+    base.map(|b| b.join("phoecord").join("effects-preset.txt"))
+}
+
+pub fn write_synced_preset(season: Season) {
+    if let Some(path) = preset_sync_path() {
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(path, season.as_str());
+    }
+}
+
+pub fn read_synced_preset() -> Option<String> {
+    let path = preset_sync_path()?;
+    std::fs::read_to_string(path)
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
 
 pub const PRESETS: &[&str] = &[
     "auto",
@@ -407,7 +435,13 @@ impl Plugin for MugcordEffects {
     fn on_event(&self, host: &mut dyn Host, event: Event<'_>) -> Verdict {
         match event {
             Event::Dispatch { name: "READY", .. } => {
-                self.model.with_mut(|s| s.apply_host(host, 12));
+                self.model.with_mut(|s| {
+                    s.apply_host(host, 12);
+                    if let Some(saved) = read_synced_preset() {
+                        s.season = Season::from_preset(&saved, 12);
+                        s.seed_particles();
+                    }
+                });
                 Verdict::Pass
             }
             Event::Ui(UiEvent::TitleBarAction { entry, channel_id }) if entry == MENU_CYCLE => {
@@ -432,6 +466,7 @@ impl MugcordEffects {
             s.seed_particles();
             (s.season, s.particles.len())
         });
+        write_synced_preset(season);
         let title = host.t("mfx-title", &[]);
         let body = host.t(
             "mfx-switched",
