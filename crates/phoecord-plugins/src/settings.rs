@@ -1660,7 +1660,7 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
         ],
         "better_role_context" => vec![SettingSpec::choice(
             "roleIconFileFormat",
-            crate::better_role_context::ICON_FORMATS
+            crate::better_role_context::FORMATS
                 .map(|v| Val::Str(v.into()))
                 .to_vec(),
             Val::Str("png".into()),

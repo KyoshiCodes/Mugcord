@@ -1,9 +1,9 @@
 # Mugcord — Project Handoff & Continuity Guide
 
-> **Last updated:** 2026-12-23
+> **Last updated:** 2026-12-25
 > **Repo:** `https://github.com/KyoshiCodes/Mugcord` (**Private**)
 > **Active branch:** `mugcord/restore-deleted-plugins`
-> **Upstream remote:** `https://github.com/Nanda070/phoecord.git` (v1.5.1, GPL-3.0)
+> **Upstream remote:** `https://github.com/Nanda070/phoecord.git` (v1.5.10, GPL-3.0)
 
 This document lets any AI agent or human pick up Mugcord immediately with zero lost context. Update this file locally and push to GitHub after every meaningful task.
 
@@ -110,10 +110,14 @@ cargo build --release -p phoecord-loader -p phoecord-cli
 
 ---
 
-16. **In-App Cycle Feedback, `#user-panels` Spacing, `CLAUDE.md` & `AGENT_WORKFLOW.md` (current commit)**
+16. **In-App Cycle Feedback, `#user-panels` Spacing, `CLAUDE.md` & `AGENT_WORKFLOW.md` (`f261d5a1`)**
     - Updated `mugcord_effects.rs` so clicking **Cycle Seasonal Effect** posts a local-only in-chat confirmation message (`local_message`) inside Discord in addition to the Windows toast.
     - Updated `#user-panels` spacing (`padding: 4px 6px;`, removed negative `margin-right: -4px`) across all 4 `kyoshi*.toml` themes (repo + live + active `theme.toml`).
     - Added `CLAUDE.md` (low-token startup rules) and `docs/AGENT_WORKFLOW.md` (ChatGPT 5.2 Instant + ML.ai 7-day unlimited + Claude Code Pro + Antigravity routing + single copy-paste prompts).
+17. **Merged Upstream PhoeCord `v1.5.10` for Discord `2.0.102170` & Redeployed (current commit)**
+    - Merged tag `v1.5.10` (`c3473fcb`) bringing updated locators/signatures for `phoenix-2.0.102170`, `AppIcon` window-icon support (with `mugcord.ico` fallback in `taskbar.rs`), and upstream `better_role_context` role-menu support.
+    - Fixed `ICON_FORMATS` → `FORMATS` in `crates/phoecord-plugins/src/settings.rs`.
+    - Verified: **24 passed; 0 failed** (`phoecord-plugins`), `phoecord-loader` check passed, `--release` built & deployed to `%LOCALAPPDATA%\PhoeCord`.
 
 ## 4. Machine Side-Note (AntiPod Updater)
 
