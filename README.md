@@ -34,6 +34,9 @@
 - **Terminal banner**: `mugcord banner` prints the Mugcord ASCII wordmark and a root beer mug
   in the Mug palette (root beer brown, caramel gold, cream); `--help` shows the art on a
   terminal.
+- **`mugcord doctor`**: prints a pass/fail table of the setup (config file, CA certificate,
+  enabled built-in plugins, installed themes, proxy log). Add `--selftest` to run the live
+  self-test or `--check <exe>` for a signature check; exits 1 when a check fails.
 - **Jarvis HUD**: the `jarvis` preset of MugcordEffects (arc-reactor cyan and gold sparks, an
   arc-reactor companion and gold/cyan corner brackets in the overlay) plus the
   **Jarvis HUD** built-in theme (`themes/jarvis.toml`): navy panels, cyan lines, gold

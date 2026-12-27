@@ -27,15 +27,31 @@ pub const BURST_SPARKS: usize = 60;
 pub const BURST_LIFE_SECS: f32 = 2.2;
 const BURST_GRAVITY: f32 = 0.55;
 
-/// Path to the lightweight cross-process preset file (`%APPDATA%\phoecord\effects-preset.txt`).
+/// Path to the lightweight cross-process preset file (`%APPDATA%\mugcord\effects-preset.txt`).
 pub fn preset_sync_path() -> Option<std::path::PathBuf> {
+    let base = preset_base_dir()?;
+    Some(
+        base.join(phoecord_core::names::CONFIG_DIR)
+            .join("effects-preset.txt"),
+    )
+}
+
+fn legacy_preset_path() -> Option<std::path::PathBuf> {
+    Some(
+        preset_base_dir()?
+            .join("phoecord")
+            .join("effects-preset.txt"),
+    )
+}
+
+fn preset_base_dir() -> Option<std::path::PathBuf> {
     #[cfg(windows)]
     let base = std::env::var_os("APPDATA").map(std::path::PathBuf::from);
     #[cfg(not(windows))]
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")));
-    base.map(|b| b.join("phoecord").join("effects-preset.txt"))
+    base
 }
 
 pub fn write_synced_preset(season: Season) {
@@ -47,10 +63,14 @@ pub fn write_synced_preset(season: Season) {
     }
 }
 
+/// The new file first, then the pre-rebrand `phoecord` one for a profile not migrated yet.
 pub fn read_synced_preset() -> Option<String> {
     let path = preset_sync_path()?;
-    std::fs::read_to_string(path)
-        .ok()
+    let text = std::fs::read_to_string(path).or_else(|_| match legacy_preset_path() {
+        Some(old) => std::fs::read_to_string(old),
+        None => Err(std::io::ErrorKind::NotFound.into()),
+    });
+    text.ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
 }

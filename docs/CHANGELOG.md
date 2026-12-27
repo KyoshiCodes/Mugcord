@@ -13,6 +13,8 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - **CLI banner:** `mugcord banner` prints a Mugcord ASCII wordmark and a root beer mug in the Mug palette (root beer brown, caramel gold, cream); `--help` shows the art on a terminal.
 - **Jarvis HUD:** a new `jarvis` preset in MugcordEffects (arc-reactor cyan and gold sparks, an arc-reactor companion with gold corner brackets, gold/cyan corner brackets on the window) and a matching built-in **Jarvis HUD** theme (`themes/jarvis.toml`, docs: `docs/themes/jarvis.md`).
 - **Mug Root Beer theme** (`themes/mug.toml`): Mugcord's own root beer palette, docs: `docs/themes/mug.md`.
+- **`mugcord doctor`:** a quick setup table — config file, CA certificate, enabled built-in plugins, installed themes and proxy log — with `--selftest` and `--check <exe>` for the live Discord test and a signature check; exits 1 when a check fails (Phase 3).
+- MugcordEffects' cross-process preset file now lives in `%APPDATA%\mugcord` (old `phoecord` file is still read if the new one is missing).
 
 ## [1.6.4] - 2026-12-26
 
