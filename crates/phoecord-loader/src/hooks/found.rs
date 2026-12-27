@@ -23,10 +23,10 @@
 //! | `message_menu_after_anchor` | the instruction right after the call that appends the native "Copy Message Link" entry (a return address) | message menu |
 //! | `user_menu_push`, `channel_menu_push`, `server_menu_push` | entry of that menu's entry-append helper (inline hook; menus may share one) | context menus (2.3.11) |
 //! | `user_menu_after_anchor`, `channel_menu_after_anchor`, `server_menu_after_anchor` | the instruction after the call that appends the menu's anchor entry ("Block", "Copy Link", "Mark As Read") | context menus |
-//! | `server_menu_dispatch`, `server_menu_submenu` | Discord 2.0.x's server menu: the id dispatcher a click goes to by element id, and the builder that fills a submenu by its opening record's id (PhoeCord's entries are one submenu there, 2.4.33); structural only | context menus |
-//! | `user_menu_rows`, `channel_menu_rows` | where the menu builders inline `Vec<MenuItem>::push` (Stable 2.0.101652): the pass each builder hands its finished `Vec<MenuItem>` to, detoured so PhoeCord's records go in before it copies the Vec (the push names are then the client's `RawVec<MenuItem>::grow_one`, task 2.4.34); structural only | context menus |
+//! | `server_menu_dispatch`, `server_menu_submenu` | Discord 2.0.x's server menu: the id dispatcher a click goes to by element id, and the builder that fills a submenu by its opening record's id (Mugcord's entries are one submenu there, 2.4.33); structural only | context menus |
+//! | `user_menu_rows`, `channel_menu_rows` | where the menu builders inline `Vec<MenuItem>::push` (Stable 2.0.101652): the pass each builder hands its finished `Vec<MenuItem>` to, detoured so Mugcord's records go in before it copies the Vec (the push names are then the client's `RawVec<MenuItem>::grow_one`, task 2.4.34); structural only | context menus |
 //! | `channel_menu_anchor` | the vtable of the channel menu's "Copy Link" click handler: that record has no element id, so the grow-mode hook tells it by its handler; structural only | context menus |
-//! | `server_menu_records` | Discord 2.0.x's server menu: the record-to-item pass its builder's records are handed to; where the builder has no push helper (2.0.101441) PhoeCord's record goes into the Vec there, through `rust_alloc`/`rust_dealloc`; structural only | context menus |
+//! | `server_menu_records` | Discord 2.0.x's server menu: the record-to-item pass its builder's records are handed to; where the builder has no push helper (2.0.101441) Mugcord's record goes into the Vec there, through `rust_alloc`/`rust_dealloc`; structural only | context menus |
 //! | `link_website_trusted`, `link_protocol_trusted` | entry of the link classifier's "is this website / app protocol trusted" check (inline hook) | AlwaysTrust (2.3.20) |
 //! | `link_suspicious_download` | entry of the suspicious-download detector the classifier calls (inline hook) | AlwaysTrust |
 //! | `jump_rejection` | entry of the check that refuses jumping to a blocked, ignored or likely spamming author's message (inline hook) | NoUnblockToJump (2.3.20) |
@@ -44,14 +44,14 @@
 //! | `volume_*` ([`VolumeSite`]) | the instructions that use the 200 % volume ceiling: clamps and sliders, [`VolumeSite::offset`] bytes into the match (per build), the menu slider's [`VolumeSite::in_callee`] bytes into the function called there (operand patch) | VolumeBooster (2.3.16) |
 //! | `picture_url_*`, `picture_size_*`, `picture_attachment_url` ([`PictureUrl`]) | entry of a media library function that builds or sizes a picture URL (the user banner and decoration ones are hooked, `cdn`; the attachment one, `attachment_size`) | CDN pictures (2.3.8, 2.3.9) |
 //! | `element_div`, `element_push_child`, `element_into_any` (through `rip`: one call of it) | GPUI's `div()`, the push of a child onto a `Div` and `Div`'s `into_any_element` ([`ElementBuilders`], all or none) | adding to a view's element (2.3.14) |
-//! | `element_layout` | the whole of `StyleRefinement::default()`, the function `element_style_default` leads to ([`ElementLayout`]) | the layout and colours of PhoeCord's own divs (2.3.24) |
-//! | `element_click`, `element_id` | where paint takes a `Div`'s click listeners and where layout reads its element id ([`ElementClicks`], with `element_group` and `rust_alloc`) | clicks on PhoeCord's own divs (2.3.24) |
-//! | `element_input_new`, `_read`, `_value`, `_bar`, `_into_any` (the first three through `rip`: one call each) | the client's text field ([`ElementInput`], with `rust_alloc` and `rust_dealloc`) | text fields on PhoeCord's pages (2.3.24) |
+//! | `element_layout` | the whole of `StyleRefinement::default()`, the function `element_style_default` leads to ([`ElementLayout`]) | the layout and colours of Mugcord's own divs (2.3.24) |
+//! | `element_click`, `element_id` | where paint takes a `Div`'s click listeners and where layout reads its element id ([`ElementClicks`], with `element_group` and `rust_alloc`) | clicks on Mugcord's own divs (2.3.24) |
+//! | `element_input_new`, `_read`, `_value`, `_bar`, `_into_any` (the first three through `rip`: one call each) | the client's text field ([`ElementInput`], with `rust_alloc` and `rust_dealloc`) | text fields on Mugcord's pages (2.3.24) |
 //! | `element_image`, `element_image_source` (through `rip`: one call of it), `element_image_into_any` | the client's image element constructor (whole; its `call` of `StyleRefinement::default` must lead to `element_layout`), `ImageSource` from a `&str` and the element's `into_any_element` ([`ElementImage`], all or none) | pictures from an `https` URL (2.4.12) |
 //! | `element_text` | entry of `<SharedString as IntoElement>::into_any_element` ([`ElementText`]; the function behind its thunk) | text in a view's element |
 //! | `element_style`, `element_group` (through `rip`: its call), `element_style_default` (through `rip`: one call of it) | a `Div`'s base style, its interactivity (read from its `.group()` setter) and `StyleRefinement::default`; with the allocator shims ([`ElementStyling`], all or none) | strike-through and show-on-hover (2.3.4) |
-//! | `settings_header`, `settings_title` | the settings pane's header (entry, inline hook) and the function that gives a page's title ([`SettingsTitle`], both or none) | the title of PhoeCord's pages (2.3.24) |
-//! | `settings_sidebar_list` | entry of the function the settings sidebar's render hands its finished list of items to (inline hook; [`SettingsSidebar`], all six or none) | PhoeCord's settings section (2.3.24) |
+//! | `settings_header`, `settings_title` | the settings pane's header (entry, inline hook) and the function that gives a page's title ([`SettingsTitle`], both or none) | the title of Mugcord's pages (2.3.24) |
+//! | `settings_sidebar_list` | entry of the function the settings sidebar's render hands its finished list of items to (inline hook; [`SettingsSidebar`], all six or none) | Mugcord's settings section (2.3.24) |
 //! | `settings_sidebar_row`, `settings_sidebar_row_vtable` (through `rip`: the builder's load of it) | the sidebar's page row builder and the vtable it gives a row's click | the settings section |
 //! | `settings_sidebar_push` (through `rip`: one call of it, the divider's), `settings_sidebar_clone_context`, `settings_sidebar_clone_weak` | `Vec<Item>::push` (it has identical twins) and the two copies a row's click is made of | the settings section |
 //! | `message_menu_build_call` | the `call` (E8 rel32) of the menu build function in its live caller; its target is the build function | message menu |
@@ -228,8 +228,8 @@ pub enum LocatorError {
     Structural(&'static str, String),
     /// The target was found, but a field offset it holds could not be read from its code.
     NoOffset(&'static str, u32),
-    /// The function was found, but this build is not known to lay out what PhoeCord writes into
-    /// what it makes as PhoeCord does.
+    /// The function was found, but this build is not known to lay out what Mugcord writes into
+    /// what it makes as Mugcord does.
     Layout(&'static str, String),
 }
 
@@ -780,7 +780,7 @@ pub struct SettingsSidebar {
     /// Whether the build's render copies and counts a pushed item itself (2.0.101652).
     pub push_grows: bool,
     /// The copies of a row's click: its context and its weak handle. No context clone where the
-    /// render makes that copy itself (2.0.101652): PhoeCord then makes it too
+    /// render makes that copy itself (2.0.101652): Mugcord then makes it too
     /// (`hooks::settings_sidebar::clone_counted`).
     pub clone_context_rva: Option<u32>,
     pub clone_weak_rva: u32,
@@ -1230,7 +1230,7 @@ impl Scan<'_> {
     /// All three element functions, or none: a half of them cannot leave a valid element.
     pub fn element_builders(&self) -> Result<Found<ElementBuilders>, LocatorError> {
         let rva = self.rva(ELEMENT_DIV)?;
-        // The `Div` is made in PhoeCord's own room and its children pushed at PhoeCord's offset.
+        // The `Div` is made in Mugcord's own room and its children pushed at Mugcord's offset.
         #[cfg(feature = "dll")]
         crate::div_layout::confirm(self.structural, self.build, |at| {
             crate::hooks::element::div_moved(&at.div)
@@ -1355,7 +1355,7 @@ impl Scan<'_> {
     }
 
     /// The image element's functions, or none (2.4.12). The constructor writes a
-    /// `StyleRefinement` PhoeCord then sizes, so its call of the default must be the very
+    /// `StyleRefinement` Mugcord then sizes, so its call of the default must be the very
     /// function [`Scan::element_layout`] takes: else the build is not the one read.
     pub fn element_image(&self) -> Result<Found<ElementImage>, LocatorError> {
         let (rva, structural) = self.located(ELEMENT_IMAGE)?;
@@ -1398,7 +1398,7 @@ impl Scan<'_> {
 
     /// The style layout `crate::hooks::style` writes. It must be the very function
     /// [`Scan::element_styling`] takes for the default, or the build is not the one read, and the
-    /// style decoded from a new build's code must be laid out as PhoeCord writes it.
+    /// style decoded from a new build's code must be laid out as Mugcord writes it.
     pub fn element_layout(&self) -> Result<Found<ElementLayout>, LocatorError> {
         let rva = self.rva(ELEMENT_LAYOUT)?;
         if rva != self.rva(ELEMENT_STYLE_DEFAULT)? {
@@ -1412,7 +1412,7 @@ impl Scan<'_> {
     }
 
     /// The structural locator finds the style's default wherever its fields sit: whether this
-    /// build has them where PhoeCord writes them.
+    /// build has them where Mugcord writes them.
     fn style_confirmed(&self) -> Result<(), LocatorError> {
         #[cfg(feature = "dll")]
         crate::div_layout::confirm(self.structural, self.build, |at| {
@@ -1516,7 +1516,7 @@ impl Scan<'_> {
         })
     }
 
-    /// What a mouse-down listener on a `Div` PhoeCord built needs: `Hitbox::is_hovered`, the
+    /// What a mouse-down listener on a `Div` Mugcord built needs: `Hitbox::is_hovered`, the
     /// `Interactivity` offset of the mouse-down listeners, and `App::propagate_event`. Separate
     /// from [`Scan::profile_press`]: the account panel's opener is not needed for a press.
     pub fn press_offsets(&self) -> Result<PressOffsets, LocatorError> {
@@ -1720,7 +1720,7 @@ impl HookPlan {
         self.allocator.is_ok()
     }
 
-    /// A changed request body is a `Bytes` with the static vtable over memory PhoeCord keeps: it
+    /// A changed request body is a `Bytes` with the static vtable over memory Mugcord keeps: it
     /// needs that vtable, not the allocator.
     pub fn can_replace_request_body(&self) -> bool {
         self.bytes_static.is_ok()
@@ -2027,7 +2027,7 @@ element_layout = { aob = \"AA 21\" }",
     }
 
     /// The structural locators find the functions of a new build wherever their fields sit; what
-    /// PhoeCord writes into what they make goes by the decoded layout.
+    /// Mugcord writes into what they make goes by the decoded layout.
     #[cfg(feature = "dll")]
     #[test]
     fn a_new_builds_element_functions_are_used_only_with_the_known_layout() {
@@ -2165,7 +2165,7 @@ element_layout = { aob = \"AA 21\" }",
         ] {
             assert!(image(&table("aob = \"AA 26\"", name)).is_err(), "{name}");
         }
-        // A constructor whose default is not the one PhoeCord knows.
+        // A constructor whose default is not the one Mugcord knows.
         let mut moved = text.clone();
         moved[0x80..0x82].copy_from_slice(&[0xCC, 0xCC]);
         moved[0x90..0x92].copy_from_slice(&[0xAA, 0x26]);

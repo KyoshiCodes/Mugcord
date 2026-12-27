@@ -159,7 +159,7 @@ fn start_notices() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Lets PhoeCord into Discord's settings (5.4.1), and with `record` starts the recorder of
+/// Lets Mugcord into Discord's settings (5.4.1), and with `record` starts the recorder of
 /// 5.4.3, which sees the same drawing.
 ///
 /// # Safety

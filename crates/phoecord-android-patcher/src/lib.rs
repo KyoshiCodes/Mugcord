@@ -1,4 +1,4 @@
-//! Phase 5, 5.1.3 and 5.4.4: PhoeCord's loader put into the user's own Discord for Android.
+//! Phase 5, 5.1.3 and 5.4.4: Mugcord's loader put into the user's own Discord for Android.
 //!
 //! [`patch`] takes all the APKs of one installed Discord: `base.apk` and its splits. In the one
 //! that holds `lib/arm64-v8a/libapp.so` (`config.arm64_v8a`) it renames that library's

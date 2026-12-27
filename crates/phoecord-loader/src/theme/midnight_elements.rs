@@ -16,7 +16,7 @@ use super::elements::selector::{Level, Target};
 
 const MIDNIGHT_TOML: &str = include_str!("../../../../themes/midnight.toml");
 const PATHS: &str = include_str!("midnight/element-paths.txt");
-/// PhoeCord's own Spotify card (`hooks::spotify_player`), which no recording has.
+/// Mugcord's own Spotify card (`hooks::spotify_player`), which no recording has.
 const SPOTIFY: &[&str] = &["user-panels-host", "div", "phoecord-spotify-card"];
 
 /// One recorded name as a level of a path. The recorder writes a container without an ID as

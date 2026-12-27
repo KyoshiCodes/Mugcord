@@ -5,7 +5,7 @@
 //! is loaded by a function that does not name the type), so the root view is found by its own
 //! contents: the one large function that gives the "Try Again" button of the connection error
 //! the id `main-app-retry`, and that calls the function drawing the "Build expired" banner.
-//! The root view is the one thing the PhoeCord overlay (toasts) and the theme's background
+//! The root view is the one thing the Mugcord overlay (toasts) and the theme's background
 //! picture draw on.
 
 use crate::{Found, index::Index};

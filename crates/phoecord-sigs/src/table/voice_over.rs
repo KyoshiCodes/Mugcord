@@ -2,7 +2,7 @@
 //! CallTimer's hover card is drawn on (task P.25, x86-64 Windows).
 //!
 //! The row itself is made of nodes, not GPUI elements, and its builder returns a node: nothing of
-//! PhoeCord's can go over it. The row's last child is one of the GPUI views hosted in it though,
+//! Mugcord's can go over it. The row's last child is one of the GPUI views hosted in it though,
 //! `vu-over`, as large as the row (position absolute, insets 0) and there for the click, the drag
 //! and the menu. `render(out, self, window, cx) -> out` makes it a `Div` of that id and the row's
 //! user, turned into an `AnyElement` last. Read on Stable 2.0.102170.

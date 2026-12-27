@@ -745,7 +745,7 @@ impl DraftReader {
         }
         let mut reach = reaches(mem, &self.image, app, view, (p.id, p.map));
         // Far from the view, fields that are not the composer's are reached too (live on
-        // 2.0.101989: the search of PhoeCord's Plugins page): one found nearer in this same view
+        // 2.0.101989: the search of Mugcord's Plugins page): one found nearer in this same view
         // stays while it lives.
         if let Reach::Found(path) = &reach {
             let hops = entity_hops(path);

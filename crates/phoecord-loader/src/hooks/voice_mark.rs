@@ -1,6 +1,6 @@
 //! FakeDeafen's marks on your own row under a voice channel (task P.98): while the switch is on,
 //! the client draws the row with its own muted and deafened icons, as others see you. Nothing is
-//! drawn by PhoeCord: the row builder gets a copy of your record with your own mute and deafen
+//! drawn by Mugcord: the row builder gets a copy of your record with your own mute and deafen
 //! flags set ([`crate::hooks::voice_user_row::Part::record`]).
 //!
 //! Which row is yours, and what is faked, is [`fake_deafen::own_voice`]: the account whose voice
@@ -48,7 +48,7 @@ pub fn locate(scan: &Scan<'_>, base: usize) -> Result<(usize, VoiceRowFlags), St
 }
 
 /// Has the window drawn again when the marks on your row changed since the last call: the row is
-/// not redrawn for a switch only PhoeCord knows of.
+/// not redrawn for a switch only Mugcord knows of.
 pub fn redraw_if_changed() {
     static SHOWN: Mutex<Option<OwnVoice>> = Mutex::new(None);
     if changed(&SHOWN, fake_deafen::own_voice()) {

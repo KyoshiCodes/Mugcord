@@ -1,6 +1,6 @@
 //! Runs one plugin written as a plain `.js` file.
 //!
-//! PhoeCord gives the source through `source.get`, this component runs it with Boa and translates
+//! Mugcord gives the source through `source.get`, this component runs it with Boa and translates
 //! between the Plugin API's value trees and JavaScript values. It is a plugin like any other for the
 //! host: the same WIT world, sandbox, rights and limits.
 

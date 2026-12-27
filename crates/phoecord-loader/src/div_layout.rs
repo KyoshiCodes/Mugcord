@@ -1,7 +1,7 @@
-//! Where the running build keeps what PhoeCord writes into the `Div`s it builds.
+//! Where the running build keeps what Mugcord writes into the `Div`s it builds.
 //!
 //! The functions those `Div`s are made with are found by structure, wherever their fields sit, so
-//! that they were found says nothing about the offsets PhoeCord writes at. An offset is the one
+//! that they were found says nothing about the offsets Mugcord writes at. An offset is the one
 //! decoded from the build's code ([`phoecord_sigs::table::elements::ElementWrites`]); without one,
 //! that of a build it was read on ([`KNOWN`]); on any other build there is none, and what needs it
 //! stays off.
@@ -77,7 +77,7 @@ const KNOWN: &[(RangeInclusive<[u32; 4]>, Known)] = &[
     ),
 ];
 
-/// The builds whose style and `Div` are laid out as PhoeCord writes them: those of [`KNOWN`], the
+/// The builds whose style and `Div` are laid out as Mugcord writes them: those of [`KNOWN`], the
 /// same on every one, and those between 2.0.101321 and 2.0.102113, at both ends of which they are.
 const SAME_DIV: [RangeInclusive<[u32; 4]>; 2] = [
     [0, 1, 0, 2208]..=[0, 1, 0, 2498],
@@ -161,7 +161,7 @@ pub fn groups(layouts: &Layouts, build: &str) -> Result<Groups, String> {
     decoded.or_else(|why| known(build).map(|k| k.groups).ok_or(why))
 }
 
-/// Whether PhoeCord may write at its own offsets into what a structurally located function of
+/// Whether Mugcord may write at its own offsets into what a structurally located function of
 /// `build` makes: a [`SAME_DIV`] build, or one whose decoded layout `check` finds nothing wrong with
 /// (it answers with what moved). Without the structural locators everything comes from the
 /// signature table, whose entries are of 0.1.0.x builds.

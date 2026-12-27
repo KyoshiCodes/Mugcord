@@ -70,7 +70,7 @@ pub struct Imported {
     pub colors: BTreeMap<String, String>,
     /// Colour variables with no palette field, in file order, once each.
     pub unsupported: Vec<String>,
-    /// Mapped variables whose value is not a colour PhoeCord reads (`name: why`).
+    /// Mapped variables whose value is not a colour Mugcord reads (`name: why`).
     pub bad: Vec<String>,
     /// Variables Midnight's module sets to a bare `lime`/`red`/`blue`/`yellow`/`magenta`: its own
     /// markers for "this element is not themed yet", left out on purpose.
@@ -241,7 +241,7 @@ fn is_placeholder(value: &str) -> bool {
     matches!(value, "lime" | "red" | "blue" | "yellow" | "magenta")
 }
 
-/// A colour value PhoeCord stores: as written when the plain reader knows it, else as `#rrggbb[aa]`.
+/// A colour value Mugcord stores: as written when the plain reader knows it, else as `#rrggbb[aa]`.
 fn stored(value: &str) -> Option<String> {
     let lower = value.trim().to_ascii_lowercase();
     if lower.starts_with("oklch(") || lower.starts_with("color-mix(") || lower == "transparent" {

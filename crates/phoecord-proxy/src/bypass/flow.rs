@@ -14,7 +14,7 @@ const LONGEST: u64 = 64 * 1024;
 /// Why Flow does not run.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Failure {
-    /// There is no service to talk to, or it is not PhoeCord's.
+    /// There is no service to talk to, or it is not Mugcord's.
     Gone(String),
     /// It answered no.
     Refused(String),
@@ -97,7 +97,7 @@ pub async fn connect() -> Result<Client<Pipe>, Failure> {
     use tokio::net::windows::named_pipe::ClientOptions;
     let gone = |e: std::io::Error| Failure::Gone(e.to_string());
 
-    // The pipe appears a moment after the service starts, and may be busy with another PhoeCord.
+    // The pipe appears a moment after the service starts, and may be busy with another Mugcord.
     let mut last = None;
     for _ in 0..50 {
         // Also in the middle: it may have been ending when this began.
@@ -150,7 +150,7 @@ pub fn neighbours() -> Neighbours {
     let Ok(all) = super::win::processes() else {
         return Neighbours::default();
     };
-    // PhoeCord's own `winws2.exe` is a child of its service.
+    // Mugcord's own `winws2.exe` is a child of its service.
     let ours = super::win::service_process(phoecord_bypass::SERVICE).unwrap_or(0);
     judge(all.iter().map(|p| (p.parent, p.name.as_str())), ours)
 }

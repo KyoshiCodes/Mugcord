@@ -35,7 +35,7 @@ fn apk(split: Option<&str>, code: u64, by: &fixtures::Signer) -> Vec<u8> {
     apk_without(split, code, by, &[])
 }
 
-/// The same without some of what PhoeCord needs in it.
+/// The same without some of what Mugcord needs in it.
 fn apk_without(split: Option<&str>, code: u64, by: &fixtures::Signer, without: &[&str]) -> Vec<u8> {
     let (library, host, dex) = (library(), host_library(), classes_dex(without));
     let entries: &[(&str, &[u8])] = match split {
@@ -663,7 +663,7 @@ fn an_update_to_a_discord_that_does_not_fit_leaves_the_old_one() {
     assert_eq!(phone.asked("install"), 0);
     assert_eq!(phone.app.as_ref().unwrap().code, 359_024);
     assert_eq!(phone.state(), Some(Signer::Us));
-    // The PhoeCord that is there can still be updated.
+    // The Mugcord that is there can still be updated.
     computer.install(&mut phone).unwrap();
     assert_eq!(phone.app.as_ref().unwrap().code, 359_024);
 }
@@ -686,7 +686,7 @@ fn it_is_told_how_well_it_fits() {
         page: true,
     };
     assert_eq!(fit(&computer), new);
-    // Again with every later update of PhoeCord.
+    // Again with every later update of Mugcord.
     computer.install(&mut phone).unwrap();
     assert_eq!(fit(&computer), new);
 
@@ -896,10 +896,10 @@ fn an_interruption_after_the_uninstall_is_mended_either_way() {
     for (trouble, put, want) in [
         (
             Trouble::After("package uninstall"),
-            Put::PhoeCord,
+            Put::Mugcord,
             Signer::Us,
         ),
-        (Trouble::Before("install-commit"), Put::PhoeCord, Signer::Us),
+        (Trouble::Before("install-commit"), Put::Mugcord, Signer::Us),
         (
             Trouble::Says("install-commit", "Failure [INSTALL_FAILED_X]"),
             Put::Original,
@@ -917,7 +917,7 @@ fn an_interruption_after_the_uninstall_is_mended_either_way() {
         // Another start of the program: only the disk knows.
         phone.trouble = None;
         let look = computer.look(&mut phone).unwrap();
-        let Discord::Waiting(version, Put::PhoeCord) = look.state else {
+        let Discord::Waiting(version, Put::Mugcord) = look.state else {
             panic!("{look:?}");
         };
         assert_eq!(version.code, 359_024);
@@ -997,7 +997,7 @@ fn a_newer_discord_from_files_keeps_the_user_signed_in() {
     );
     assert_eq!(computer.left(), 0);
 
-    // They are kept like the ones from a phone: the next update of PhoeCord needs no files.
+    // They are kept like the ones from a phone: the next update of Mugcord needs no files.
     let outcome = computer.install(&mut phone).unwrap();
     assert!(matches!(outcome, Outcome::Installed));
     assert_eq!(phone.asked("cat "), 0);
@@ -1148,7 +1148,7 @@ fn files_signed_by_somebody_else_are_taken_only_after_a_question() {
     let outcome = computer.run(|installer, run| installer.use_anyway(&mut phone, picked, run));
     assert!(matches!(outcome.unwrap(), Outcome::Installed));
     assert_eq!(phone.app.as_ref().unwrap().code, NEW);
-    // The next update of PhoeCord on this phone takes them without another question.
+    // The next update of Mugcord on this phone takes them without another question.
     assert!(matches!(
         computer.install(&mut phone),
         Ok(Outcome::Installed)
@@ -1262,7 +1262,7 @@ fn files_over_another_computers_copy_ask_before_it_is_removed() {
     let Outcome::MustReplace(ready) = computer.update_from(&mut phone, &files).unwrap() else {
         panic!("not asked");
     };
-    assert!(ready.other_key && ready.put == Put::PhoeCord);
+    assert!(ready.other_key && ready.put == Put::Mugcord);
     assert_eq!(ready.version().code, NEW);
     assert_eq!(phone.asked("uninstall"), 0);
     computer.replace(&mut phone, &ready).unwrap();
@@ -1351,7 +1351,7 @@ fn the_original_goes_back_after_the_same_question() {
         look.state,
         Discord::Installed { patched: false, .. }
     ));
-    // And PhoeCord can come again.
+    // And Mugcord can come again.
     computer.ready(&mut phone);
 }
 
@@ -1418,7 +1418,7 @@ fn an_interrupted_way_back_is_finished_either_way() {
             Put::Original,
             Signer::Discord,
         ),
-        (Trouble::Before("install-commit"), Put::PhoeCord, Signer::Us),
+        (Trouble::Before("install-commit"), Put::Mugcord, Signer::Us),
     ] {
         let (mut computer, mut phone) = patched();
         let Outcome::MustReplace(ready) = computer.restore(&mut phone).unwrap() else {
@@ -1502,11 +1502,11 @@ fn a_discord_that_another_profile_keeps_is_told() {
     assert_eq!(failure, told);
     let look = computer.look(&mut phone).unwrap();
     assert!(matches!(look.state, Discord::Waiting(..)));
-    // PhoeCord can come only when the other profile has let go.
-    let failure = computer.recover(&mut phone, Put::PhoeCord).unwrap_err();
+    // Mugcord can come only when the other profile has let go.
+    let failure = computer.recover(&mut phone, Put::Mugcord).unwrap_err();
     assert_eq!(failure, told);
     phone.profile = None;
-    computer.recover(&mut phone, Put::PhoeCord).unwrap();
+    computer.recover(&mut phone, Put::Mugcord).unwrap();
 }
 
 #[test]
@@ -1521,7 +1521,7 @@ fn a_recovery_without_the_phone_does_not_say_unchanged() {
         Trouble::Before("install-create"),
     ] {
         phone.trouble = Some(trouble);
-        let failure = computer.recover(&mut phone, Put::PhoeCord).unwrap_err();
+        let failure = computer.recover(&mut phone, Put::Mugcord).unwrap_err();
         assert!(failure.removed, "{failure:?}");
     }
     // Another phone without Discord is not the one that waits.
@@ -1530,7 +1530,7 @@ fn a_recovery_without_the_phone_does_not_say_unchanged() {
     other.app = None;
     assert!(
         computer
-            .recover(&mut other, Put::PhoeCord)
+            .recover(&mut other, Put::Mugcord)
             .unwrap_err()
             .removed
     );
@@ -1588,7 +1588,7 @@ fn a_phone_that_cannot_be_told_from_others_keeps_its_discord() {
     assert!(matches!(result, Err(Problem::Nameless)), "{result:?}");
     assert_eq!(phone.state(), Some(Signer::Discord));
 
-    // One that has PhoeCord already is updated, but leaves no note that others would share.
+    // One that has Mugcord already is updated, but leaves no note that others would share.
     let (mut computer, mut phone) = patched();
     (phone.serial, phone.android_id) = ("", "null");
     assert!(matches!(

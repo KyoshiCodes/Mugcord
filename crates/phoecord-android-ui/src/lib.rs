@@ -1,4 +1,4 @@
-//! Phase 5, 5.4.1. PhoeCord's row in Discord's settings on Android and the page behind it, with a
+//! Phase 5, 5.4.1. Mugcord's row in Discord's settings on Android and the page behind it, with a
 //! switch for each plugin and a page of its own for each that has settings.
 //!
 //! Third-party code (EUPL-1.2): see LICENSES/.
@@ -478,7 +478,7 @@ impl Guest {
             name.and_then(Value::str) == Some(LOGOUT)
         })?;
         let mut no = |why: String| {
-            log.say(format!("settings page: {why}, no PhoeCord in Settings"));
+            log.say(format!("settings page: {why}, no Mugcord in Settings"));
             None
         };
         if self.off {
@@ -558,7 +558,7 @@ impl Guest {
         let mut creates = Vec::new();
         let look = Look { k: keys, palette };
         let built = self.build(look.entry(), &mut creates);
-        log.say("settings page: PhoeCord is in Settings".into());
+        log.say("settings page: Mugcord is in Settings".into());
         let entry = Entry {
             list,
             rust,

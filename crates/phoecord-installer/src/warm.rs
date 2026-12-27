@@ -1,15 +1,15 @@
 //! Searching the client before it is started (Windows): the first start of a Discord build by a
-//! PhoeCord release reads the client's whole exe for its hook targets, seconds of every core. That
+//! Mugcord release reads the client's whole exe for its hook targets, seconds of every core. That
 //! is done ahead of time by a process of its own, `phoecord warm-client`
 //! ([`phoecord_loader::search`]: idle priority, few threads, one at a time):
 //!
 //! - after a setup, which starts it (`installer.nsi`);
-//! - for a downloaded PhoeCord update, while this one still runs Discord ([`before_update`]): only
-//!   the new PhoeCord knows what it will look for, so its verified setup is started with
+//! - for a downloaded Mugcord update, while this one still runs Discord ([`before_update`]): only
+//!   the new Mugcord knows what it will look for, so its verified setup is started with
 //!   [`crate::update::NSIS_WARM`], unpacks that `phoecord.exe` into a temporary folder, runs
 //!   `warm-client` and installs nothing;
 //! - for a build the update of Discord brought: `phoecord phoenix-update` does it for the builds
-//!   PhoeCord downloads, the loader (`phoecord_loader::next_build`) for the ones Discord installs.
+//!   Mugcord downloads, the loader (`phoecord_loader::next_build`) for the ones Discord installs.
 //!
 //! A search that fails or is ended costs nothing but the wait it would have saved. None starts on
 //! battery, behind a full-screen program or with little free memory
@@ -128,7 +128,7 @@ fn state_of(exes: &[PathBuf]) -> String {
     out
 }
 
-/// What [`DONE_FILE`] holds. The PhoeCord that is running counts the starts, and the update says
+/// What [`DONE_FILE`] holds. The Mugcord that is running counts the starts, and the update says
 /// with [`finish`] how its search ended.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct Warmed {
@@ -184,7 +184,7 @@ impl Warmed {
     }
 }
 
-/// Tells the PhoeCord that started this one for its update ([`before_update`], in the updates
+/// Tells the Mugcord that started this one for its update ([`before_update`], in the updates
 /// folder `dir`) how the search ended.
 pub fn finish(dir: &Path, outcome: Outcome) {
     finish_as(dir, env!("CARGO_PKG_VERSION"), outcome);
@@ -226,13 +226,13 @@ pub fn before_update(u: &update::Updater<'_>, exes: &[PathBuf]) -> bool {
     match start_setup(&setup) {
         Ok(()) => {
             tracing::info!(
-                "PhoeCord {} reads Discord ahead of its first start",
+                "Mugcord {} reads Discord ahead of its first start",
                 p.version
             );
             true
         }
         Err(e) => {
-            tracing::warn!("PhoeCord {} cannot read Discord ahead: {e}", p.version);
+            tracing::warn!("Mugcord {} cannot read Discord ahead: {e}", p.version);
             false
         }
     }

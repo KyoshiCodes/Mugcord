@@ -1,4 +1,4 @@
-//! PhoeCord's own Spotify card (the setting `look = "phoecord"`): the card as it was up to 1.5.2,
+//! Mugcord's own Spotify card (the setting `look = "phoecord"`): the card as it was up to 1.5.2,
 //! smaller than Vencord's. The cover, the title and the artists on top, the buttons under them, and
 //! the progress bar between the two times. Of what the other look added it has the play icon while
 //! the track is paused; the cover, the names and the bar take no clicks.

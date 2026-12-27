@@ -1,6 +1,6 @@
 //! What stays on this computer between runs: the original APKs, as they came from the phone or
 //! from the user's files, a note for each phone whose Discord was removed and not replaced yet, and
-//! one for each phone with PhoeCord, which original it has.
+//! one for each phone with Mugcord, which original it has.
 //!
 //! ```text
 //! <folder>/originals/<versionCode>-<contents' hash>/{base.apk, split_*.apk, kept.json}
@@ -89,7 +89,7 @@ struct Waiting {
     was: Vec<String>,
 }
 
-/// The note which original a phone with PhoeCord has.
+/// The note which original a phone with Mugcord has.
 #[derive(Serialize, Deserialize)]
 struct Has {
     original: String,
@@ -311,7 +311,7 @@ impl Store {
     }
 
     /// Removes the oldest copies, but never `current` nor one that a phone waits for or
-    /// has with PhoeCord in it.
+    /// has with Mugcord in it.
     pub fn prune(&self, current: &Kept) {
         // Both kinds of note name their original.
         let needed: Vec<String> = ["waiting", "phones"]
@@ -421,7 +421,7 @@ impl Store {
         Some((self.open(&note.original)?, note.put))
     }
 
-    /// Notes that this phone has PhoeCord in this original, which is kept as long as that is so.
+    /// Notes that this phone has Mugcord in this original, which is kept as long as that is so.
     pub fn set_original(&self, phone: &str, original: &Kept) -> io::Result<()> {
         let note = Has {
             original: original.id.clone(),

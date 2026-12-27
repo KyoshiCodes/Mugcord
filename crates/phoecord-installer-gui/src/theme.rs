@@ -83,7 +83,7 @@ pub const RAIL_W: f32 = 64.0;
 /// Below this window width the sidebar is a rail.
 pub const SIDEBAR_BREAK: f32 = 820.0;
 
-/// Where the PhoeCord mark sits in the sidebar and on the onboarding's top bar, from the window's
+/// Where the Mugcord mark sits in the sidebar and on the onboarding's top bar, from the window's
 /// top-left corner. The splash's mark lands exactly here.
 /// The strip at the top of the window that the layout leaves free, px: on macOS the traffic
 /// lights sit in it, over the window's own background (the title bar is not drawn).
@@ -210,7 +210,7 @@ pub fn icon_data() -> egui::IconData {
         .expect("the bundled icon is a valid PNG")
 }
 
-/// The PhoeCord mark (the app icon without its transparent margin), loaded once per window.
+/// The Mugcord mark (the app icon without its transparent margin), loaded once per window.
 fn mark_texture(ctx: &egui::Context) -> egui::TextureHandle {
     let id = egui::Id::new("phoecord-mark");
     if let Some(t) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
@@ -232,7 +232,7 @@ const MARK_UV: egui::Rect = egui::Rect {
     max: egui::pos2(480.0 / 512.0, 480.0 / 512.0),
 };
 
-/// The PhoeCord mark filling `rect`.
+/// The Mugcord mark filling `rect`.
 pub fn paint_mark(painter: &egui::Painter, rect: egui::Rect) {
     paint_mark_tinted(painter, rect, Color32::WHITE);
 }

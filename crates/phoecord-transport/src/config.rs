@@ -31,7 +31,7 @@ pub const DEFAULT_ON: &[&str] = &["no_track", "global_badges"];
 pub struct Config {
     /// Where the local proxy listens. Keep it on 127.0.0.1.
     pub listen: String,
-    /// Hosts whose HTTPS traffic PhoeCord opens up (`*.` and `-*` wildcards allowed). Everything else
+    /// Hosts whose HTTPS traffic Mugcord opens up (`*.` and `-*` wildcards allowed). Everything else
     /// is tunnelled through untouched, e.g. the CDN, media and voice.
     pub intercept: Vec<String>,
     /// Send every outgoing connection through this proxy (`socks5://host:port` or `http://host:port`),
@@ -127,7 +127,7 @@ pub fn upstream_is_valid(s: &str) -> bool {
 pub struct Phoenix {
     /// Which transport a Phoenix launch uses; `phoecord launch --transport` overrides it.
     pub transport: PhoenixTransport,
-    /// Other DLLs `phoecord launch` loads into Phoenix after PhoeCord's loader, in this order (for
+    /// Other DLLs `phoecord launch` loads into Phoenix after Mugcord's loader, in this order (for
     /// example another mod the user runs alongside, such as another mod's `phoenix.dll`).
     /// `phoecord launch --also-inject` replaces the list for one launch. Empty by default.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -143,7 +143,7 @@ pub struct Phoenix {
     /// bypass" rule for this task specifically (ledger, 2026-12-05).
     pub access_gate: bool,
     /// Gate-only (2.4.30): start Phoenix with the access gate's bypass (its message alerts
-    /// included, #1096) and no other hook, no plugins and no proxy. `auto` (the default) does so on a Discord build PhoeCord has no
+    /// included, #1096) and no other hook, no plugins and no proxy. `auto` (the default) does so on a Discord build Mugcord has no
     /// signature table for, where its other hooks would stay off or miss; `on` always, `off` never.
     /// `phoecord launch --gate-only` and `--full` override it for one launch.
     pub gate_only: GateOnly,
@@ -176,7 +176,7 @@ pub struct Phoenix {
     pub no_expiry: bool,
 }
 
-/// `[phoenix] release`: the Phoenix releases PhoeCord supports.
+/// `[phoenix] release`: the Phoenix releases Mugcord supports.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PhoenixRelease {
@@ -347,7 +347,7 @@ impl Config {
         }
         let body = toml::to_string_pretty(self)?;
         let text = format!(
-            "# PhoeCord config. Changes apply live (no restart), except `listen`.\n\
+            "# Mugcord config. Changes apply live (no restart), except `listen`.\n\
              # Plugins: `phoecord plugins`; switch with `phoecord enable NAME` / `phoecord disable NAME`.\n\n{body}"
         );
         phoecord_core::atomic::write(path, text.as_bytes())?;

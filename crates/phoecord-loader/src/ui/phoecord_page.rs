@@ -1,5 +1,5 @@
-//! The **PhoeCord** page of PhoeCord's settings section (task 2.3.24) as plain data: quick
-//! actions and PhoeCord's own settings from `config.toml`.
+//! The **Mugcord** page of Mugcord's settings section (task 2.3.24) as plain data: quick
+//! actions and Mugcord's own settings from `config.toml`.
 //!
 //! Only settings that are safe to change from inside the client are here: the language, the
 //! upstream proxy and `[phoenix] full_ready`. `listen` and `intercept` stay in the file (they
@@ -15,13 +15,13 @@ use super::system::{RestartError, System};
 use phoecord_transport::config::{Config, Paths, PhoenixTransport, upstream_is_valid};
 use std::path::Path;
 
-/// Where PhoeCord's source code is.
+/// Where Mugcord's source code is.
 pub const SOURCE_URL: &str = env!("CARGO_PKG_REPOSITORY");
 
 /// The community Discord (the README's invite), from the page's banner.
 pub const COMMUNITY_URL: &str = "https://discord.gg/dV3pVd2aDY";
 
-/// The languages PhoeCord has strings for, each named in itself.
+/// The languages Mugcord has strings for, each named in itself.
 pub const LANGUAGES: &[(&str, &str)] = &[
     ("en", "English"),
     ("ru", "Русский"),
@@ -217,7 +217,7 @@ pub struct Field {
     pub input: Input,
     /// "Applies after Discord restarts.", for a setting that does.
     pub restart_note: Option<String>,
-    /// The file holds a value PhoeCord cannot use; saving any value repairs it.
+    /// The file holds a value Mugcord cannot use; saving any value repairs it.
     pub warning: Option<String>,
 }
 
@@ -241,7 +241,7 @@ pub fn page(config: &Config, ui: &dyn Fn(&str) -> String) -> Page {
     );
     let (selected, bad_language) = match &config.language {
         None => (0, false),
-        // `ru-RU` and the like read as their language, as the rest of PhoeCord reads them.
+        // `ru-RU` and the like read as their language, as the rest of Mugcord reads them.
         Some(l) => match phoecord_i18n::normalize(l)
             .and_then(|l| options.iter().position(|(v, _)| *v == l))
         {

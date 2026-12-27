@@ -1,4 +1,4 @@
-//! The install log: `install.log` in PhoeCord's data folder, one JSON object per line.
+//! The install log: `install.log` in Mugcord's data folder, one JSON object per line.
 //!
 //! Every change the installer makes to the machine is appended here *after* it succeeded, with exactly
 //! what was created, so `uninstall_all` can undo precisely that and nothing else.
@@ -41,8 +41,8 @@ pub enum Step {
     /// The loader DLL was copied to `path` (`<app-x.y.z>\version.dll`); `sha256` (hex) is the hash
     /// of what was written. Uninstall removes the file only while it still has that hash.
     LoaderCopy { path: PathBuf, sha256: String },
-    /// Windows: PhoeCord's own Run value that opens Discord through PhoeCord at sign-in
-    /// (`HKCU\...\Run\<name>`, the command of the "Discord (PhoeCord)" shortcut).
+    /// Windows: Mugcord's own Run value that opens Discord through Mugcord at sign-in
+    /// (`HKCU\...\Run\<name>`, the command of the "Discord (Mugcord)" shortcut).
     DiscordRunKey { name: String, value: String },
     /// Windows: one of Discord's own Run values, taken away so that plain Discord does not start at
     /// sign-in. Undoing the step (uninstall, or turning the option off) writes it back exactly.
@@ -55,7 +55,7 @@ pub enum Step {
         approved: Option<String>,
     },
     /// Windows: Discord's start-up entry was disabled in Task Manager (`StartupApproved\Run`), so
-    /// PhoeCord's own `name` got the same disabled state (`approved`, hex). Undoing deletes it.
+    /// Mugcord's own `name` got the same disabled state (`approved`, hex). Undoing deletes it.
     DiscordRunKeyDisabledKept { name: String, approved: String },
     /// Windows: Discord's own `OPEN_ON_STARTUP` in the `settings.json` at `path` was `true` and was
     /// set to `false`, so Discord stops adding its Run value again. Undoing sets it back to `true`.

@@ -5,15 +5,15 @@
 //! (`lib/discord-phoenix/modules/discord_cef-0/discord_cef/libcef.so`, CEF 156 on 2.0.101652),
 //! run in a separate process: its own executable with `--webview-cef-host`
 //! ([`crate::linux::start::CEF_HOST_ARG`]). That process loads `libcef.so` with `dlopen` and calls
-//! CEF's C API by name, and the pages' traffic does not go through PhoeCord's proxy. So, in that
+//! CEF's C API by name, and the pages' traffic does not go through Mugcord's proxy. So, in that
 //! process only:
 //!
 //! 1. [`install`] detours the C library's `dlopen`. When `libcef.so` arrives (or at once, when it
 //!    is already there), the two exports that create a browser are detoured:
 //!    `cef_browser_host_create_browser` and `cef_browser_host_create_browser_sync`.
 //! 2. Creating a browser hands CEF the client's `cef_client_t`, which CEF keeps for the browser's
-//!    life. Its `get_life_span_handler` slot is pointed at PhoeCord's, which points each handler it
-//!    returns at PhoeCord's `on_after_created` (a binding may build a new handler on each call,
+//!    life. Its `get_life_span_handler` slot is pointed at Mugcord's, which points each handler it
+//!    returns at Mugcord's `on_after_created` (a binding may build a new handler on each call,
 //!    so the handler is patched as it is handed out, not once).
 //! 3. When a browser is created, before CEF's first navigation commits, each script is added to it
 //!    with the DevTools method `Page.addScriptToEvaluateOnNewDocument` (sent with the browser
@@ -28,7 +28,7 @@
 //!    its session, before its document commits.
 //!
 //! Phoenix drives its embeds over the same DevTools session (`Target.setDiscoverTargets`,
-//! `Target.attachToTarget`, `Runtime.addBinding`, from the client's strings), so PhoeCord changes
+//! `Target.attachToTarget`, `Runtime.addBinding`, from the client's strings), so Mugcord changes
 //! no more of it than that: new targets are not paused (an iframe held at its start made Phoenix
 //! give up on the embed and open the video's page outside instead, live 2.0.101652), and the
 //! observer only reads.
@@ -527,7 +527,7 @@ mod imp {
         NEXT_ID.fetch_add(1, Ordering::Relaxed)
     }
 
-    /// `cef_dev_tools_message_observer_t`, PhoeCord's: one for every browser, never freed.
+    /// `cef_dev_tools_message_observer_t`, Mugcord's: one for every browser, never freed.
     #[repr(C)]
     struct Observer {
         size: usize,

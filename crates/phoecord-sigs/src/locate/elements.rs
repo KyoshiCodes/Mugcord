@@ -48,7 +48,7 @@ pub struct ElementLayout {
     pub names: [(u8, usize); 2],
 }
 
-/// What PhoeCord's element ID recorder reads: [`ElementLayout`] and where a `Div` keeps its
+/// What Mugcord's element ID recorder reads: [`ElementLayout`] and where a `Div` keeps its
 /// boxed `Interactivity` ([`crate::locate::gpui_layout::DivLayout::interactivity`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ElementIds {

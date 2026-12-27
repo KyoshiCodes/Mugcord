@@ -1,7 +1,7 @@
-//! The open and save dialogs and message boxes of PhoeCord's settings section on macOS (P.89): the
+//! The open and save dialogs and message boxes of Mugcord's settings section on macOS (P.89): the
 //! system's own, asked for through `osascript` (AppleScript's `choose file`, `choose file name`
 //! and `display dialog`), so the loader links no AppKit. Each call blocks until the user answers,
-//! so call them on a thread of PhoeCord's, never the client's UI thread. A dialog that cannot be
+//! so call them on a thread of Mugcord's, never the client's UI thread. A dialog that cannot be
 //! shown (no `osascript`) is `None`, as a cancel.
 
 use std::path::PathBuf;

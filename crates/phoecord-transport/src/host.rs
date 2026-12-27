@@ -283,7 +283,7 @@ pub fn desktop_notify(title: &str, body: &str) {
     let (title, body) = (title.to_string(), body.to_string());
     std::thread::spawn(move || {
         if let Err(e) = notify_rust::Notification::new()
-            .appname("PhoeCord")
+            .appname("Mugcord")
             .summary(&title)
             .body(&body)
             .show()
@@ -429,7 +429,7 @@ impl Shared {
     /// Change `config.toml` with `edit` under the config lock: the file is read fresh, so edits
     /// made elsewhere (the CLI, the installer) are kept, and written back only when `edit`
     /// succeeds. Returns the saved config; the caller applies it. A missing file is started from
-    /// the defaults (the PhoeCord settings tab, task 2.3.3, may be the first to write it).
+    /// the defaults (the Mugcord settings tab, task 2.3.3, may be the first to write it).
     pub fn persist(
         &self,
         edit: impl FnOnce(&mut Config) -> Result<(), String>,

@@ -3,7 +3,7 @@
 //! (`phoecord_sigs::locate::phone_mark::on_mobile`).
 //!
 //! The client says yes only for a user who is "online"; Vencord's `colorMobileIndicator` shows the
-//! phone in every status. So a no is asked again of the presences PhoeCord keeps
+//! phone in every status. So a no is asked again of the presences Mugcord keeps
 //! ([`super::row_phone::on_phone`]); a yes is never taken back. The avatar then draws the phone in
 //! the status' colour once `phoecord_sigs::locate::phone_mark::any_status` is patched.
 

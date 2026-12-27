@@ -2,7 +2,7 @@
 //!
 //! `https` only, redirects included, with a time limit and a size limit. The addresses a host
 //! name stands for are checked as the connection is made, for the link and for every redirect:
-//! one of this computer's or of the user's own network is refused, so a link cannot make PhoeCord
+//! one of this computer's or of the user's own network is refused, so a link cannot make Mugcord
 //! talk to a router or to a program on this PC. No cookies, no credentials, no proxy.
 
 use super::link::LinkError;
@@ -107,7 +107,7 @@ pub fn get(url: &str, most: u64) -> Result<Vec<u8>, LinkError> {
         .timeout_global(Some(TIME))
         .max_redirects(REDIRECTS)
         .proxy(None)
-        .user_agent("PhoeCord")
+        .user_agent("Mugcord")
         .accept_encoding("identity")
         .build();
     let agent = ureq::Agent::with_parts(config, DefaultConnector::default(), Public::default());

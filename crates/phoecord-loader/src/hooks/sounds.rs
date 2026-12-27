@@ -34,7 +34,7 @@ pub const ID: &str = "notification_volume";
 pub const RING_ID: &str = "secret_ring_tone_enabler";
 /// CustomSounds' table in `config.toml`.
 pub const CUSTOM_ID: &str = phoecord_plugins::custom_sounds::PLUGIN_ID;
-/// Whether PhoeCord can play a file of its own here.
+/// Whether Mugcord can play a file of its own here.
 pub const PLAYS_FILES: bool = cfg!(all(windows, target_arch = "x86_64"));
 
 /// What a sound is for; each kind has its own volume setting.

@@ -38,7 +38,7 @@ pub struct Found {
 }
 
 /// Whether the user stopped the work. It cannot be stopped while [`Cancel::hold`] is on: from the
-/// moment Discord is removed until PhoeCord's copy is in, and while the phone is installing.
+/// moment Discord is removed until Mugcord's copy is in, and while the phone is installing.
 #[derive(Debug, Default)]
 pub struct Cancel(Mutex<State>);
 

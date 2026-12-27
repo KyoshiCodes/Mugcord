@@ -62,7 +62,7 @@ pub struct Offer {
     /// In the user's language.
     pub label: String,
     pub channel: u64,
-    /// Discord's row whose picture it takes, such as `delete`; else it has PhoeCord's.
+    /// Discord's row whose picture it takes, such as `delete`; else it has Mugcord's.
     pub picture: Option<&'static str>,
 }
 

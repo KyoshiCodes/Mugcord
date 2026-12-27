@@ -26,7 +26,7 @@ pub fn new_keystore() -> anyhow::Result<Vec<u8>> {
     params.distinguished_name = rcgen::DistinguishedName::new();
     params
         .distinguished_name
-        .push(rcgen::DnType::CommonName, "PhoeCord Android");
+        .push(rcgen::DnType::CommonName, "Mugcord Android");
     let certificate = params.self_signed(&key)?;
 
     let chain = PrivateKeyChain::new(
@@ -95,7 +95,7 @@ impl Pair {
             Secret::Rsa(_) => &signature::RSA_PKCS1_2048_8192_SHA256,
             Secret::P256(_) => &signature::ECDSA_P256_SHA256_ASN1,
         };
-        let sample = b"PhoeCord";
+        let sample = b"Mugcord";
         ensure!(
             UnparsedPublicKey::new(verifier, &subject.subject_public_key.data)
                 .verify(sample, &pair.sign(sample)?)

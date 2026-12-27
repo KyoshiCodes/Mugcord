@@ -8,7 +8,7 @@
 //! `hsl(0 85% 61% / 15%)`, the default here; or red text), with no line of its own under a
 //! deleted message; `inlineEdits` (earlier versions shown with the message, each with
 //! "(edited)" as Vencord's `messagelogger-edited`; otherwise behind a "History" button) and
-//! PhoeCord's `editStyle` (where and how: `below`, small and muted under the message's content
+//! Mugcord's `editStyle` (where and how: `below`, small and muted under the message's content
 //! as the reference mod has them, the default; `above`, Vencord's, at the message's text size, faded,
 //! above its text),
 //! `collapseDeleted` (a deleted message folded into one line until shown), attachments an edit
@@ -18,7 +18,7 @@
 //! "Translating…" pulses until the answer is drawn.
 //!
 //! AntiRickroll (task P.8): a message with a rickroll link gets the script's red line under it
-//! ("⚠️ This link is a known rickroll."), and, where clicks reach PhoeCord, a "Details" link
+//! ("⚠️ This link is a known rickroll."), and, where clicks reach Mugcord, a "Details" link
 //! that opens the plugin's Rickroll Check window.
 //!
 //! FakeNitro (task 2.4.11): a message whose links stand for emoji or stickers
@@ -41,7 +41,7 @@ use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-/// The hover group of a row PhoeCord composed.
+/// The hover group of a row Mugcord composed.
 pub const ROW_GROUP: &str = "phoecord-row";
 
 /// Whether Translate's button is in the client's native hover bar (P.96). When it is, the row
@@ -115,7 +115,7 @@ impl DeleteStyle {
 /// The overlay's opacity: Vencord's `deleteStyleOverlay.css` tints with 15%.
 pub const WASH: f32 = 0.15;
 
-/// Where an edited message's earlier versions go, and how they look (`editStyle`, PhoeCord's
+/// Where an edited message's earlier versions go, and how they look (`editStyle`, Mugcord's
 /// own key: Vencord has only the `above` look and no setting for it).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum EditStyle {
@@ -257,7 +257,7 @@ pub struct Ctx<'a> {
     pub tr: &'a Localizer,
     /// An ISO time as a short local one.
     pub time: &'a dyn Fn(&str) -> Option<String>,
-    /// Clicks reach PhoeCord: else no button is drawn.
+    /// Clicks reach Mugcord: else no button is drawn.
     pub clickable: bool,
 }
 
@@ -445,7 +445,7 @@ pub fn plan(row: &Row<'_>, s: &RowSettings, state: &RowState, ctx: &mut Ctx<'_>)
 }
 
 /// AntiRickroll's line: the script's warning in red, and a "Details" link to its window when
-/// clicks reach PhoeCord.
+/// clicks reach Mugcord.
 fn rickroll(id: u64, hit: &Rickroll, ctx: &mut Ctx<'_>) -> Node {
     let key = if hit.custom {
         "phoenix-row-rickroll-custom"
@@ -1486,7 +1486,7 @@ mod tests {
         );
         r.translation = Some(&MessageTranslation::Translating);
         assert!(f.plan(&r, &s, &RowState::default()).translation.is_none());
-        // Not on a message that is not deleted, nor where clicks do not reach PhoeCord.
+        // Not on a message that is not deleted, nor where clicks do not reach Mugcord.
         let live = edited();
         let r = Row {
             channel: Some(9),
@@ -1580,7 +1580,7 @@ mod tests {
     }
 
     /// P.8: the script's red line under a rickroll, by kind, with "Details" only where clicks
-    /// reach PhoeCord.
+    /// reach Mugcord.
     #[test]
     fn a_rickroll_gets_the_warning_and_a_details_link() {
         let known = Rickroll {

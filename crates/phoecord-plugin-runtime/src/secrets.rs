@@ -22,7 +22,7 @@ const KEYS: &[&str] = &[
 
 /// What stands for the `n`th hidden value of an event.
 fn stand_in(n: usize) -> String {
-    format!("<hidden by PhoeCord:{n}>")
+    format!("<hidden by Mugcord:{n}>")
 }
 
 /// The nodes of `tree` that are the value of a [`KEYS`] key.

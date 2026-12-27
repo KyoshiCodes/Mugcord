@@ -5,12 +5,12 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// The status the proxy writes and the setup window reads, in PhoeCord's data folder.
+/// The status the proxy writes and the setup window reads, in Mugcord's data folder.
 pub const STATUS_FILE: &str = "bypass-status.json";
 /// A status older than this reads as "not running": the proxy writes it again, with a new
 /// [`Status::at`], well within this time even when nothing changed.
 pub const STATUS_STALE_SECS: u64 = 120;
-/// The step that worked, per network, in PhoeCord's data folder.
+/// The step that worked, per network, in Mugcord's data folder.
 pub const MEMORY_FILE: &str = "bypass-networks.json";
 /// The light step's voice recipes, in the order to try them: the names `Status::voice_step` may
 /// hold in `Step::Light`. What each sends is in the loader's `voice_flow`.
@@ -19,14 +19,14 @@ pub const VOICE_RECIPES: [&str; 4] = ["steam", "steam-google", "google", "stun-s
 /// (`dns+record`) it means both.
 pub const DNS_STEP: &str = "dns";
 /// The Windows service that runs Flowseal's `winws2.exe`.
-pub const SERVICE: &str = "PhoeCordFlow";
+pub const SERVICE: &str = "MugcordFlow";
 /// The service's pipe: one JSON [`FlowRequest`] a line, one [`FlowReply`] a line back.
-pub const PIPE: &str = r"\\.\pipe\PhoeCordFlow";
+pub const PIPE: &str = r"\\.\pipe\MugcordFlow";
 /// How [`FlowReply::error`] starts when somebody else's zapret, GoodbyeDPI or WinDivert program runs
 /// ([`Phase::OtherTool`]). Every other error means that this start failed.
 pub const FLOW_OTHER_TOOL: &str = "other-tool";
 
-/// How far PhoeCord may go by itself.
+/// How far Mugcord may go by itself.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Mode {
@@ -118,7 +118,7 @@ pub enum Phase {
     Failed,
     /// No internet at all, or Discord itself is down: the ladder waits.
     Offline,
-    /// The user's own zapret, GoodbyeDPI or the like runs: PhoeCord keeps out of its way.
+    /// The user's own zapret, GoodbyeDPI or the like runs: Mugcord keeps out of its way.
     OtherTool,
     /// Flow is stopped while a game runs.
     PausedForGame,
@@ -138,7 +138,7 @@ pub struct Status {
     pub tried: u32,
     pub of: u32,
     /// This network's DNS lies about Discord: its names are resolved over DNS-over-HTTPS, only
-    /// inside PhoeCord, whatever the step is.
+    /// inside Mugcord, whatever the step is.
     pub doh: bool,
     /// Seconds since the epoch; an old status with no proxy running means "off".
     pub at: u64,

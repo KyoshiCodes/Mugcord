@@ -16,7 +16,7 @@
 //! hands the client an element it never prepaints, or one it does not own.
 //!
 //! The red over a deleted message's pictures is now only the row's cover
-//! ([`super::element::Composed::cover`]): one layer PhoeCord pushes into its own root `div`
+//! ([`super::element::Composed::cover`]): one layer Mugcord pushes into its own root `div`
 //! when the row's render returns, before layout, over everything the row draws (the body's
 //! pictures included). No client slot is written for media. What stays here reads only:
 //! the image element's [`Shape`] (read from the client's code) and [`note_in`], which counts a
@@ -211,7 +211,7 @@ static SAID_ANIMATED: AtomicBool = AtomicBool::new(false);
 
 /// Says once per run that a deleted message's GIF or video is not under the red: its player
 /// draws it over the row's cover (seen live on Stable 2.0.101321, 2026-12-16: the row red, the
-/// GIF in its own colours). No layer PhoeCord can make paints after that player on this build,
+/// GIF in its own colours). No layer Mugcord can make paints after that player on this build,
 /// and wrapping the player's slot is what crashed the client (the module's doc). Whether it was
 /// said now.
 pub fn note_animated(content: &str, log: &dyn Fn(&str)) -> bool {

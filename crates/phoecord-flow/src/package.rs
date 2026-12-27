@@ -1,4 +1,4 @@
-//! The package `phoecord-flow-<version>.zip` of PhoeCord's own release: is it the signed one, and is
+//! The package `phoecord-flow-<version>.zip` of Mugcord's own release: is it the signed one, and is
 //! there nothing in it that should not be.
 
 use crate::table::Table;
@@ -15,7 +15,7 @@ pub const SIG_LIMIT: u64 = 4 << 10;
 pub const ZIP_LIMIT: u64 = 32 << 20;
 const FILE_LIMIT: u64 = 16 << 20;
 
-/// PhoeCord's release key (the second one: every release since 1.0.0 is signed with it).
+/// Mugcord's release key (the second one: every release since 1.0.0 is signed with it).
 const RELEASE_KEY: &str = include_str!("../../phoecord-installer/update-key-2.pub");
 
 /// The key packages of this build must be signed with.
@@ -44,7 +44,7 @@ pub enum Bad {
 impl std::fmt::Display for Bad {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Bad::Signature => write!(f, "SHA256SUMS is not signed with PhoeCord's key"),
+            Bad::Signature => write!(f, "SHA256SUMS is not signed with Mugcord's key"),
             Bad::Version(c) => write!(f, "SHA256SUMS is signed for another release ({c})"),
             Bad::NotListed => write!(f, "the package is not in SHA256SUMS"),
             Bad::Hash => write!(f, "the package does not match SHA256SUMS"),
@@ -60,7 +60,7 @@ pub fn signed_hash(key: &str, sums: &[u8], sig: &[u8], version: &str) -> Result<
     let key = minisign_verify::PublicKey::decode(key).map_err(|_| Bad::Signature)?;
     let sig = std::str::from_utf8(sig).map_err(|_| Bad::Signature)?;
     let sig = minisign_verify::Signature::decode(sig).map_err(|_| Bad::Signature)?;
-    // Prehashed (current minisign) signatures only, as for PhoeCord's own updates.
+    // Prehashed (current minisign) signatures only, as for Mugcord's own updates.
     key.verify(sums, &sig, false).map_err(|_| Bad::Signature)?;
     let comment = sig.trusted_comment().trim_end();
     if comment != format!("phoecord {version}") {
@@ -101,7 +101,7 @@ fn open(zip: &[u8]) -> Result<zip::ZipArchive<Cursor<&[u8]>>, Bad> {
     zip::ZipArchive::new(Cursor::new(zip)).map_err(|e| Bad::Content(e.to_string()))
 }
 
-/// PhoeCord's own program out of a package that passed [`verify`]. What else is in there is checked
+/// Mugcord's own program out of a package that passed [`verify`]. What else is in there is checked
 /// by that program, which has the hashes; the installer carries none of them.
 pub fn service(zip: &[u8]) -> Result<Vec<u8>, Bad> {
     let mut archive = open(zip)?;
@@ -136,7 +136,7 @@ pub fn parts_of(zip: &[u8]) -> Vec<String> {
     parts(names.iter().map(|n| n.as_ref()))
 }
 
-/// The package's files. Every pinned file is there with its hash, PhoeCord's own program too, and
+/// The package's files. Every pinned file is there with its hash, Mugcord's own program too, and
 /// apart from the licences there is nothing else.
 pub fn unpack(zip: &[u8], table: &Table) -> Result<BTreeMap<String, Vec<u8>>, Bad> {
     let bad = |why: String| Bad::Content(why);
@@ -231,7 +231,7 @@ pub(crate) mod tests {
         let zip = good_zip();
         let (sums, sig) = signed(&zip, V);
         assert_eq!(verify(key, &sums, &sig, &zip, V), Ok(()));
-        // PhoeCord's real key did not sign this.
+        // Mugcord's real key did not sign this.
         assert_eq!(
             verify(RELEASE_KEY, &sums, &sig, &zip, V),
             Err(Bad::Signature)

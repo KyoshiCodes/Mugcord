@@ -11,7 +11,7 @@
 //! 5. text is `into_any_element` of a 24-byte `SharedString`, used here only in its
 //!    `&'static str` form.
 //!
-//! So the output is read, put into a new unstyled `Div` before PhoeCord's [`Child`]ren, and that
+//! So the output is read, put into a new unstyled `Div` before Mugcord's [`Child`]ren, and that
 //! `Div` is written back as the output.
 //!
 //! # Using it
@@ -35,9 +35,9 @@
 //! **Not run on Phoenix** (2.5.1): whether the client's message text takes the inherited
 //! strike-through is not known.
 //!
-//! # PhoeCord's own divs
+//! # Mugcord's own divs
 //!
-//! [`Builders::block`] builds a `div` of PhoeCord's own for its pages (2.3.24): layout and colours
+//! [`Builders::block`] builds a `div` of Mugcord's own for its pages (2.3.24): layout and colours
 //! ([`crate::hooks::style`], with [`Builders::with_layout`]) and a click
 //! ([`crate::hooks::click`], with [`Builders::with_clicks`]). What cannot be done is left out and
 //! said in [`Built`]. [`Builders::text_input`] ([`Builders::with_inputs`]) is a child too: the
@@ -125,18 +125,18 @@ fn groups() -> Option<Groups> {
     })
 }
 
-/// What keeps this build's `Div` from the handles PhoeCord makes it in, if anything: it is larger
+/// What keeps this build's `Div` from the handles Mugcord makes it in, if anything: it is larger
 /// than their room, or keeps its children elsewhere.
 pub fn div_moved(div: &DivLayout) -> Option<String> {
     if div.size > DIV_ROOM {
         return Some(format!(
-            "a Div is {:#x} bytes, PhoeCord has room for {DIV_ROOM:#x}",
+            "a Div is {:#x} bytes, Mugcord has room for {DIV_ROOM:#x}",
             div.size
         ));
     }
     (div.children != CHILDREN).then(|| {
         format!(
-            "a Div's children are at {:#x}, PhoeCord's are at {CHILDREN:#x}",
+            "a Div's children are at {:#x}, Mugcord's are at {CHILDREN:#x}",
             div.children
         )
     })
@@ -213,7 +213,7 @@ pub struct Icons {
 #[repr(C, align(16))]
 struct SvgSlot([u8; 0x1000]);
 
-/// A `div` of PhoeCord's own ([`Builders::block`]).
+/// A `div` of Mugcord's own ([`Builders::block`]).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Block<'a> {
     pub style: Style,
@@ -727,7 +727,7 @@ pub struct Marking<'a> {
     pub on_hover: &'a [Child],
 }
 
-/// The `core::panic::Location` PhoeCord gives `div()`: a file string, a line and a column.
+/// The `core::panic::Location` Mugcord gives `div()`: a file string, a line and a column.
 #[repr(C)]
 struct Location {
     file: *const u8,
@@ -786,7 +786,7 @@ fn address<T>(slot: &mut T) -> usize {
 /// The words of an `AnyElement`.
 pub const ANY_ELEMENT_WORDS: usize = 4;
 
-/// A child PhoeCord adds to an element.
+/// A child Mugcord adds to an element.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Child {
     /// An unstyled, empty `div`.
@@ -1748,7 +1748,7 @@ impl Builders {
     }
 
     /// As [`Builders::overlay`], with the pinned `div` (the one at `at`, which a rule's `top`,
-    /// `left`, `right`, `bottom`, `width` or `display` moves or hides) named `id`: PhoeCord's own
+    /// `left`, `right`, `bottom`, `width` or `display` moves or hides) named `id`: Mugcord's own
     /// element ID, which the element rules and the recorder see on the window's ID stack. The
     /// rules are written into the style when the layout begins, after `at`, so they win. The
     /// name is left off, with the overlay as without it, when the client's click functions are
@@ -1954,7 +1954,7 @@ impl Builders {
             .then(|| style::width_in(&bytes))?
     }
 
-    /// A picture of PhoeCord's own ([`crate::theme::serve::serve_icons`]), `size` pixels square;
+    /// A picture of Mugcord's own ([`crate::theme::serve::serve_icons`]), `size` pixels square;
     /// `None` without the image builders or for another URL.
     ///
     /// # Safety
@@ -2651,7 +2651,7 @@ impl Builders {
         Ok(())
     }
 
-    /// [`Builders::append`] of one empty `div`: PhoeCord's mark on a view while a surface has
+    /// [`Builders::append`] of one empty `div`: Mugcord's mark on a view while a surface has
     /// nothing else to draw.
     ///
     /// # Safety
@@ -2759,7 +2759,7 @@ pub(crate) mod stand_in {
         }
     }
 
-    /// The memory behind a `Div` handle, as far as PhoeCord touches it.
+    /// The memory behind a `Div` handle, as far as Mugcord touches it.
     #[repr(C, align(16))]
     struct Arena {
         interactivity: [u8; 0x4e8],
@@ -2773,7 +2773,7 @@ pub(crate) mod stand_in {
         static LOOKS: RefCell<Vec<Look>> = const { RefCell::new(Vec::new()) };
         /// Makes the stand-in allocator fail.
         pub static NO_MEMORY: Cell<bool> = const { Cell::new(false) };
-        /// Makes `div()` hand out a layout PhoeCord does not know.
+        /// Makes `div()` hand out a layout Mugcord does not know.
         pub static OTHER_LAYOUT: Cell<bool> = const { Cell::new(false) };
     }
 
@@ -2785,7 +2785,7 @@ pub(crate) mod stand_in {
         LOOKS.with(|l| std::mem::take(&mut *l.borrow_mut()))
     }
 
-    /// `StyleRefinement::default()`, as far as PhoeCord reads it.
+    /// `StyleRefinement::default()`, as far as Mugcord reads it.
     unsafe fn fresh_style(at: *mut u8) {
         // SAFETY: the caller passes `STYLE_SIZE` writable bytes.
         unsafe {

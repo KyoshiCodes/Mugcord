@@ -24,7 +24,7 @@ pub enum Problem {
     NoDiscord,
     /// Discord came with the phone: it can't be removed, so ours can't take its place.
     SystemDiscord,
-    /// Discord has PhoeCord already, and there is no copy of the original on this computer.
+    /// Discord has Mugcord already, and there is no copy of the original on this computer.
     NoOriginal {
         version: String,
         folder: PathBuf,
@@ -43,7 +43,7 @@ pub enum Problem {
     ComputerSpace,
     /// `libpcl.so` is not where it should be.
     NoLoader(PathBuf),
-    /// This Discord lacks something PhoeCord needs (5.4.6): it would start without PhoeCord.
+    /// This Discord lacks something Mugcord needs (5.4.6): it would start without Mugcord.
     DoesNotFit {
         version: String,
         /// What it lacks, in words for us.
@@ -87,7 +87,7 @@ pub enum BadFiles {
     TooLarge,
     /// Another app.
     NotDiscord(String),
-    /// PhoeCord is in it already.
+    /// Mugcord is in it already.
     Patched(String),
     /// Not signed, or changed since.
     Signature {

@@ -1,4 +1,4 @@
-//! What stands behind PhoeCord's settings page on the running Phoenix (task 2.3.3): where its
+//! What stands behind Mugcord's settings page on the running Phoenix (task 2.3.3): where its
 //! rows come from, what a click does, and installing a package.
 //!
 //! * **In-process launch:** the loader's own engine ([`engine_page`], [`engine_commit`],
@@ -6,12 +6,12 @@
 //! * **Proxy transport:** the plugins come over the loader IPC (`plugins.get`, asked on a thread
 //!   of its own, never the client's), a click is written to `config.toml` ([`file_commit`]) and an
 //!   install only commits to the store; the proxy picks both up live.
-//! * **PhoeCord's pages (2.3.24):** [`Host::section`] lays out the page the sidebar opened
+//! * **Mugcord's pages (2.3.24):** [`Host::section`] lays out the page the sidebar opened
 //!   ([`crate::ui::section`], rebuilt at most once in [`FRESH`]); [`Host::section_press`] runs
 //!   what a click on it asks for. [`Host::items`] and [`Host::click`] are the switches of the
 //!   account panel and the toolbox.
 //! * **Windows' dialogs** (a package, a theme, a backup; [`crate::ui::file_dialog`]) and the
-//!   slow work after them run on a thread of PhoeCord's, one at a time, never the client's UI
+//!   slow work after them run on a thread of Mugcord's, one at a time, never the client's UI
 //!   thread. **Install** asks with everything the package wants ([`packages::confirm`]) before
 //!   committing. `comdlg32` and `user32` are loaded only then: the loader sideloads as a system
 //!   DLL and must not add imports.
@@ -22,7 +22,7 @@
 //! [`engine_commit`]: crate::ui::settings::engine_commit
 //! [`file_commit`]: crate::ui::settings::file_commit
 
-use super::settings_sidebar::PhoeCordPage;
+use super::settings_sidebar::MugcordPage;
 use crate::hooks::guard::LogFn;
 use crate::hooks::section_draw::{Presses, SWITCH_KEYS};
 use crate::hooks::settings_sidebar::Labels;
@@ -75,7 +75,7 @@ struct Cache {
     labels: Option<(Instant, Labels)>,
     /// The config as the draws last read it ([`Host::drawn_config`]).
     config: Option<(Instant, Arc<Config>)>,
-    /// The page of PhoeCord's section last laid out.
+    /// The page of Mugcord's section last laid out.
     section: Option<(Instant, SectionPage, Arc<Vec<Node>>)>,
     /// The proxy's last answer.
     infos: Option<Arc<Vec<PluginInfo>>>,
@@ -92,7 +92,7 @@ pub struct Host {
     /// The plugins' favourites and what was seen, read from their file once; the second part
     /// is what this run found new.
     marks: Mutex<Option<(Marks, BTreeSet<String>)>>,
-    /// What PhoeCord's pages remember between draws.
+    /// What Mugcord's pages remember between draws.
     state: Mutex<State>,
     presses: Mutex<Presses>,
     /// A thread with a dialog or slow work is running.
@@ -179,7 +179,7 @@ impl Host {
         Localizer::new(&settings::language(&self.config()))
     }
 
-    /// The names of PhoeCord's section in the settings sidebar (2.3.24), in the language set
+    /// The names of Mugcord's section in the settings sidebar (2.3.24), in the language set
     /// now; `None` when a string cannot be kept. They are asked for on every draw, so they are
     /// built as seldom as the page.
     pub fn sidebar_labels(&self) -> Option<Labels> {
@@ -358,12 +358,12 @@ impl Host {
         cache.asked = None;
     }
 
-    /// The keys PhoeCord's pages report their clicks with.
+    /// The keys Mugcord's pages report their clicks with.
     pub fn presses(&self) -> MutexGuard<'_, Presses> {
         lock(&self.presses)
     }
 
-    /// The page `which` of PhoeCord's section as it is now.
+    /// The page `which` of Mugcord's section as it is now.
     pub fn section(self: &Arc<Host>, which: SectionPage) -> Arc<Vec<Node>> {
         self.ask_the_proxy();
         // A plugin's window arrives from its own thread: its page is never taken from the cache.
@@ -447,7 +447,7 @@ impl Host {
                 .collect();
         }
         match which {
-            SectionPage::PhoeCord => section::phoecord(&state, &config, &ui),
+            SectionPage::Mugcord => section::phoecord(&state, &config, &ui),
             SectionPage::Plugins => match &self.plugins {
                 Plugins::Engine(engine) => {
                     settings::with_engine_source(engine, &self.paths.data.join("plugins"), |src| {
@@ -470,17 +470,17 @@ impl Host {
                 section::themes(&state, model, &ui)
             }
             SectionPage::Backup => section::backup(&state, &ui),
-            SectionPage::Experiments => window_page(&state, PhoeCordPage::Experiments, &ui),
-            SectionPage::Sessions => window_page(&state, PhoeCordPage::Sessions, &ui),
-            SectionPage::Implicit => window_page(&state, PhoeCordPage::Implicit, &ui),
-            SectionPage::Quests => window_page(&state, PhoeCordPage::Quests, &ui),
+            SectionPage::Experiments => window_page(&state, MugcordPage::Experiments, &ui),
+            SectionPage::Sessions => window_page(&state, MugcordPage::Sessions, &ui),
+            SectionPage::Implicit => window_page(&state, MugcordPage::Implicit, &ui),
+            SectionPage::Quests => window_page(&state, MugcordPage::Quests, &ui),
         }
     }
 
-    /// The pages the sidebar lists: PhoeCord's own, and a plugin's while it is on.
-    pub fn sidebar_pages(&self) -> Vec<PhoeCordPage> {
+    /// The pages the sidebar lists: Mugcord's own, and a plugin's while it is on.
+    pub fn sidebar_pages(&self) -> Vec<MugcordPage> {
         let config = self.drawn_config();
-        PhoeCordPage::ALL
+        MugcordPage::ALL
             .into_iter()
             .filter(|page| page.plugin().is_none_or(|id| config.is_enabled(id)))
             .collect()
@@ -787,7 +787,7 @@ impl Host {
         crate::hooks::web_screen_share::apply(&config);
     }
 
-    /// Writes a setting of PhoeCord's own to `config.toml`; why it did not, for the user.
+    /// Writes a setting of Mugcord's own to `config.toml`; why it did not, for the user.
     fn commit_own(&self, edit: &phoecord_page::Edit) -> Result<(), String> {
         let saved = match &self.plugins {
             Plugins::Engine(engine) => phoecord_page::engine_commit(engine, edit),
@@ -825,7 +825,7 @@ impl Host {
         }
     }
 
-    /// Runs `work` on a thread of PhoeCord's, unless one is running; the pages are built again
+    /// Runs `work` on a thread of Mugcord's, unless one is running; the pages are built again
     /// after it.
     fn background(self: &Arc<Host>, work: impl FnOnce(&Host) + Send + 'static) {
         if self.busy.swap(true, Ordering::AcqRel) {
@@ -1078,7 +1078,7 @@ impl Host {
         let tr = self.strings();
         let ui = packages::localized(&tr);
         let title = tr.t("phoenix-backup-export-pick");
-        let kind = ("PhoeCord backup", "*.toml");
+        let kind = ("Mugcord backup", "*.toml");
         let Some(path) = file_dialog::save(&title, kind, backup::FILE_NAME, "toml") else {
             return;
         };
@@ -1101,7 +1101,7 @@ impl Host {
     fn pick_backup(&self) {
         let tr = self.strings();
         let title = tr.t("phoenix-backup-import-pick");
-        let Some(path) = file_dialog::open(&title, ("PhoeCord backup", "*.toml")) else {
+        let Some(path) = file_dialog::open(&title, ("Mugcord backup", "*.toml")) else {
             return;
         };
         let plan = self.config_as_saved().and_then(|config| {
@@ -1144,7 +1144,7 @@ impl Host {
 
     /// The switch with `key` was clicked and now shows `on`. Called on the client's UI thread.
     pub fn click(self: &Arc<Host>, key: usize, on: bool) {
-        // A switch row of PhoeCord's pages shares the client's switch handler.
+        // A switch row of Mugcord's pages shares the client's switch handler.
         if key >= SWITCH_KEYS {
             self.section_press(key - SWITCH_KEYS, on);
             return;
@@ -1195,11 +1195,11 @@ impl Host {
         std::thread::spawn(move || dialogs::tell(&title, &body));
     }
 
-    /// The whole install, on PhoeCord's own thread.
+    /// The whole install, on Mugcord's own thread.
     fn install(&self) {
         let tr = self.strings();
         let title = tr.t("phoenix-settings-install-pick");
-        let kind = ("PhoeCord package", "*.zip;*.js;plugin.toml;plugin.wasm");
+        let kind = ("Mugcord package", "*.zip;*.js;plugin.toml;plugin.wasm");
         let Some(path) = file_dialog::open(&title, kind) else {
             return;
         };
@@ -1215,7 +1215,7 @@ impl Host {
         let first_js = move || {
             let overlay = crate::hooks::overlay::shared();
             let mut overlay = overlay.lock().unwrap_or_else(PoisonError::into_inner);
-            overlay.toast("PhoeCord", &checking);
+            overlay.toast("Mugcord", &checking);
         };
         let candidate = match packages::stage(&store, &path, first_js) {
             Ok(c) => c,
@@ -1406,7 +1406,7 @@ mod dialogs {
 }
 
 /// The page `page` that shows its plugin's window.
-fn window_page(state: &State, page: PhoeCordPage, ui: crate::ui::packages::Ui<'_>) -> Vec<Node> {
+fn window_page(state: &State, page: MugcordPage, ui: crate::ui::packages::Ui<'_>) -> Vec<Node> {
     let Some(plugin) = page.plugin() else {
         return Vec::new();
     };
@@ -1443,7 +1443,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let host = proxy_host(dir.path());
         Config::default().save(&host.paths.config).unwrap();
-        let shown = |host: &Arc<Host>| host.sidebar_pages().contains(&PhoeCordPage::Quests);
+        let shown = |host: &Arc<Host>| host.sidebar_pages().contains(&MugcordPage::Quests);
         assert!(!shown(&host));
         // As if it had been read this moment, however slow this test runs.
         let read = lock(&host.cache).config.take().unwrap().1;

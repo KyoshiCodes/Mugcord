@@ -1,4 +1,4 @@
-//! The Android page (5.4.4): PhoeCord put into the Discord on a phone. One step is shown at a
+//! The Android page (5.4.4): Mugcord put into the Discord on a phone. One step is shown at a
 //! time; what happens in them is in `crate::android` and `phoecord-android-install`.
 
 use super::discord_build::{bar, indeterminate};
@@ -83,12 +83,12 @@ impl App {
             Page::Unknown(picked) => self.android_unknown(ui, picked),
             Page::Replace(ready) => {
                 let (title, body) = match ready.put {
-                    Put::PhoeCord => ("gui-android-install", "gui-android-ready"),
+                    Put::Mugcord => ("gui-android-install", "gui-android-ready"),
                     Put::Original => ("gui-android-put-back", "gui-android-back-ready"),
                 };
                 self.android_step(ui, 3, title);
                 widgets::body(ui, self.tr.t(body));
-                if ready.put == Put::PhoeCord {
+                if ready.put == Put::Mugcord {
                     self.android_fit(ui);
                 }
                 ui.add_space(theme::S4);
@@ -356,7 +356,7 @@ impl App {
         ui.add_space(theme::S4);
         let finish = self.tr.t("gui-android-finish");
         let back = self.tr.t("gui-android-put-back");
-        let mut puts = [Put::PhoeCord, Put::Original];
+        let mut puts = [Put::Mugcord, Put::Original];
         if first == Put::Original {
             puts.reverse();
         }
@@ -368,7 +368,7 @@ impl App {
                 Kind::Secondary
             };
             match put {
-                Put::PhoeCord => Button::new(&finish, kind).icon(icon::DOWNLOAD_SIMPLE),
+                Put::Mugcord => Button::new(&finish, kind).icon(icon::DOWNLOAD_SIMPLE),
                 Put::Original => Button::new(&back, kind).icon(icon::ARROW_COUNTER_CLOCKWISE),
             }
         });
@@ -385,7 +385,7 @@ impl App {
     }
 
     fn android_working(&self, ui: &mut egui::Ui, step: Step) -> Option<Act> {
-        let title = if self.android.updating && self.android.putting == Put::PhoeCord {
+        let title = if self.android.updating && self.android.putting == Put::Mugcord {
             "gui-android-update"
         } else {
             putting_title(self.android.putting)
@@ -477,7 +477,7 @@ impl App {
         self.android_again(ui)
     }
 
-    /// What the user should know when PhoeCord was not tried on this Discord, or has no page in it.
+    /// What the user should know when Mugcord was not tried on this Discord, or has no page in it.
     fn android_fit(&self, ui: &mut egui::Ui) {
         let Some(fit) = self.android.fit else {
             return;
@@ -784,7 +784,7 @@ fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
 /// The headline of the work.
 fn putting_title(put: Put) -> &'static str {
     match put {
-        Put::PhoeCord => "gui-android-install",
+        Put::Mugcord => "gui-android-install",
         Put::Original => "gui-android-put-back",
     }
 }

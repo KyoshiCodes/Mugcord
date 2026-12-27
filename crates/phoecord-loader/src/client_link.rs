@@ -8,7 +8,7 @@
 //! From inside the client the exe, the environment and with them the data folder are the running
 //! client's own (Stable or Canary, portable or not), so the link reaches this client and no other.
 //! A client that would not take it ([`blocked`]) is never started a second time: that start would
-//! come up as a Discord of its own, without PhoeCord.
+//! come up as a Discord of its own, without Mugcord.
 //!
 //! Windows only: Linux and macOS hand links over in other ways, which were not read.
 //! **Not run on Phoenix yet.**
@@ -113,7 +113,7 @@ fn ended(mut child: std::process::Child) -> String {
         }
     }
     format!(
-        "the second start (process {}) did not end: a Discord without PhoeCord may be open",
+        "the second start (process {}) did not end: a Discord without Mugcord may be open",
         child.id()
     )
 }

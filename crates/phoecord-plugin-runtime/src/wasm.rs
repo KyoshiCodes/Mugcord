@@ -781,7 +781,7 @@ impl Default for WasmLimits {
 /// tick.
 const TICK: Duration = Duration::from_millis(1);
 
-/// What the epoch clock follows: it ticks only while a guest runs, so a PhoeCord without WASM
+/// What the epoch clock follows: it ticks only while a guest runs, so a Mugcord without WASM
 /// packages (or with ones that have nothing to do) does not wake up a thousand times a second.
 #[derive(Default)]
 struct Clock {
@@ -1105,7 +1105,7 @@ impl WasmPlugin {
             define_js_source(&mut linker)?;
         }
         wit_host::add_to_linker::<State, HasSelf<State>>(&mut linker, |s| s)?;
-        // A component built against another WIT (a package for PhoeCord 0.5 or earlier, before
+        // A component built against another WIT (a package for Mugcord 0.5 or earlier, before
         // the v1 freeze added the `ui` event) fails these type checks.
         let pre = linker
             .instantiate_pre(component)

@@ -172,7 +172,7 @@ impl Host for Windows {
         };
         let sd = Descriptor::new(acl::SERVICE).map_err(|e| e.to_string())?;
         let mut text = wide(
-            "Runs winws2 for Discord while PhoeCord asks for it. Experimental; switched on in PhoeCord's setup.",
+            "Runs winws2 for Discord while Mugcord asks for it. Experimental; switched on in Mugcord's setup.",
         );
         let mut privileges = wide(PRIVILEGES);
         let about = SERVICE_DESCRIPTIONW {

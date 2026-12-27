@@ -251,7 +251,7 @@ impl State {
     }
 
     /// Installs the newest build of `release` on a PC without Phoenix, into Discord's own
-    /// folder, with shortcuts through PhoeCord.
+    /// folder, with shortcuts through Mugcord.
     pub fn install(&mut self, backend: &Backend, release: PhoenixRelease) {
         if self.busy() {
             return;
@@ -380,7 +380,7 @@ fn install_phoenix_in(
         )
         .map_err(other)?,
     };
-    // PhoeCord's own install is no longer found by itself (the early-access Phoenix in
+    // Mugcord's own install is no longer found by itself (the early-access Phoenix in
     // `Discord\phoenix-*` is the default): list it among the config's clients, as the CLI does.
     let config = mode.paths().config;
     let mut cfg = phoecord_proxy::config::Config::load_or_init(&config).map_err(other)?;
@@ -485,7 +485,7 @@ mod tests {
         }
     }
 
-    /// Whether PhoeCord has a signature table for `version` (2.4.30): a build without one starts
+    /// Whether Mugcord has a signature table for `version` (2.4.30): a build without one starts
     /// gate-only (`[phoenix] gate_only = "auto"`).
     fn has_table(version: &str) -> bool {
         // Signature tables are for Windows builds; elsewhere no build is "gate-only".

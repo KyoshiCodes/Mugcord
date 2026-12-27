@@ -447,7 +447,7 @@ impl Ladder {
     }
 
     /// Another zapret, GoodbyeDPI or the like runs. The light steps go on: they only touch
-    /// PhoeCord's own connections.
+    /// Mugcord's own connections.
     pub fn other_tool(&mut self, runs: bool, now: Now) {
         if std::mem::replace(&mut self.other_tool, runs) == runs || self.state == State::Off {
             return;

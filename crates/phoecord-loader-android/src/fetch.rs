@@ -115,7 +115,7 @@ mod tests {
         Call {
             method: "GET",
             url,
-            headers: vec![("user-agent".into(), "PhoeCord/1".into())],
+            headers: vec![("user-agent".into(), "Mugcord/1".into())],
             body: None,
             timeout,
         }

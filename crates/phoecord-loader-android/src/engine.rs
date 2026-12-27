@@ -193,7 +193,7 @@ fn listed(plugin: &dyn Plugin) -> PluginInfo {
             "Hide Shop and Quests in Discord's settings. Discord's other offers are still there"
         }
         BADGES => {
-            "Show PhoeCord's badges in the profiles of people who asked for one. The list comes \
+            "Show Mugcord's badges in the profiles of people who asked for one. The list comes \
              from GitHub, once an hour at most"
         }
         "review_db" => {
@@ -206,7 +206,7 @@ fn listed(plugin: &dyn Plugin) -> PluginInfo {
              load slower and use more data"
         }
         client_theme::PLUGIN_ID => {
-            "Discord in a colour you choose, or in the colours of a PhoeCord theme. For Discord's \
+            "Discord in a colour you choose, or in the colours of a Mugcord theme. For Discord's \
              own theme Dark: the others stay as they are. /phoecord clienttheme takes any colour"
         }
         _ => return info,
@@ -268,7 +268,7 @@ fn register_strings(shared: &Shared) {
 }
 
 /// The line for the log when there are plugin packages in `plugins`: they do not run on a phone.
-/// WASM packages, `.js` plugins among them, need code compiled at run time, which PhoeCord does not
+/// WASM packages, `.js` plugins among them, need code compiled at run time, which Mugcord does not
 /// do in Discord's process there; nothing on Android installs one, so they were copied by hand.
 fn packages_left_out(plugins: &Path) -> Option<String> {
     let mut names: Vec<String> = std::fs::read_dir(plugins)

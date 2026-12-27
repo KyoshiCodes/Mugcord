@@ -215,7 +215,7 @@ pub unsafe fn repaint_if_changed(app: usize) -> bool {
     let rows: Vec<u64> = std::mem::take(&mut *DM_ROWS.lock().unwrap_or_else(|e| e.into_inner()));
     let count = rows.len();
     for entity in rows {
-        // SAFETY: the caller's contract; ids the client gave PhoeCord's renders.
+        // SAFETY: the caller's contract; ids the client gave Mugcord's renders.
         unsafe { crate::hooks::frames::notify(app, entity) };
     }
     let what = if forced {

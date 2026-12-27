@@ -374,7 +374,7 @@ fn a_notice_becomes_a_notification_that_opens_discord() {
     let expected = [
         "getSystemService(notification)",
         "areNotificationsEnabled()",
-        "<init>(phoecord, PhoeCord, 4)",
+        "<init>(phoecord, Mugcord, 4)",
         "createNotificationChannel(android/app/NotificationChannel)",
         "<init>(android/content/Context, phoecord)",
         "setSmallIcon(17301623)",

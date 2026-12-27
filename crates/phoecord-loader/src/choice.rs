@@ -4,9 +4,9 @@
 //! `phoecord launch --channel phoenix` picks the transport before the client starts, because
 //! `--proxy-server` can only be passed at process start (rulings, 2026-11-26). It runs the hook
 //! locators on `Discord.exe` on disk ([`crate::check::transport_plan`]) and keeps the verdict in
-//! [`CheckCache`] (`phoenix-check.json` in PhoeCord's data folder), keyed by the client's `.text`
+//! [`CheckCache`] (`phoenix-check.json` in Mugcord's data folder), keyed by the client's `.text`
 //! hash and the signature folder's hash ([`crate::signatures::folder_hash`]): a Phoenix update, a
-//! signature hot-fix or a PhoeCord update each miss the cache and re-run the check.
+//! signature hot-fix or a Mugcord update each miss the cache and re-run the check.
 //!
 //! The launcher passes the decision to the injected loader in its environment:
 //!
@@ -26,7 +26,7 @@
 //!   the loader runs the `Engine` itself and reads `config.toml` (2.2.7).
 //! - [`mark_failed`]: a hook that fails to install or panics during an in-process session marks
 //!   the build failed, so the next launch goes straight to the proxy until the signature folder
-//!   or the PhoeCord release changes (ruling, 2026-11-26). Written from inside the loader once the detours exist (2.2.2,
+//!   or the Mugcord release changes (ruling, 2026-11-26). Written from inside the loader once the detours exist (2.2.2,
 //!   2.2.3, 2.2.7).
 //!
 //! Plain file and environment access, no OS code: built with and without the `dll` feature.
@@ -45,13 +45,13 @@ pub const ENV_SIGNATURES_HASH: &str = "PHOECORD_SIGNATURES_HASH";
 /// can start it again with the loader (2.3.24).
 pub const ENV_LAUNCHER: &str = "PHOECORD_LAUNCHER";
 /// Gate-only (2.4.30): `1` when the launcher wants the access gate's bypass and nothing else,
-/// as on a Discord build PhoeCord was not checked on. Phoenix's own restart passes it on to the
+/// as on a Discord build Mugcord was not checked on. Phoenix's own restart passes it on to the
 /// next launch, since the restarted `phoecord launch` inherits this process's environment.
 pub const ENV_GATE_ONLY: &str = "PHOECORD_GATE_ONLY";
 /// The Phoenix build a launch started (2.4.30): `installed`, or a version kept beside it.
 /// Phoenix's own restart passes it on, so Ctrl+R starts the same build again.
 pub const ENV_BUILD: &str = "PHOECORD_BUILD";
-/// The cache's file name in PhoeCord's data folder.
+/// The cache's file name in Mugcord's data folder.
 pub const CACHE_FILE: &str = "phoenix-check.json";
 
 /// Whether `value`, [`ENV_GATE_ONLY`]'s, asks for gate-only.

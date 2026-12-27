@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-/// PhoeCord's library for the phone. The releases do not carry it yet; the page is hidden without
+/// Mugcord's library for the phone. The releases do not carry it yet; the page is hidden without
 /// it (`docs/phase-5/README.md`, 5.4.4).
 const LOADER: &str = "libpcl.so";
 const LOADER_VAR: &str = "PHOECORD_ANDROID_LOADER";
@@ -61,9 +61,9 @@ pub struct State {
     pub chosen: Option<PhoneId>,
     /// What the work puts on the phone, also after it failed.
     pub putting: Put,
-    /// The work is an update of the PhoeCord that is on the phone.
+    /// The work is an update of the Mugcord that is on the phone.
     pub updating: bool,
-    /// How well PhoeCord fits the Discord it was last put into (5.4.6).
+    /// How well Mugcord fits the Discord it was last put into (5.4.6).
     pub fit: Option<Fit>,
     /// The page has just come to `Page::Replace`: the question is opened once.
     pub ask: bool,
@@ -102,7 +102,7 @@ impl State {
             found: Vec::new(),
             list_problem: None,
             chosen: None,
-            putting: Put::PhoeCord,
+            putting: Put::Mugcord,
             updating: false,
             fit: None,
             ask: false,
@@ -230,7 +230,7 @@ impl State {
                 None
             }
             Event::Installed(Ok(Outcome::Installed)) => self.done(match self.putting {
-                Put::PhoeCord => Done::Updated,
+                Put::Mugcord => Done::Updated,
                 Put::Original => Done::PutBack,
             }),
             Event::Installed(Ok(Outcome::MustReplace(ready))) => {
@@ -244,7 +244,7 @@ impl State {
             }
             Event::Installed(Err(problem)) => self.fail(problem.into()),
             Event::Replaced(Ok(())) => self.done(match self.putting {
-                Put::PhoeCord => Done::Installed,
+                Put::Mugcord => Done::Installed,
                 Put::Original => Done::PutBack,
             }),
             Event::Replaced(Err(failure)) => self.fail(failure),
@@ -318,7 +318,7 @@ impl State {
     }
 
     pub fn install(&mut self, backend: &Backend) {
-        self.putting = Put::PhoeCord;
+        self.putting = Put::Mugcord;
         self.updating = has_phoecord(&self.page);
         let first = Step::Copying { done: 0, total: 0 };
         self.work(
@@ -333,7 +333,7 @@ impl State {
     pub fn update_from(&mut self, backend: &Backend, files: Vec<PathBuf>) {
         // After a failure the phone may be in another port.
         self.find_again();
-        self.putting = Put::PhoeCord;
+        self.putting = Put::Mugcord;
         self.updating = true;
         self.work(
             backend,
@@ -357,7 +357,7 @@ impl State {
         );
     }
 
-    /// Discord's own copy in place of PhoeCord's: up to the question.
+    /// Discord's own copy in place of Mugcord's: up to the question.
     pub fn restore(&mut self, backend: &Backend) {
         self.putting = Put::Original;
         self.work(
@@ -491,7 +491,7 @@ impl State {
             "waiting" => {
                 let mut look = demo_look(false);
                 if let Discord::Installed { version, .. } = look.state {
-                    look.state = Discord::Waiting(version, Put::PhoeCord);
+                    look.state = Discord::Waiting(version, Put::Mugcord);
                 }
                 Page::Phone(look)
             }
@@ -735,7 +735,7 @@ mod tests {
     fn the_end_says_what_was_put_on_the_phone() {
         let (_dir, mut state) = state();
         for (put, installed, replaced) in [
-            (Put::PhoeCord, Done::Updated, Done::Installed),
+            (Put::Mugcord, Done::Updated, Done::Installed),
             (Put::Original, Done::PutBack, Done::PutBack),
         ] {
             state.putting = put;
@@ -749,7 +749,7 @@ mod tests {
     #[test]
     fn the_question_opens_once_and_not_with_every_list() {
         let (_dir, mut state) = state();
-        let ready = Ready::sample(Put::PhoeCord);
+        let ready = Ready::sample(Put::Mugcord);
         state.handle(Event::Installed(Ok(Outcome::MustReplace(ready))));
         assert!(std::mem::take(&mut state.ask));
         for _ in 0..3 {
@@ -796,7 +796,7 @@ mod tests {
         // Gone it is. The page keeps the reason and offers to finish.
         let mut look = demo_look(false);
         if let Discord::Installed { version, .. } = look.state {
-            look.state = Discord::Waiting(version, Put::PhoeCord);
+            look.state = Discord::Waiting(version, Put::Mugcord);
         }
         state.opening(phone("b").id);
         state.handle(Event::Looked(Ok(look)));

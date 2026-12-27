@@ -1,10 +1,10 @@
-//! Phase 5, 5.4.6: whether PhoeCord fits a build of Discord for Android, told from its APKs before
+//! Phase 5, 5.4.6: whether Mugcord fits a build of Discord for Android, told from its APKs before
 //! anything is installed.
 //!
 //! [`check`] looks for everything the loader looks for when Discord starts
 //! (`phoecord-loader-android`, `start.rs`), in the same places and with the same code where there
 //! is some, and for what the patcher changes. A build where something is missing starts without
-//! PhoeCord, and the user is told nothing; here it is found while the old Discord is still there.
+//! Mugcord, and the user is told nothing; here it is found while the old Discord is still there.
 //!
 //! That everything is there does not prove that it works. Which builds were seen working is in
 //! `signatures/android-tried.txt` ([`was_tried`]).
@@ -49,7 +49,7 @@ pub struct Check {
 }
 
 impl Check {
-    /// PhoeCord starts in this Discord.
+    /// Mugcord starts in this Discord.
     pub fn fits(&self) -> bool {
         self.missing().next().is_none()
     }
@@ -124,7 +124,7 @@ pub fn check(base: &Path, apks: &[PathBuf]) -> Check {
     Check { parts }
 }
 
-/// Whether PhoeCord was seen working on this version, given as an APK names it: `359.24 - Stable`.
+/// Whether Mugcord was seen working on this version, given as an APK names it: `359.24 - Stable`.
 /// Another channel's build of the same number is another build.
 pub fn was_tried(version_name: &str) -> bool {
     is_in(TRIED, version_name)

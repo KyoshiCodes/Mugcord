@@ -1,4 +1,4 @@
-//! Phoenix's own restart (Ctrl+R, "Restart" after an update or a setting) keeps PhoeCord.
+//! Phoenix's own restart (Ctrl+R, "Restart" after an update or a setting) keeps Mugcord.
 //!
 //! Phoenix 0.1.0.2498 restarts by starting its own exe as `--phoenix-relaunch <pid> <args>`, which
 //! waits for the old process and starts Phoenix again (seen live, 2026-12-08); the detour below
@@ -438,7 +438,7 @@ mod imp {
             .flatten();
         let Some(p) = found else {
             // A shell not taken for the restart is logged (the first few), so a restart that
-            // still comes back without PhoeCord says how it was started.
+            // still comes back without Mugcord says how it was started.
             let _ = std::panic::catch_unwind(|| {
                 // SAFETY: the caller's own strings, NUL-terminated or null.
                 let (a, c) = unsafe { (line_of(app), line_of(cmd)) };
@@ -524,7 +524,7 @@ mod imp {
         } else {
             let e = std::io::Error::last_os_error();
             log(&format!(
-                "restart: could not start {} ({e}); Phoenix restarts without PhoeCord",
+                "restart: could not start {} ({e}); Phoenix restarts without Mugcord",
                 p.command_line
             ));
             // SAFETY: the caller's own arguments, unchanged: its restart still happens.
@@ -668,7 +668,7 @@ mod tests {
 
     #[test]
     fn only_this_processes_gpui_restart_is_replaced() {
-        let l = Path::new("C:\\Users\\U\\AppData\\Local\\PhoeCord\\phoecord.exe");
+        let l = Path::new("C:\\Users\\U\\AppData\\Local\\Mugcord\\phoecord.exe");
         assert_eq!(plan(&vars(&[("PATH", "x")]), l, 42, false), None);
         let other = vars(&[(RESTART_EXECUTABLE, "D.exe"), (RESTART_PID, "7")]);
         assert_eq!(
@@ -693,11 +693,11 @@ mod tests {
         assert_eq!(p.exe, l);
         assert_eq!(
             p.command_line,
-            "\"C:\\Users\\U\\AppData\\Local\\PhoeCord\\phoecord.exe\" launch --channel phoenix --after-exit 42"
+            "\"C:\\Users\\U\\AppData\\Local\\Mugcord\\phoecord.exe\" launch --channel phoenix --after-exit 42"
         );
         assert_eq!(
             p.folder.as_deref(),
-            Some(Path::new("C:\\Users\\U\\AppData\\Local\\PhoeCord"))
+            Some(Path::new("C:\\Users\\U\\AppData\\Local\\Mugcord"))
         );
         assert_eq!(p.env, vars(&[("=C:", "C:\\x"), ("PATH", "x")]));
         assert_eq!(p.dropped_arguments.as_deref(), Some("--foo"));

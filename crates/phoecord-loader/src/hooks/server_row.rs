@@ -2,7 +2,7 @@
 //!
 //! The client's list is a virtual list that stacks each entry by itself, so no style turns it.
 //! It stays: laid out, clipped, below the row's edge. The row in front of it is a `div` of
-//! PhoeCord's that scrolls sideways and holds each entry drawn once more by the client's own
+//! Mugcord's that scrolls sideways and holds each entry drawn once more by the client's own
 //! drawer ([`crate::hooks::server_list`]), so clicks, menus, drags, folders and badges are the
 //! client's own.
 //!
@@ -847,7 +847,7 @@ unsafe fn empty_spent(
     unsafe { builders.framed(hide, None, &elements) }
 }
 
-/// Puts Home's element, which `out` holds, before `buttons` (PhoeCord's own, already a row) in the
+/// Puts Home's element, which `out` holds, before `buttons` (Mugcord's own, already a row) in the
 /// server row: the next entry comes as close as after a server. `false` with `out` as it was.
 ///
 /// # Safety

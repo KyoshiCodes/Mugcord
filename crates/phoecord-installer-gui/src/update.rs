@@ -1,4 +1,4 @@
-//! PhoeCord's own updates in the window (task 2.4.5, ruling Q4): before the window opens, a
+//! Mugcord's own updates in the window (task 2.4.5, ruling Q4): before the window opens, a
 //! downloaded and verified update is installed (the setup or the new window takes over and this
 //! process exits); once it is open, a background check downloads the next one. The logic is
 //! `phoecord_installer::update`; nothing here runs in `--dry-run`.
@@ -37,7 +37,7 @@ pub enum CheckState {
         version: String,
         page: String,
     },
-    /// Portable mode: the PhoeCord Portable launcher updates, not the window.
+    /// Portable mode: the Mugcord Portable launcher updates, not the window.
     Portable,
     Failed(String),
 }

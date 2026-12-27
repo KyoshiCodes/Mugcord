@@ -186,7 +186,7 @@ mod tests {
         assert_eq!(newer(&running), None);
         let next = build("phoenix-2.0.102200");
         assert_eq!(newer(&running).unwrap().0, next);
-        // PhoeCord's own install has no version in its folder and is not watched.
+        // Mugcord's own install has no version in its folder and is not watched.
         assert_eq!(newer(&build("app")), None);
     }
 

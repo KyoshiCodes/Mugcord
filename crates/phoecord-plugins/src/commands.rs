@@ -816,7 +816,11 @@ mod tests {
                         body: Some(&mut body),
                     };
                     let waits = plugin.waits(&mut crate::testutil::Rec::default(), &event);
-                    assert_eq!(waits, name == crate::commands::COMMAND_NAME && subs.contains(sub), "{sub}");
+                    assert_eq!(
+                        waits,
+                        name == crate::commands::COMMAND_NAME && subs.contains(sub),
+                        "{sub}"
+                    );
                 }
             }
         }

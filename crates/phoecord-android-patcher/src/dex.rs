@@ -26,7 +26,7 @@ const RETURN_OBJECT: u8 = 0x11;
 /// into the `nop`s and off the end of the method once `const-string`'s real body is gone, which
 /// ART's verifier refuses), or there is no `"phoenix"` string to point at. A caller must go on
 /// with the APK's own copy of the dex either way: a Discord update that does not fit must never
-/// be the reason PhoeCord cannot install at all.
+/// be the reason Mugcord cannot install at all.
 ///
 /// `Ok(true)` without changing a byte: this dex already holds the patch (idempotent, so this may
 /// run twice; a caller that writes `dex` back either way loses nothing, since it is then exactly

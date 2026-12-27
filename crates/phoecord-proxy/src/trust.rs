@@ -261,7 +261,7 @@ pub const SYSTEM_BUNDLES: [&str; 6] = [
     "/etc/ssl/cert.pem",
 ];
 
-/// Writes [`BUNDLE_FILE`] into `data`: the root certificates this computer trusts and PhoeCord's
+/// Writes [`BUNDLE_FILE`] into `data`: the root certificates this computer trusts and Mugcord's
 /// CA from `ca_pem`. Phoenix on Linux checks servers against the system's bundle, not the NSS
 /// databases [`install`] fills, and only root may change that one; it reads the file
 /// `SSL_CERT_FILE` names in its place, so `phoecord launch` hands it this file.
@@ -471,7 +471,7 @@ mod tests {
         assert_eq!(dbs(), ["share/pki/nssdb"]);
         make(".pki/nssdb");
         assert_eq!(dbs(), [".pki/nssdb", "share/pki/nssdb"]);
-        // The Flatpak reads its data folder; the one PhoeCord made before is still cleaned up.
+        // The Flatpak reads its data folder; the one Mugcord made before is still cleaned up.
         let app = ".var/app/com.discordapp.Discord";
         make(app);
         assert_eq!(dbs()[2..], [format!("{app}/data/pki/nssdb")]);

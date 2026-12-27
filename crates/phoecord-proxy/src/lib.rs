@@ -1,4 +1,4 @@
-//! PhoeCord network layer: the local MITM proxy between the client and Discord.
+//! Mugcord network layer: the local MITM proxy between the client and Discord.
 //!
 //! [`Proxy`] is one transport of the plugin chain: it owns the TLS setup and the sockets and hands
 //! every event to the transport-neutral [`Engine`] (`phoecord-transport`), which owns the config,
@@ -163,7 +163,7 @@ impl Proxy {
     }
 
     /// [`Proxy::new`] with the CA (`ca.pem` + `ca.key`) taken from `ca_dir` instead of the data
-    /// folder: portable mode signs with the one PhoeCord CA of the PC (`phoecord_installer::portable_ca`).
+    /// folder: portable mode signs with the one Mugcord CA of the PC (`phoecord_installer::portable_ca`).
     pub fn with_ca_dir(
         paths: Paths,
         cfg: Config,

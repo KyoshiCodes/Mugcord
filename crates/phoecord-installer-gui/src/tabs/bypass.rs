@@ -1,5 +1,5 @@
 //! The Bypass tab: reaching Discord on networks that block it (experimental, `docs/BYPASS.md`).
-//! The whole of `[bypass]`, the Flow driver, and what PhoeCord says it is doing. The logic and
+//! The whole of `[bypass]`, the Flow driver, and what Mugcord says it is doing. The logic and
 //! the texts' choice are in `crate::bypass`.
 
 use crate::app::{App, Dialog, button_row};
@@ -212,7 +212,7 @@ impl App {
         }
     }
 
-    /// The card with what PhoeCord is doing now.
+    /// The card with what Mugcord is doing now.
     fn bypass_state(&mut self, ui: &mut egui::Ui, shown: &Shown, more: bool) {
         let w = bypass::words(shown, more);
         card_frame().show(ui, |ui| {
@@ -296,7 +296,7 @@ impl App {
         });
     }
 
-    /// How far PhoeCord may go.
+    /// How far Mugcord may go.
     fn bypass_far(&mut self, ui: &mut egui::Ui, mode: Mode) {
         let labels = [
             self.tr.t("gui-bypass-far-light"),
@@ -345,7 +345,7 @@ impl App {
                     widgets::caption(ui, format!("{p}%"));
                 });
             }
-            // A portable PhoeCord puts no driver on the PC.
+            // A portable Mugcord puts no driver on the PC.
             let fetches = matches!(c.offer, Offer::Download | Offer::Again);
             if fetches && !self.actions.flow_driver {
                 ui.add_space(theme::S2);
@@ -407,7 +407,7 @@ impl App {
         self.backend.flow_install();
     }
 
-    /// PhoeCord lets go of Flow first (`driver = false`), then everything is taken off the PC.
+    /// Mugcord lets go of Flow first (`driver = false`), then everything is taken off the PC.
     fn flow_remove(&mut self, ctx: &egui::Context) {
         if self.save_bypass(ctx, |b| b.driver = false) {
             self.bypass.failed = None;

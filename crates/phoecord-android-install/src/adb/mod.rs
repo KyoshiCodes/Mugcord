@@ -43,7 +43,7 @@ impl Adb {
     /// Keeps one line about the last phone for a bug report, next to the key: which way it was
     /// opened. It has no serial number in it.
     fn note(&self, way: &str) {
-        let line = format!("PhoeCord {}: {way}\n", env!("CARGO_PKG_VERSION"));
+        let line = format!("Mugcord {}: {way}\n", env!("CARGO_PKG_VERSION"));
         // Nothing depends on it.
         let _ = std::fs::create_dir_all(self.key.parent().unwrap_or(Path::new("")));
         let _ = std::fs::write(self.key.with_file_name("last-connection.txt"), line);

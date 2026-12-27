@@ -32,7 +32,7 @@ const BODY: usize = 1000;
 
 /// The channel in Android's settings, under Discord's notifications. Its name is not translated.
 const CHANNEL: &str = "phoecord";
-const CHANNEL_NAME: &str = "PhoeCord";
+const CHANNEL_NAME: &str = "Mugcord";
 /// With the tag our numbers cannot meet Discord's.
 const TAG: &str = "phoecord";
 

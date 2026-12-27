@@ -311,7 +311,7 @@ pub struct Calls {
     /// For the timers of the plugins that ask Discord.
     asking: Alarm,
     counts: Mutex<Counts>,
-    /// PhoeCord's page in Discord's settings. Neither Java nor plugins are called with it.
+    /// Mugcord's page in Discord's settings. Neither Java nor plugins are called with it.
     screens: Mutex<Screens>,
     /// HideComposerButtons and HideNitroClutter (5.4.3), before the settings page.
     hiding: Hiding,
@@ -409,7 +409,7 @@ impl Calls {
         }
     }
 
-    /// From now on PhoeCord can be in Discord's settings; `names` as `view_names` gives them.
+    /// From now on Mugcord can be in Discord's settings; `names` as `view_names` gives them.
     pub fn show_page(&self, names: &[String]) -> Result<(), String> {
         // They need no name the page needs.
         self.painter.start(names, self.watch.started());

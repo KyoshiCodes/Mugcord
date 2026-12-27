@@ -1,6 +1,6 @@
 //! Discord's addresses over DNS-over-HTTPS, for networks whose DNS lies about them (Turkey:
 //! `discord.com` resolves to the block page's 195.175.254.2, says OONI). Only for Discord's hosts
-//! and only inside PhoeCord: Windows' DNS and hosts file are not touched. The resolvers are
+//! and only inside Mugcord: Windows' DNS and hosts file are not touched. The resolvers are
 //! reached by address, so the lying DNS is not needed, and their certificates are checked for
 //! that address.
 

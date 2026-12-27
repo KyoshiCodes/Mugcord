@@ -1,7 +1,7 @@
 //! Who uses WinDivert, and unloading it.
 //!
 //! WinDivert.dll loads its driver as a service of its own when winws2 starts, and marks it to be
-//! deleted; it stays loaded until somebody stops it. PhoeCord stops only a driver loaded from its own
+//! deleted; it stays loaded until somebody stops it. Mugcord stops only a driver loaded from its own
 //! folder, and only when no other program uses WinDivert.
 
 use super::{Handle, from_ptr, from_wide, wide};

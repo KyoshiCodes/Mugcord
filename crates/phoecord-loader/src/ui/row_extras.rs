@@ -23,7 +23,7 @@
 //!   left edge).
 //!
 //! Each of the others follows its Vencord plugin (GPL-3.0-or-later, by Vendicated and
-//! contributors; see the plugins' own files); ReadReceipts is PhoeCord's own (its plugin file
+//! contributors; see the plugins' own files); ReadReceipts is Mugcord's own (its plugin file
 //! says why). MessageClickActions has nothing to draw.
 
 use super::clock;

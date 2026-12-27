@@ -1,8 +1,8 @@
-//! PhoeCord's theme by the time of day, or with Windows' light and dark: which theme of the themes
+//! Mugcord's theme by the time of day, or with Windows' light and dark: which theme of the themes
 //! folder is shown now, from `[theme_schedule]` of `config.toml` and the Themes page.
 //!
 //! Discord's own "Sync with computer" switches Discord's appearance; it knows nothing of
-//! PhoeCord's themes, which this does.
+//! Mugcord's themes, which this does.
 //!
 //! ```toml
 //! [theme_schedule]

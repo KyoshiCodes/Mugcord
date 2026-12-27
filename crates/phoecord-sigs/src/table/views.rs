@@ -677,7 +677,7 @@ fn register_arg_read(isa: Isa, steps: &[Step], arg: u8) -> Option<usize> {
     usize::try_from(read?).ok()
 }
 
-/// What PhoeCord's message header decorations need on a build whose headers are UI nodes
+/// What Mugcord's message header decorations need on a build whose headers are UI nodes
 /// (Discord 2.0.x, the reference mod `headers`): the `call rel32`s adding the author's name to a header
 /// row (`child_node(row, name) -> row`), the node functions that add text after it
 /// ([`locate::header::node_text`]), and the name producers taking the name's colour

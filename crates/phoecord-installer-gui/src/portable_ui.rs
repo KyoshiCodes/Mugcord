@@ -1,4 +1,4 @@
-//! The window in portable mode (PhoeCord Portable M5): the same window on the same paths
+//! The window in portable mode (Mugcord Portable M5): the same window on the same paths
 //! (`Paths::resolve` and `Env::system` already follow `phoecord_core::portable`), minus every
 //! action that would write to the PC. Decided in one place so the tabs only ask [`Actions`].
 
@@ -9,15 +9,15 @@ use std::path::PathBuf;
 /// a short note): the library underneath refuses them too (`Env::skip_host_write`, `host_write`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Actions {
-    /// Install / add a Discord to PhoeCord (trusts the CA on the PC, Run key, shortcuts).
+    /// Install / add a Discord to Mugcord (trusts the CA on the PC, Run key, shortcuts).
     pub install: bool,
     /// Repair (the same steps again).
     pub repair: bool,
     /// Uninstall (takes the CA, Run value and shortcuts off the PC).
     pub uninstall: bool,
-    /// PhoeCord's own update switch and button (the launcher updates a portable copy).
+    /// Mugcord's own update switch and button (the launcher updates a portable copy).
     pub self_update: bool,
-    /// "Open Discord with PhoeCord at sign-in" (the Run key).
+    /// "Open Discord with Mugcord at sign-in" (the Run key).
     pub discord_autostart: bool,
     /// The Flow driver of the Bypass tab (a service in Program Files).
     pub flow_driver: bool,

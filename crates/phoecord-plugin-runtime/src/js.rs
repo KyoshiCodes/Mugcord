@@ -307,7 +307,7 @@ impl Engine {
             (None, Some(packed)) => zstd::decode_all(&packed[32..])
                 .map(Cow::from)
                 .map_err(|e| e.to_string()),
-            (None, None) => Err("this build of PhoeCord cannot run .js plugins".into()),
+            (None, None) => Err("this build of Mugcord cannot run .js plugins".into()),
         }
     }
 
@@ -328,7 +328,7 @@ fn compile(engine: &wasmtime::Engine, wasm: &[u8]) -> Result<Component, String> 
 /// The compiled engine on disk, on Windows only.
 ///
 /// wasmtime runs the file's bytes as native code, so nobody may be able to write it who could not
-/// already replace PhoeCord. That holds on Windows, where both the program and the data folder
+/// already replace Mugcord. That holds on Windows, where both the program and the data folder
 /// belong to the user. On Linux the program is root's, and on macOS the user may have given
 /// PhoeCord.app rights over other apps' files that a forged file would then run with: there the
 /// engine is compiled in memory at each start, and this module is not even built.
@@ -391,9 +391,9 @@ mod cache {
         // SAFETY: the bytes must be an unchanged result of `Component::serialize`. Only `write`
         // makes this file, and the sum rules out a torn, damaged or renamed one. It is no
         // signature: whoever can write to the data folder can forge it. On Windows, the only
-        // system this is built for, that is the user account PhoeCord itself is installed under
+        // system this is built for, that is the user account Mugcord itself is installed under
         // (per user, in `%LOCALAPPDATA%`; portable: one folder for both), which can replace
-        // PhoeCord's own files as well. Plugins cannot write here (`append_data` stays in
+        // Mugcord's own files as well. Plugins cannot write here (`append_data` stays in
         // `plugins/<id>/`). wasmtime checks its version, the target and the settings once more.
         unsafe { Component::deserialize(engine, body) }.ok()
     }

@@ -6,7 +6,7 @@
 //! the client's asset bundle when it is first painted; GPUI then keeps the picture by its path. So
 //! two detours (`phoecord_sigs::locate::svg::bundled_icons`):
 //!
-//! - `Svg::path` gives an icon the pack has a path of PhoeCord's own, which names the icon's
+//! - `Svg::path` gives an icon the pack has a path of Mugcord's own, which names the icon's
 //!   content: another pack is another path, and no picture kept from before is shown for it;
 //! - the asset loader answers such a path with the pack's bytes, in memory of the client's own
 //!   allocator, which the client frees.
@@ -306,7 +306,7 @@ mod install {
         }
     }
 
-    /// The bytes of a path of PhoeCord's own, in the client's memory.
+    /// The bytes of a path of Mugcord's own, in the client's memory.
     fn serve(path: &str, alloc: AllocFn) -> Option<Loaded> {
         path.strip_prefix(PREFIX)?;
         let svg: Arc<[u8]> = with(|icons| icons.handed.get(path).cloned())?;

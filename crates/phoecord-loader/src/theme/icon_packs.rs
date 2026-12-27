@@ -18,7 +18,7 @@
 //! `data:image/svg+xml` texts.
 //!
 //! [`install`] reads all of it, leaves out each icon [`svg_check`] refuses, and writes a clean copy
-//! to `icon-packs/<id>` in PhoeCord's data folder: `manifest.json` and `<key>.svg` files. The one in
+//! to `icon-packs/<id>` in Mugcord's data folder: `manifest.json` and `<key>.svg` files. The one in
 //! use is `icon_pack` of `[looks]` ([`super::looks`]); [`load`] reads it, checking it again, since
 //! anyone may put a folder there by hand. What draws them is `hooks::icon_pack`.
 
@@ -119,7 +119,7 @@ pub struct Installed {
     pub icons: usize,
 }
 
-/// The folder the packs are in, under PhoeCord's data folder.
+/// The folder the packs are in, under Mugcord's data folder.
 pub fn folder(data: &Path) -> PathBuf {
     data.join("icon-packs")
 }

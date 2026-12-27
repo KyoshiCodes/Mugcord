@@ -3,13 +3,13 @@
 //! Phoenix has two: the right click on a role pill of a profile ("Copy Role ID" alone), and on a
 //! role mention in the chat ("Mention", "Open in Server Settings", "Copy Role ID"). Both hand the
 //! menu a `Vec` of the records the other context menus have (`ui::context_menu`), so the added
-//! entries are real ones: copies of the menu's last entry with PhoeCord's label, icon and click.
+//! entries are real ones: copies of the menu's last entry with Mugcord's label, icon and click.
 //!
 //! * **Pill:** one function builds "Copy Role ID" from the role's id, and one opens the menu with
 //!   the finished `Vec`. The first detour keeps the id, the second adds the entries.
 //! * **Mention:** one function returns the finished `Vec`, and has both ids.
 //!
-//! An entry's click is a closure of PhoeCord's with the entry, the server and the role in it.
+//! An entry's click is a closure of Mugcord's with the entry, the server and the role in it.
 //! "Edit Role" runs the client's own click of "Open in Server Settings"; the mention's menu has
 //! that entry already and gets no second one. That click is made for the client's `Workspace`
 //! view, and a click in a profile comes with the profile, so it is run in an update of the

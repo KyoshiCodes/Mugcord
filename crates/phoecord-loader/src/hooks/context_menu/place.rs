@@ -1,13 +1,13 @@
-//! Where PhoeCord's entries go in a finished user menu (grow mode, [`super::grow`]), as Vencord's
+//! Where Mugcord's entries go in a finished user menu (grow mode, [`super::grow`]), as Vencord's
 //! patches place them: PermissionsViewer's entry under "Roles", ViewIcons' and ReviewDB's in a
 //! section of their own at the end. Everything else stays right after the menu's anchor.
 //!
-//! [`arrange`] is pure: it says in which order the menu's own records, PhoeCord's and the
+//! [`arrange`] is pure: it says in which order the menu's own records, Mugcord's and the
 //! separators between sections come; [`super::grow`] moves the records so.
 
 use phoecord_plugins::{message_logger, permissions_viewer, review_db, view_icons};
 
-/// Where one of PhoeCord's rows goes.
+/// Where one of Mugcord's rows goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
     /// Right after the menu's anchor ("Add Note").
@@ -46,13 +46,13 @@ pub enum Native {
 pub enum Step {
     /// The menu's own record of this index.
     Native(usize),
-    /// PhoeCord's row of this index.
+    /// Mugcord's row of this index.
     Own(usize),
     /// A new separator.
     Separator,
 }
 
-/// The menu with PhoeCord's rows (`own`, where each goes) in their places. `anchor` is the index
+/// The menu with Mugcord's rows (`own`, where each goes) in their places. `anchor` is the index
 /// of the anchor in `native`. "Roles" is told by its shape, not its name (which is translated):
 /// after the anchor, the first section that is one submenu row alone.
 pub fn arrange(native: &[Native], anchor: usize, own: &[Place]) -> Vec<Step> {
@@ -243,7 +243,7 @@ mod tests {
             !steps.contains(&Step::Separator),
             "the menu's own last line does"
         );
-        // Nothing of PhoeCord's: the menu as it was.
+        // Nothing of Mugcord's: the menu as it was.
         assert_eq!(
             arrange(&native(&menu), 2, &[]).len(),
             menu.len(),

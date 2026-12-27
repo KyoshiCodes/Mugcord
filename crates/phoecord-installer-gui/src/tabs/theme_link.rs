@@ -1,4 +1,4 @@
-//! "From a link" of the PhoeCord themes on the Themes tab: the link is fetched, what it holds and
+//! "From a link" of the Mugcord themes on the Themes tab: the link is fetched, what it holds and
 //! what does not carry over is shown, then it is installed. The logic is the loader's
 //! (`phoecord_loader::theme::link`), the same the Themes page in Discord uses.
 

@@ -371,7 +371,7 @@ pub enum Msg {
     },
     /// Where Phoenix keeps its data (the folder holding `store/<account>/cache.sqlite`), as the
     /// loader inside it found it: the proxy's MessageLogger reads a message deleted before
-    /// PhoeCord saw it from there, read-only. No answer. An older proxy drops the connection.
+    /// Mugcord saw it from there, read-only. No answer. An older proxy drops the connection.
     #[serde(rename = "phoenix.store")]
     PhoenixStore { dir: String },
     /// Subscribe to MessageLogger's marks: this connection stays open and the proxy pushes every
@@ -1734,8 +1734,8 @@ pub fn pipe_name(user_sid: &str) -> String {
     format!(r"\\.\pipe\phoecord-{user_sid}")
 }
 
-/// The pipe of a portable run (PhoeCord Portable): `\\.\pipe\phoecord-<SID>-p<12 hex of the root>`,
-/// so a portable PhoeCord and an installed one (or two portable folders) run side by side. The
+/// The pipe of a portable run (Mugcord Portable): `\\.\pipe\phoecord-<SID>-p<12 hex of the root>`,
+/// so a portable Mugcord and an installed one (or two portable folders) run side by side. The
 /// root is compared case-insensitively with `/` as `\\` and without a `\\?\` prefix, so the proxy
 /// (its executable's folder) and the loader (`PHOECORD_PORTABLE_ROOT`) name the same pipe.
 pub fn portable_pipe_name(user_sid: &str, root: &std::path::Path) -> String {
@@ -2494,7 +2494,7 @@ mod tests {
     fn portable_pipe_names_differ_from_the_installed_one_and_follow_the_root() {
         use std::path::Path;
         let installed = pipe_name("S-1-5-21-1");
-        let a = portable_pipe_name("S-1-5-21-1", Path::new(r"C:\Nope\PhoeCord"));
+        let a = portable_pipe_name("S-1-5-21-1", Path::new(r"C:\Nope\Mugcord"));
         assert!(a.starts_with(r"\\.\pipe\phoecord-S-1-5-21-1-p"));
         assert_ne!(a, installed);
         assert_eq!(a.len(), installed.len() + 2 + 12);
@@ -2505,7 +2505,7 @@ mod tests {
         );
         assert_eq!(
             a,
-            portable_pipe_name("S-1-5-21-1", Path::new("C:/Nope/PhoeCord"))
+            portable_pipe_name("S-1-5-21-1", Path::new("C:/Nope/Mugcord"))
         );
         // Another folder: another pipe.
         assert_ne!(a, portable_pipe_name("S-1-5-21-1", Path::new(r"D:\Other")));

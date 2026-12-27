@@ -1,6 +1,6 @@
-//! The "Updating PhoeCord to x.y.z" splash (owner, 2026-12-13): while `phoecord launch` hands
+//! The "Updating Mugcord to x.y.z" splash (owner, 2026-12-13): while `phoecord launch` hands
 //! over to the setup of a downloaded update, nothing was on screen for the seconds the setup
-//! takes, so the user could not tell PhoeCord was updating.
+//! takes, so the user could not tell Mugcord was updating.
 //!
 //! The window is the installer GUI's `--update-splash` mode (`phoecord-installer-gui`); this
 //! module is the protocol between it and `phoecord`, all through two small files in
@@ -24,7 +24,7 @@ use std::process::Command;
 /// The command-line flag of the installer window that shows the splash:
 /// `--update-splash <version> --data <data folder> --lang <code>`.
 pub const FLAG: &str = "--update-splash";
-/// The "version" that makes the splash say PhoeCord is preparing, not updating: the first start
+/// The "version" that makes the splash say Mugcord is preparing, not updating: the first start
 /// of the macOS Phoenix copy after an update, while the loader's targets are found (about ten
 /// seconds).
 pub const PREPARING: &str = "first-launch";
@@ -194,12 +194,12 @@ pub fn current(data: &Path, now: u64) -> Option<Started> {
     (now.saturating_sub(s.at) < FRESH_SECS).then_some(s)
 }
 
-/// File an open PhoeCord window touches about every half second ([`touch_window`]).
+/// File an open Mugcord window touches about every half second ([`touch_window`]).
 pub const WINDOW_FILE: &str = "window.alive";
 /// A [`WINDOW_FILE`] younger than this (seconds) means the window is open.
 const WINDOW_FRESH_SECS: u64 = 5;
 
-/// The PhoeCord window says it is open (call about twice a second).
+/// The Mugcord window says it is open (call about twice a second).
 pub fn touch_window(data: &Path, now: u64) {
     let d = dir(data);
     if std::fs::create_dir_all(&d).is_ok() {
@@ -207,7 +207,7 @@ pub fn touch_window(data: &Path, now: u64) {
     }
 }
 
-/// Whether a PhoeCord window is open now: it touched [`WINDOW_FILE`] a moment ago, or (macOS) a
+/// Whether a Mugcord window is open now: it touched [`WINDOW_FILE`] a moment ago, or (macOS) a
 /// `phoecord-installer` process runs (the splash's own copy has another name).
 pub fn window_open(data: &Path, now: u64) -> bool {
     let alive = std::fs::read_to_string(dir(data).join(WINDOW_FILE))

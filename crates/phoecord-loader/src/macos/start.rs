@@ -1,7 +1,7 @@
 //! What the macOS constructor decides before the client's `main` (P.89): whether this process is
 //! the one to work in.
 //!
-//! dyld inserts the library into the process `phoecord launch` started, PhoeCord's re-signed copy
+//! dyld inserts the library into the process `phoecord launch` started, Mugcord's re-signed copy
 //! of Phoenix. The variable is inherited by what Phoenix starts, but its helpers
 //! (`Frameworks/Discord Helper*.app`) keep Discord's hardened signature, for which dyld ignores
 //! it; a helper that did load it (or a re-signed one) is told apart by its executable's name and
@@ -33,11 +33,11 @@ pub fn is_client_exe(exe: &str) -> bool {
         && !in_frameworks
 }
 
-/// Whether `exe` belongs to PhoeCord itself: `PhoeCord.app` (the window, the `phoecord` proxy) or
-/// one of its launcher bundles (`Discord <channel> (PhoeCord).app`, executable `launch`). They match
+/// Whether `exe` belongs to Mugcord itself: `PhoeCord.app` (the window, the `phoecord` proxy) or
+/// one of its launcher bundles (`Discord <channel> (Mugcord).app`, executable `launch`). They match
 /// [`is_client_exe`]'s shape, and the proxy starts Phoenix with `DYLD_INSERT_LIBRARIES` in an
-/// environment that PhoeCord's own helpers share, so without this check the loader would start
-/// (and log, and scan) in them for nothing. Only the bundle's name counts: PhoeCord's data folder,
+/// environment that Mugcord's own helpers share, so without this check the loader would start
+/// (and log, and scan) in them for nothing. Only the bundle's name counts: Mugcord's data folder,
 /// where the re-signed Phoenix copy lives, has "phoecord" in its path too.
 pub fn is_phoecord_exe(exe: &str) -> bool {
     let mut parts = exe.rsplit('/');
@@ -46,7 +46,7 @@ pub fn is_phoecord_exe(exe: &str) -> bool {
     else {
         return false;
     };
-    app == "PhoeCord.app" || app.ends_with("(PhoeCord).app")
+    app == "PhoeCord.app" || app.ends_with("(Mugcord).app")
 }
 
 /// The decision, from the executable's path, the process's arguments and its environment.
@@ -61,7 +61,7 @@ pub fn decide(exe: Option<&str>, args: &[String], get: impl Fn(&str) -> Option<S
         return Start::StayOut("not the Discord client");
     }
     if is_phoecord_exe(exe) {
-        return Start::StayOut("one of PhoeCord's own processes");
+        return Start::StayOut("one of Mugcord's own processes");
     }
     if args
         .iter()
@@ -102,16 +102,16 @@ mod tests {
         for own in [
             "/Applications/PhoeCord.app/Contents/MacOS/phoecord",
             "/Applications/PhoeCord.app/Contents/MacOS/phoecord-installer",
-            "/Users/u/Applications/Discord Phoenix (PhoeCord).app/Contents/MacOS/launch",
+            "/Users/u/Applications/Discord Phoenix (Mugcord).app/Contents/MacOS/launch",
         ] {
             assert!(is_client_exe(own), "{own} has the client's shape");
             assert!(is_phoecord_exe(own));
             assert_eq!(
                 decide(Some(own), &[own.to_string()], none),
-                Start::StayOut("one of PhoeCord's own processes")
+                Start::StayOut("one of Mugcord's own processes")
             );
         }
-        // The re-signed Phoenix copy sits in PhoeCord's data folder and is still the client.
+        // The re-signed Phoenix copy sits in Mugcord's data folder and is still the client.
         assert!(!is_phoecord_exe(CLIENT));
         let helper = [CLIENT.to_string(), "--type=gpu-process".to_string()];
         assert_eq!(

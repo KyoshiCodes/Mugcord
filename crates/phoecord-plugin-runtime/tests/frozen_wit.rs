@@ -99,7 +99,7 @@ fn host_functions_only_grow() {
     }
 }
 
-/// `examples/hello-plugin` as built for PhoeCord 1.6.3, before `now-ms`: the file itself, not a new
+/// `examples/hello-plugin` as built for Mugcord 1.6.3, before `now-ms`: the file itself, not a new
 /// build, as it lies in users' folders. Never build it again.
 const BUILT_FOR_1_6_3: &[u8] = include_bytes!("fixtures/hello_plugin-1.6.3.wasm");
 

@@ -2,7 +2,7 @@
 //! for QuickSwitcherFilter, your people for BetterFriendList, the servers' emoji for
 //! NoServerEmojis), asked of the proxy once.
 //!
-//! On the first start of a build (after a Discord or PhoeCord update) the structural locators run
+//! On the first start of a build (after a Discord or Mugcord update) the structural locators run
 //! for many seconds, and the read-only gateway hook goes in after the accounts' `READY`s have
 //! passed. The proxy's plugins read each dispatch before the client gets it, so its answer to a
 //! `names.get` sent once the hook is in covers every dispatch the hook missed.

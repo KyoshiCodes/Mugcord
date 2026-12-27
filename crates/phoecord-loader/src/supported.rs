@@ -1,4 +1,4 @@
-//! The Discord Phoenix build PhoeCord supports (task 2.4.22): `signatures/discord.json`, a
+//! The Discord Phoenix build Mugcord supports (task 2.4.22): `signatures/discord.json`, a
 //! manifest with the supported version per OS (`desktop`) and, per OS and CPU, Discord's own
 //! package of that build (`distros`: version, `full.distro` URL, SHA-256, size).
 //!
@@ -206,8 +206,8 @@ pub fn mismatch_line(installed: Option<&str>, m: &Manifest) -> Option<String> {
         None => "not",
     };
     Some(format!(
-        "warning: Discord build {} is {how} the build this PhoeCord supports ({supported}); \
-         hooks whose signatures miss stay off (the structural locators still apply). The PhoeCord \
+        "warning: Discord build {} is {how} the build this Mugcord supports ({supported}); \
+         hooks whose signatures miss stay off (the structural locators still apply). The Mugcord \
          app can download the supported build.",
         installed.unwrap_or("unknown"),
     ))

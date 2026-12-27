@@ -237,7 +237,7 @@ impl Chain {
     }
 
     /// Start the enabled packages that wait for the JavaScript engine. One that is off never
-    /// makes PhoeCord compile it.
+    /// makes Mugcord compile it.
     fn start_waiting(&self) {
         let enabled = self.enabled.read().unwrap();
         for (id, p) in self.packages.read().unwrap().iter() {

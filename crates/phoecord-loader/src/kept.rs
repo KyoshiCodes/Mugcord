@@ -1,4 +1,4 @@
-//! An entry of a cache file that several PhoeCord releases share (`locators.json`,
+//! An entry of a cache file that several Mugcord releases share (`locators.json`,
 //! `structural-ready.json`): what this release reads of it, and the entry as it is in the file.
 //! One that another release wrote in a shape this one does not know, or with fields it does not
 //! know, goes back into the file as it was: the releases do not wipe each other's results.

@@ -1,4 +1,4 @@
-//! PdfPreview's window: a PDF attachment in a window of PhoeCord's own, drawn by the PDF viewer
+//! PdfPreview's window: a PDF attachment in a window of Mugcord's own, drawn by the PDF viewer
 //! of the WebView2 runtime (the one PictureInPicture's window uses, `webview`).
 //!
 //! The plugin fetches the file (Discord's attachment hosts only, at most
@@ -12,7 +12,7 @@
 //! - scripts are off (the viewer reads the file's own as off as well), and so are script dialogs,
 //!   web messages, developer tools, permissions and host objects;
 //! - downloads are cancelled and the viewer's Save buttons are hidden;
-//! - the web view is InPrivate, in PhoeCord's own folder: its cache lives in memory and goes with
+//! - the web view is InPrivate, in Mugcord's own folder: its cache lives in memory and goes with
 //!   the window.
 //!
 //! A runtime that misses any of these ([`guard`](win)) shows no file: the window closes and the
@@ -153,7 +153,7 @@ mod win {
     const DOWNLOAD_HANDLED: usize = 9;
     const SCHEME_CANCEL: usize = 7;
 
-    const CLASS: &str = "PhoeCordPdfPreview";
+    const CLASS: &str = "MugcordPdfPreview";
 
     /// The open window, null when none.
     static WINDOW: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());

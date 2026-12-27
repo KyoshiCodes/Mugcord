@@ -1,16 +1,16 @@
-//! Portable mode (groundwork for PhoeCord Portable, plan `phoecord-portable` M1; Windows only).
+//! Portable mode (groundwork for Mugcord Portable, plan `phoecord-portable` M1; Windows only).
 //!
 //! A file `portable.txt` beside the running `phoecord.exe`, or one folder up (the layout
-//! `<root>\app\phoecord.exe` + `<root>\portable.txt`), makes PhoeCord run from the folder that
-//! holds it: every path PhoeCord and the Discord Phoenix it starts use is inside that folder, so
+//! `<root>\app\phoecord.exe` + `<root>\portable.txt`), makes Mugcord run from the folder that
+//! holds it: every path Mugcord and the Discord Phoenix it starts use is inside that folder, so
 //! nothing is written to the real `%APPDATA%` / `%LOCALAPPDATA%`.
 //!
 //! ```text
 //! <root>\portable.txt
-//! <root>\app\phoecord.exe ...          PhoeCord itself (the launcher's business)
+//! <root>\app\phoecord.exe ...          Mugcord itself (the launcher's business)
 //! <root>\phoenix\DiscordPhoenix\app    the one place Phoenix is installed, updated and found
 //! <root>\data\phoecord\                PHOECORD_CONFIG (config.toml) and PHOECORD_DATA
-//! <root>\data\local\                   LOCALAPPDATA of the client (the loader's PhoeCord\ folder)
+//! <root>\data\local\                   LOCALAPPDATA of the client (the loader's Mugcord\ folder)
 //! <root>\data\roaming\                 APPDATA of the client
 //! <root>\data\temp\                    TEMP and TMP of the client
 //! <root>\data\phoenix\{local,roaming}  LIBDISCORD_DATA_DIR / LIBDISCORD_ROAMING_DIR
@@ -23,7 +23,7 @@
 //! get those folders: the client is also told the PC's own ones ([`Portable::pc_env`]), and the
 //! loader's `hooks::portable_env` gives them back.
 //!
-//! PhoeCord's own code reads `LOCALAPPDATA` / `APPDATA` through [`local_app_data`] and
+//! Mugcord's own code reads `LOCALAPPDATA` / `APPDATA` through [`local_app_data`] and
 //! [`roaming_app_data`], and where Phoenix lives through [`phoenix_local_app_data`], so portable
 //! mode is one decision made here. No process-wide `set_var`: it is `unsafe` since edition 2024.
 
@@ -108,7 +108,7 @@ impl Portable {
         self.phoecord_data().join("config.toml")
     }
 
-    /// `%LOCALAPPDATA%` for PhoeCord and the client: `<root>\data\local`.
+    /// `%LOCALAPPDATA%` for Mugcord and the client: `<root>\data\local`.
     pub fn local(&self) -> PathBuf {
         self.data().join("local")
     }
@@ -131,7 +131,7 @@ impl Portable {
     }
 
     /// Stands for `%LOCALAPPDATA%` where Phoenix is looked for and installed: `<root>\phoenix`,
-    /// so PhoeCord's install is `<root>\phoenix\DiscordPhoenix\app` and the Phoenix or Discord
+    /// so Mugcord's install is `<root>\phoenix\DiscordPhoenix\app` and the Phoenix or Discord
     /// of the PC is never found.
     pub fn phoenix_local(&self) -> PathBuf {
         self.root.join("phoenix")
@@ -168,7 +168,7 @@ impl Portable {
     }
 
     /// The folders everything of this portable run is in: the root; for a root that is a whole
-    /// drive (a stick), PhoeCord's own folders on it, as other programs may be there too.
+    /// drive (a stick), Mugcord's own folders on it, as other programs may be there too.
     pub fn own_dirs(&self) -> Vec<PathBuf> {
         if norm(&self.root).ends_with(':') {
             vec![self.root.join("app"), self.phoenix_local(), self.data()]
@@ -455,7 +455,7 @@ mod tests {
         for other in [r"D:\Phoenix\x.exe", r"C:\Opera\opera.exe", "", "opera.exe"] {
             assert!(!p.holds(Path::new(other)), "{other}");
         }
-        // On a stick's top folder only PhoeCord's own folders count.
+        // On a stick's top folder only Mugcord's own folders count.
         let p = Portable::at(r"E:\");
         // `join` puts the separator of the system the test runs on; both compare the same.
         assert!(p.holds(Path::new(r"E:\data\local")));

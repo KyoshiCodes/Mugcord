@@ -1,4 +1,4 @@
-//! PhoeCord's badges (5.4.3) through the bridge: into Discord's own row of the profile answer.
+//! Mugcord's badges (5.4.3) through the bridge: into Discord's own row of the profile answer.
 
 use super::*;
 use phoecord_plugins::global_badges::{GlobalBadges, KEY, PAGE};
@@ -50,8 +50,8 @@ fn a_profile_gets_our_badges_behind_discords() {
     let mut expected = profile.clone();
     expected["badges"] = json!([
         discords,
-        own("developer", "PhoeCord Developer", "1586160876925227140"),
-        own("user", "PhoeCord User", "1586160874018840677"),
+        own("developer", "Mugcord Developer", "1586160876925227140"),
+        own("user", "Mugcord User", "1586160874018840677"),
     ]);
     assert_eq!(new, expected);
     assert_eq!(new.get(KEY), None);

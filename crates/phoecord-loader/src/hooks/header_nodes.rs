@@ -16,7 +16,7 @@
 //!   instead, for the message the row is rendering;
 //! - what goes after the name: each display mode's header adds the name to its line with one
 //!   `child_node(line, name)` call, then the badges and the time (sigs' `name_line`); that call is
-//!   pointed at a detour which makes it, then appends PhoeCord's text nodes to the line it
+//!   pointed at a detour which makes it, then appends Mugcord's text nodes to the line it
 //!   returns, with the client's own node functions, as the member list's marks are
 //!   ([`super::member_nodes`], live since 2026-12-10). The call one level up adds the whole line
 //!   into the message's column (Stable 2.0.102170): pieces appended there took a line of their own.

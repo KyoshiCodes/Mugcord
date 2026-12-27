@@ -10,7 +10,7 @@ use crate::package::package;
 
 /// The file in the app's private folder, found by the process's name because the first line comes
 /// before there is a `Context` to ask for it. Reading it back takes root or a debuggable APK, so
-/// every line also goes to logcat: `adb logcat -s PhoeCord`.
+/// every line also goes to logcat: `adb logcat -s Mugcord`.
 fn path() -> &'static str {
     static PATH: OnceLock<String> = OnceLock::new();
     PATH.get_or_init(|| {
@@ -19,7 +19,7 @@ fn path() -> &'static str {
     })
 }
 
-const TAG: &std::ffi::CStr = c"PhoeCord";
+const TAG: &std::ffi::CStr = c"Mugcord";
 const INFO: c_int = 4;
 
 /// Errors (missing folder, no permission) are swallowed on purpose: a loader that cannot log must

@@ -4,7 +4,7 @@
 
 /// Runs with the rights of whoever starts it. Without a word on that, Windows takes a program with
 /// "installer" in its name for a setup and refuses to start it without administrator rights
-/// (error 740; seen with PhoeCord Portable, 2026-12-22).
+/// (error 740; seen with Mugcord Portable, 2026-12-22).
 const MANIFEST: &str = r#"<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
 <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges>
 <requestedExecutionLevel level="asInvoker" uiAccess="false"/>
@@ -20,8 +20,8 @@ fn main() {
     let mut res = winresource::WindowsResource::new();
     res.set_icon("assets/icon/icon.ico")
         .set_manifest(MANIFEST)
-        .set("ProductName", "PhoeCord")
-        .set("FileDescription", "PhoeCord")
+        .set("ProductName", "Mugcord")
+        .set("FileDescription", "Mugcord")
         .set(
             "LegalCopyright",
             "Copyright (C) 2026 Cheterin Group. GPL-3.0-or-later.",

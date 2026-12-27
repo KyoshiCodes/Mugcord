@@ -137,7 +137,7 @@ fn access_gate_enabled() -> bool {
 
 /// Carries macOS Phoenix's sign-in path past the access screen (P.89). Unlike Windows, where a
 /// gated account's read is hooked from `DllMain` before the client starts, macOS Phoenix shows the
-/// same screen (found live by P.93, with and without PhoeCord) yet the worker assumed there was
+/// same screen (found live by P.93, with and without Mugcord) yet the worker assumed there was
 /// none. Both reads are patched here, once the structural scan has their RVAs:
 ///
 /// - `ClientAccessGate`'s read to [`NO_GATE`] (`mov w0, #2; ret`), so the path always sees "no
@@ -843,7 +843,7 @@ fn report_to_proxy(log: &Logger, r: &Report) {
         Ok(n) => n,
         Err(e) => return log.log(&format!("ipc: cannot name the socket: {e}")),
     };
-    // As on Linux: the proxy's MessageLogger reads a message deleted before PhoeCord saw it from
+    // As on Linux: the proxy's MessageLogger reads a message deleted before Mugcord saw it from
     // Phoenix's own cache.
     let store_dir =
         phoecord_transport::phoenix_store::data_dir_here().map(|d| d.display().to_string());

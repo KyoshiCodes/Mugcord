@@ -52,7 +52,7 @@ pub unsafe extern "system" fn DllMain(module: HMODULE, reason: u32, reserved: *m
                 // Safe mode: before anything reads the config.
                 crate::safe_mode::enter_from_env();
                 // Gate-only (2.4.30): the access gate's hook and nothing else, for a build
-                // PhoeCord was not checked on (`choice::ENV_GATE_ONLY`).
+                // Mugcord was not checked on (`choice::ENV_GATE_ONLY`).
                 let gate_only = crate::choice::gate_only_from_env();
                 // `full_ready` (2.2.7): `IDENTIFY` leaves before the worker could hook it, so this
                 // one hook goes in now, before the client's code runs (no logging here).
@@ -65,7 +65,7 @@ pub unsafe extern "system" fn DllMain(module: HMODULE, reason: u32, reserved: *m
                 // client's own sign-in path runs, the same reasoning as `client_state` above.
                 #[cfg(target_arch = "x86_64")]
                 crate::hooks::access_gate::early_install();
-                // PhoeCord Portable (M8): Phoenix's token goes to the portable folder, not to the
+                // Mugcord Portable (M8): Phoenix's token goes to the portable folder, not to the
                 // PC's Credential Manager; only with `PHOECORD_PORTABLE_ROOT` set, first of all
                 // so no read of the real store can come before it.
                 #[cfg(target_arch = "x86_64")]
@@ -276,7 +276,7 @@ fn report_to_proxy(log: &Logger, r: Report) {
         Ok(n) => n,
         Err(e) => return log.log(&format!("ipc: cannot name the pipe: {e}")),
     };
-    // MessageLogger reads a message deleted before PhoeCord saw it from Phoenix's own cache:
+    // MessageLogger reads a message deleted before Mugcord saw it from Phoenix's own cache:
     // in this process (in-process launch) and, over the pipe, in the proxy.
     let store_dir =
         phoecord_transport::phoenix_store::data_dir_here().map(|d| d.display().to_string());
@@ -819,7 +819,7 @@ fn install_message_alerts(log: &Logger, hold: Result<usize, String>) {
 }
 
 /// [`install_message_alerts`] on a gate-only start: only this one locator runs, once per Discord
-/// build and PhoeCord release (`%LOCALAPPDATA%\PhoeCord\alert-hold.json`), here on the loader's
+/// build and Mugcord release (`%LOCALAPPDATA%\Mugcord\alert-hold.json`), here on the loader's
 /// own thread while the client starts.
 #[cfg(target_arch = "x86_64")]
 fn gate_only_message_alerts(log: &Logger) {
@@ -1087,12 +1087,12 @@ fn install_context_menus(
         let mut targets = Vec::new();
         let mut server_size = None;
         // A build whose builders inline `Vec<MenuItem>::push` (2.0.101652, task 2.4.34): the push
-        // names are the client's grow, and PhoeCord's records go into the finished Vecs.
+        // names are the client's grow, and Mugcord's records go into the finished Vecs.
         let grows = menus.is_some()
             && structural()
                 .is_some_and(|s| s.targets.layouts.menu_push_grows.as_ref().ok() == Some(&true));
         if grows {
-            log.log("context menu: the menu builders inline their push; PhoeCord's entries go into the built menus");
+            log.log("context menu: the menu builders inline their push; Mugcord's entries go into the built menus");
         }
         match menus.map(|_| scan.message_menu()) {
             None => {}
@@ -1163,7 +1163,7 @@ fn install_context_menus(
                 },
                 // Discord 2.0.x's server menu: entries without a handler of their own, clicks
                 // through the menu's id dispatcher (`phoecord-sigs` finds it only there), shown in
-                // one PhoeCord submenu filled by the menu's submenu builder (2.4.33).
+                // one Mugcord submenu filled by the menu's submenu builder (2.4.33).
                 (MenuKind::Server, closure) => {
                     match (found("server_menu_dispatch"), found("server_menu_submenu")) {
                         (Some(Ok(entry)), Some(Ok(submenu))) => IdSource::Dispatcher {
@@ -1215,11 +1215,11 @@ fn install_context_menus(
                     grows: None,
                 }),
                 // The 2.0.x server menu with no push helper (2.0.101441 inlines `Vec::push`): its
-                // PhoeCord record goes into its finished records, through the client's allocator.
+                // Mugcord record goes into its finished records, through the client's allocator.
                 Err(e) => match (ids, crate::worker::server_records(&scan, base, &found)) {
                     (IdSource::Dispatcher { entry, submenu, .. }, Ok(records)) => {
                         log.log(&format!(
-                            "context menu: server menu without a push helper ({e}); its PhoeCord record goes into its {:#x}-byte records",
+                            "context menu: server menu without a push helper ({e}); its Mugcord record goes into its {:#x}-byte records",
                             records.size
                         ));
                         server_size = Some(records.size);
@@ -1298,7 +1298,7 @@ fn install_context_menus(
             }
             Some(Err(e)) => {
                 log.log(&format!(
-                    "context menu: entry icons off, PhoeCord's entries keep the copied entry's ({e})"
+                    "context menu: entry icons off, Mugcord's entries keep the copied entry's ({e})"
                 ));
                 None
             }
@@ -1587,7 +1587,7 @@ fn check_entry(
     }
 }
 
-/// PhoeCord's section in the native settings (2.3.3, 2.3.24): the entries in the sidebar
+/// Mugcord's section in the native settings (2.3.3, 2.3.24): the entries in the sidebar
 /// (`crate::hooks::settings_sidebar`) and the pages they open (`crate::hooks::settings_page`),
 /// both or neither. Not yet run on Phoenix (2.5.1).
 fn install_settings_page(
@@ -1615,7 +1615,7 @@ fn install_settings_page(
             build: v.file_version.as_deref().unwrap_or(""),
         };
         // The page is text and switches: without the text element there is nothing to draw.
-        // Without the sidebar's functions no page of PhoeCord's can be opened, and without the
+        // Without the sidebar's functions no page of Mugcord's can be opened, and without the
         // click its buttons would do nothing: any of them missing turns the section off.
         let (builders, string, sidebar, clicks) = match scan.element_builders().and_then(|b| {
             Ok((
@@ -4580,7 +4580,7 @@ fn install_volume_live(
 }
 
 /// UnlockedAvatarZoom (P.56), if the user switched it on: the avatar crop slider's maximum load
-/// reads PhoeCord's own value. Returns whether it did.
+/// reads Mugcord's own value. Returns whether it did.
 fn install_avatar_zoom(
     log: &Logger,
     sigs: &[signatures::Signature],
@@ -5314,7 +5314,7 @@ fn shortcut_surface(hooks: &mut crate::hooks::view_wrap::ViewHooks, log: &Logger
     shortcut::add(hooks, keys, |line: &str| Logger::from_env().log(line));
 }
 
-/// Ctrl+R restarts Phoenix through PhoeCord, the way "Restart now" in PhoeCord's settings does:
+/// Ctrl+R restarts Phoenix through Mugcord, the way "Restart now" in Mugcord's settings does:
 /// Phoenix 2.0.101321's own Ctrl+R (`nav::Restart`) did nothing live. Only in a client a
 /// `phoecord launch` started and said where it is, else the key stays the client's.
 #[cfg(target_arch = "x86_64")]
@@ -5328,7 +5328,7 @@ fn restart_key(log: &Logger) {
     }
     crate::hooks::shortcut::on_restart(|| {
         let log = Logger::from_env();
-        log.log("shortcuts: Ctrl+R, restarting Phoenix through PhoeCord");
+        log.log("shortcuts: Ctrl+R, restarting Phoenix through Mugcord");
         match Desktop.restart_client() {
             Ok(()) => {}
             Err(RestartError::NoLauncher) => log.log("shortcuts: Ctrl+R: the launcher is gone"),
@@ -5339,7 +5339,7 @@ fn restart_key(log: &Logger) {
             }
         }
     });
-    log.log("shortcuts: Ctrl+R restarts Phoenix through PhoeCord");
+    log.log("shortcuts: Ctrl+R restarts Phoenix through Mugcord");
 }
 
 /// The built-in plugins whose member list marks need the server that is open.
@@ -5456,7 +5456,7 @@ fn install_theme_early(log: &Logger) -> Option<EarlyTheme> {
             log.log(&format!("{ID}: shipped themes not written ({e})"));
         }
         let path = crate::theme::user_theme_path(&paths.config);
-        // Shipped themes the user never edited get PhoeCord's newer text.
+        // Shipped themes the user never edited get Mugcord's newer text.
         crate::ui::themes::refresh_logged(&paths.data.join("themes"), &path, &mut |m| {
             log.log(&format!("{ID}: {m}"))
         });
@@ -6055,7 +6055,7 @@ fn structural() -> Option<&'static crate::structural::Structural> {
 
 /// Runs the structural locators on the mapped exe (its `.text` replaced by `pristine`, the
 /// file's, when another DLL patched the running code), or reads what they found on this build
-/// from `%LOCALAPPDATA%\PhoeCord\locators.json`, and logs each target.
+/// from `%LOCALAPPDATA%\Mugcord\locators.json`, and logs each target.
 fn locate_structural(log: &Logger, v: &version::ClientVersion, pristine: Option<&[u8]>) {
     if crate::structural::current().is_some() {
         return;
@@ -6097,7 +6097,7 @@ fn locate_structural(log: &Logger, v: &version::ClientVersion, pristine: Option<
         crate::structural::Source::Located { lookup } => format!("structural cache: {lookup}"),
     });
     log.log(&format!(
-        "structural locators: {} in {} ms (source {}, PhoeCord {})",
+        "structural locators: {} in {} ms (source {}, Mugcord {})",
         if cached { "read from the cache" } else { "ran" },
         started.elapsed().as_millis(),
         phoecord_sigs::SOURCE,

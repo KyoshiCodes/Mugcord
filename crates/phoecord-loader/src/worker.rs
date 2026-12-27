@@ -191,7 +191,7 @@ pub fn overlay_surface(
     let paths = Paths::resolve();
     let config = Config::load(&paths.config).unwrap_or_default();
     let lang = crate::ui::settings::language(&config);
-    // PhoeCord's own updates, told as toasts (2.4.5, 2026-12-11).
+    // Mugcord's own updates, told as toasts (2.4.5, 2026-12-11).
     crate::ui::update_notice::watch(
         paths.data,
         paths.config,
@@ -455,7 +455,7 @@ pub fn linux_parts_off(member: bool, profile: bool, failed: &[&str]) -> Vec<Stri
 }
 
 /// The view wraps checked on Linux (3.4.4), on the root view's render: the overlay (toasts,
-/// PhoeCord's notices) for now, prepared in `set` (active once it is installed). Returns the
+/// Mugcord's notices) for now, prepared in `set` (active once it is installed). Returns the
 /// views prepared. Each view stands alone: one whose render is not located, or whose prologue the
 /// detour refuses, stays off.
 pub fn prepare_linux_views(
@@ -576,7 +576,7 @@ pub fn prepare_linux_views(
     typing_row_surface(&mut hooks, scan, base, log);
     streamer_mode_surface(&mut hooks, scan, base, log);
     title_bar_surface(&mut hooks, scan, base, log);
-    // The account panel's quick toggles and the toolbox build PhoeCord's switch rows with the
+    // The account panel's quick toggles and the toolbox build Mugcord's switch rows with the
     // settings page's functions.
     #[cfg(target_os = "linux")]
     {
@@ -740,7 +740,7 @@ fn prepare_mac_panel_stack(
 }
 
 /// The view wraps on macOS (P.89), prepared in `set`: the surfaces whose client functions are all
-/// reached the arm64 way so far. The overlay (PhoeCord's toasts) for now; the others need the
+/// reached the arm64 way so far. The overlay (Mugcord's toasts) for now; the others need the
 /// element styling, frame requests or call shapes not read on arm64 yet, and are added as they
 /// are. Returns the views prepared.
 #[cfg(target_os = "macos")]
@@ -1263,7 +1263,7 @@ pub fn prepare_linux_theme(
         log.log(&format!("{ID}: shipped themes not written ({e})"));
     }
     let path = crate::theme::user_theme_path(&paths.config);
-    // Shipped themes the user never edited get PhoeCord's newer text.
+    // Shipped themes the user never edited get Mugcord's newer text.
     crate::ui::themes::refresh_logged(&paths.data.join("themes"), &path, &mut |m| {
         log.log(&format!("{ID}: {m}"))
     });
@@ -1543,7 +1543,7 @@ pub fn profile_kit(
     })
 }
 
-/// What runs a plugin's menu entry for a click on PhoeCord's profile buttons, the avatars
+/// What runs a plugin's menu entry for a click on Mugcord's profile buttons, the avatars
 /// (2.4.16) and the role pills button (P.1): picked on each click, in process when this launch
 /// runs the plugins, else through the proxy's loader IPC, whose windows come back through
 /// [`relay_windows`].
@@ -2359,7 +2359,7 @@ fn located_img_picture(base: usize) -> Result<crate::hooks::image::ImgPicture, S
     })
 }
 
-/// What stands behind PhoeCord's switches: one for the process, shared by the settings page and
+/// What stands behind Mugcord's switches: one for the process, shared by the settings page and
 /// the account panel, because there is one click handler. The first call sets it.
 pub fn settings_host_of_process()
 -> Result<std::sync::Arc<crate::hooks::settings_host::Host>, String> {
@@ -2394,7 +2394,7 @@ pub fn settings_host_of_process()
         // draw.
         unsafe { crate::hooks::chat_bar::redraw(app) };
     });
-    // The buttons of PhoeCord's pages (2.3.24): a click on a block says only its key. The
+    // The buttons of Mugcord's pages (2.3.24): a click on a block says only its key. The
     // settings view is not rendered again by itself (0.9.3, the every-other-click report): the
     // click marks it dirty.
     let buttons = host.clone();
@@ -2411,7 +2411,7 @@ pub fn settings_host_of_process()
     Ok(host.clone())
 }
 
-/// PhoeCord's settings section on Linux (3.4.4), prepared into `set` with the other UI hooks:
+/// Mugcord's settings section on Linux (3.4.4), prepared into `set` with the other UI hooks:
 /// the section render and the pane's title as detours, the sidebar's list call afterwards
 /// ([`start_linux_settings`]). As on Windows (`entry::install_settings_page`), without the
 /// sidebar no page can be opened, so any of its parts missing leaves the section off.
@@ -2909,7 +2909,7 @@ pub struct MacSettings {
     image_end: usize,
 }
 
-/// Points the sidebar's list call at PhoeCord's section, once the page render it opens is hooked.
+/// Points the sidebar's list call at Mugcord's section, once the page render it opens is hooked.
 #[cfg(target_os = "macos")]
 pub fn start_macos_settings(log: &Logger, s: MacSettings) {
     // The Sessions, Experiments, Implicit Friends and QuestMaster pages ask their plugin in the
@@ -2925,7 +2925,7 @@ pub fn start_macos_settings(log: &Logger, s: MacSettings) {
             s.list_call
         )),
         Err(e) => log.log(&format!(
-            "settings sidebar: not installed ({e}); PhoeCord's pages cannot be opened"
+            "settings sidebar: not installed ({e}); Mugcord's pages cannot be opened"
         )),
     }
 }
@@ -2952,7 +2952,7 @@ pub struct LinuxSettings {
     base: usize,
 }
 
-/// Points the sidebar's list call at PhoeCord's section, once the page render it opens is hooked.
+/// Points the sidebar's list call at Mugcord's section, once the page render it opens is hooked.
 #[cfg(target_os = "linux")]
 pub fn start_linux_settings(log: &Logger, s: LinuxSettings) {
     let (load, bytes, reg) = s.load;
@@ -2966,7 +2966,7 @@ pub fn start_linux_settings(log: &Logger, s: LinuxSettings) {
             load - s.base
         )),
         Err(e) => log.log(&format!(
-            "settings sidebar: not installed ({e}); PhoeCord's pages cannot be opened"
+            "settings sidebar: not installed ({e}); Mugcord's pages cannot be opened"
         )),
     }
 }
@@ -3063,7 +3063,7 @@ pub fn prepare_unix_menus(
         return None;
     };
     // A build whose builders inline `Vec<MenuItem>::push` (2.0.101652, task 2.4.34): the push
-    // names are the client's grow, and PhoeCord's records go into the finished Vecs. Grow mode has
+    // names are the client's grow, and Mugcord's records go into the finished Vecs. Grow mode has
     // System V entries (Linux) and no arm64 ones yet.
     let grows = crate::structural::layouts()
         .is_some_and(|l| l.menu_push_grows.as_ref().ok() == Some(&true));
@@ -3074,7 +3074,7 @@ pub fn prepare_unix_menus(
             );
             return None;
         }
-        log.log("context menu: the menu builders inline their push; PhoeCord's entries go into the built menus");
+        log.log("context menu: the menu builders inline their push; Mugcord's entries go into the built menus");
     }
     let found = |name: &str| {
         crate::structural::current()
@@ -3125,7 +3125,7 @@ pub fn prepare_unix_menus(
                     }
                 },
             },
-            // Discord 2.0.x's server menu: PhoeCord's entries in one submenu, clicks through the
+            // Discord 2.0.x's server menu: Mugcord's entries in one submenu, clicks through the
             // menu's id dispatcher (2.4.33), as on Windows.
             (MenuKind::Server, closure) => {
                 match (found("server_menu_dispatch"), found("server_menu_submenu")) {
@@ -3178,7 +3178,7 @@ pub fn prepare_unix_menus(
                 hide: None,
                 grows: None,
             }),
-            // The server menu with no push helper (Linux 2.0.101652): its PhoeCord record goes into
+            // The server menu with no push helper (Linux 2.0.101652): its Mugcord record goes into
             // its finished records, as on Windows.
             #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
             Err(e) if matches!(ids, IdSource::Dispatcher { .. }) => {
@@ -3188,7 +3188,7 @@ pub fn prepare_unix_menus(
                 match server_records(scan, base, &found) {
                     Ok(records) => {
                         log.log(&format!(
-                            "context menu: server menu without a push helper ({e}); its PhoeCord record goes into its {:#x}-byte records",
+                            "context menu: server menu without a push helper ({e}); its Mugcord record goes into its {:#x}-byte records",
                             records.size
                         ));
                         targets.push(MenuTarget {
@@ -5745,7 +5745,7 @@ pub fn spotify_player_surface(
         Ok(images) => builders = builders.with_images(images),
         Err(e) => log.log(&format!("spotify player: no cover ({e})")),
     }
-    // The buttons are PhoeCord's icons, else the client's nearest, else their glyphs.
+    // The buttons are Mugcord's icons, else the client's nearest, else their glyphs.
     if let Err(e) = crate::ui::spotify_icons::start() {
         log.log(&format!("spotify player: no icons of its own ({e})"));
     }
@@ -6719,7 +6719,7 @@ fn body_tint_hook(base: usize, log: &Logger, config: &phoecord_transport::config
 
 /// IrcColors' colour, the pronouns and the header marks where message headers are UI nodes
 /// (Discord 2.0.x, [`crate::hooks::header_nodes`]): a detour on the name producers and the name
-/// calls pointed at PhoeCord's, where the structural locators found them. Whether they are in.
+/// calls pointed at Mugcord's, where the structural locators found them. Whether they are in.
 #[cfg(all(windows, target_arch = "x86_64"))]
 fn header_nodes_hook(
     base: usize,
@@ -7560,7 +7560,7 @@ pub fn edit_history_rows(
 
 /// The settings of the 2.4.9 row: `[plugins.message_logger]`'s `deleteStyle`, `inlineEdits` and
 /// `collapseDeleted` (Vencord's names; `deleteStyle` defaults to `overlay` and `inlineEdits` to off, as the settings list shows),
-/// PhoeCord's `editStyle` (`below`, the default, or `above`, Vencord's look),
+/// Mugcord's `editStyle` (`below`, the default, or `above`, Vencord's look),
 /// the "Translate" button while Translate is on, and where the row's message text starts.
 pub fn row_settings(config: &phoecord_transport::config::Config) -> crate::ui::row_ui::RowSettings {
     use crate::ui::row_ui::{DeleteStyle, RowSettings};
