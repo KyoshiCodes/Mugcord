@@ -771,7 +771,7 @@ fn what_batches_cost() {
     measure("READY that no plugin wants", 100_000, &ready);
 }
 
-/// `/phoecord` is in the client's list of commands, and `/phoecord toggle`, sent as the form the
+/// `/mugcord` is in the client's list of commands, and `/mugcord toggle`, sent as the form the
 /// client makes of it, is answered here, takes effect at once and is kept.
 #[test]
 fn the_toggle_command_switches_a_plugin_and_never_leaves() {
@@ -830,7 +830,7 @@ fn the_toggle_command_switches_a_plugin_and_never_leaves() {
         .on_dispatch(GUEST, &batch(answer(1, 200, empty)))
         .unwrap();
     let list = body(wire::records(&new).unwrap().next().unwrap());
-    assert_eq!(list["application_commands"][0]["name"], "phoecord");
+    assert_eq!(list["application_commands"][0]["name"], "mugcord");
 
     let form = |name: &str| {
         let payload = json!({
@@ -849,7 +849,7 @@ fn the_toggle_command_switches_a_plugin_and_never_leaves() {
     };
     assert_eq!(send(2, "giphy"), Invoke::Pass, "somebody else's command");
     for (id, on) in [(3, false), (4, true)] {
-        assert!(matches!(send(id, "phoecord"), Invoke::Answer { .. }));
+        assert!(matches!(send(id, "mugcord"), Invoke::Answer { .. }));
         assert_eq!(bridge.engine().cfg().is_enabled("message_logger"), on);
         let saved = Config::load(&test.dir.join("config.toml")).unwrap();
         assert_eq!(saved.is_enabled("message_logger"), on);

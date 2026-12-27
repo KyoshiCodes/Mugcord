@@ -46,7 +46,7 @@ pub struct Env {
     /// shortcuts, Discord's own settings, the system updater). Set by [`Env::system`] from the
     /// running executable; a field so tests inject it.
     pub portable: bool,
-    /// Where the loader inside Discord keeps its log and caches: `%LOCALAPPDATA%\Mugcord` on
+    /// Where the loader inside Discord keeps its log and caches: `%LOCALAPPDATA%\PhoeCord` on
     /// Windows (also the default folder of the program itself), else the data folder.
     pub loader_dir: PathBuf,
 }
@@ -701,7 +701,7 @@ pub mod fake {
             applications_dir: root.join("home/.local/share/applications"),
             portable: false,
             loader_dir: match os {
-                Os::Windows => root.join("local/Mugcord"),
+                Os::Windows => root.join("local/PhoeCord"),
                 _ => root.join("data/phoecord"),
             },
         }
@@ -710,7 +710,7 @@ pub mod fake {
     #[test]
     fn finds_the_proxy_under_a_cyrillic_user_name() {
         assert!(LIST_PROXIES.starts_with("[Console]::OutputEncoding = [Text.Encoding]::UTF8;"));
-        let exe = "C:\\Users\\Имя\\AppData\\Local\\Mugcord\\phoecord.exe";
+        let exe = "C:\\Users\\Имя\\AppData\\Local\\PhoeCord\\phoecord.exe";
         let listing = format!("10\t\"{exe}\" run\r\n");
         assert_eq!(
             select_proxy_pids(&listing, &[PathBuf::from(exe)], Os::Windows, 1),
@@ -729,18 +729,18 @@ pub mod fake {
 
     #[test]
     fn selects_only_our_own_searches_ahead_of_a_start() {
-        let exes = [PathBuf::from("C:/Users/a b/Mugcord/phoecord.exe")];
+        let exes = [PathBuf::from("C:/Users/a b/PhoeCord/phoecord.exe")];
         let listing = [
-            r#"10	"C:\Users\a b\Mugcord\phoecord.exe" warm-client"#,
-            r#"11	"C:\Users\a b\Mugcord\phoecord.exe" run"#,
+            r#"10	"C:\Users\a b\PhoeCord\phoecord.exe" warm-client"#,
+            r#"11	"C:\Users\a b\PhoeCord\phoecord.exe" run"#,
             r#"12	"C:\Users\a b\Temp\nsh1A2.tmp\warm-phoecord.exe" warm-client"#,
             r#"13	"D:\portable\phoecord.exe" warm-client"#,
             r#"14	"C:\Users\a b\Temp\warm-phoecord.exe" warm-client"#,
             r#"15	"C:\Users\a b\Temp\nsx.tmp\more.tmp\warm-phoecord.exe" warm-client"#,
             r#"16	"D:\Temp\nsh1A2.tmp\warm-phoecord.exe" warm-client"#,
-            r#"17	C:\Users\a b\Mugcord\phoecord.exe warm-client "C:\x\Discord.exe""#,
+            r#"17	C:\Users\a b\PhoeCord\phoecord.exe warm-client "C:\x\Discord.exe""#,
             r#"18	"C:\Users\a b\Temp\nsh1A2.tmp\warm-phoecord.exe" run"#,
-            r#"99	"C:\Users\a b\Mugcord\phoecord.exe" warm-client"#,
+            r#"99	"C:\Users\a b\PhoeCord\phoecord.exe" warm-client"#,
         ]
         .join("\n");
         for temp in ["C:\\Users\\a b\\Temp", "c:/users/a b/temp/"] {

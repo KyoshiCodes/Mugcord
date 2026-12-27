@@ -1,4 +1,4 @@
-//! The window in portable mode (Mugcord Portable M5): the same window on the same paths
+//! The window in portable mode (PhoeCord Portable M5): the same window on the same paths
 //! (`Paths::resolve` and `Env::system` already follow `phoecord_core::portable`), minus every
 //! action that would write to the PC. Decided in one place so the tabs only ask [`Actions`].
 

@@ -339,7 +339,7 @@ mod on_windows {
             );
             assert_eq!(
                 a.to_str().unwrap(),
-                r#"/d /s /c ""C:\Windows\System32\net.exe" stop MugcordFlow /y & "C:\Windows\System32\sc.exe" delete MugcordFlow & rd /s /q "C:\Program Files\PhoeCord Flow"""#
+                r#"/d /s /c ""C:\Windows\System32\net.exe" stop PhoeCordFlow /y & "C:\Windows\System32\sc.exe" delete PhoeCordFlow & rd /s /q "C:\Program Files\PhoeCord Flow"""#
             );
         }
 
@@ -430,7 +430,7 @@ mod tests {
         }
         let zip = z.finish().unwrap().into_inner();
         let sums = format!(
-            "{}  Mugcord_1.5.0_x64-setup.exe\n{}  phoecord-flow-1.5.0.zip\n",
+            "{}  PhoeCord_1.5.0_x64-setup.exe\n{}  phoecord-flow-1.5.0.zip\n",
             "0".repeat(64),
             update::sha256_hex(&zip)
         )

@@ -512,7 +512,7 @@ mod tests {
 
             let calls = sys.calls();
             let undo_call = match os {
-                Os::Windows => "run_key_delete Mugcord",
+                Os::Windows => "run_key_delete PhoeCord",
                 Os::MacOs => "launchctl_unload",
                 Os::Linux => "systemd_disable phoecord.service",
             };
@@ -658,7 +658,7 @@ mod tests {
         assert!(sys.calls().contains(&"stop_warming".to_string()));
         assert_eq!(
             tree(t.path()),
-            ["local", "local/Mugcord", "local/Mugcord/phoecord.exe"]
+            ["local", "local/PhoeCord", "local/PhoeCord/phoecord.exe"]
         );
         // Installed somewhere else, the folder goes too.
         std::fs::remove_file(&program).unwrap();

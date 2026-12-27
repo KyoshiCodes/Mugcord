@@ -79,9 +79,7 @@ fn start() -> anyhow::Result<()> {
             false
         });
     if all_off {
-        log::line(
-            "two bad starts in a row: all plugins are off, /phoecord toggle brings them back",
-        );
+        log::line("two bad starts in a row: all plugins are off, /mugcord toggle brings them back");
     }
 
     let bridge = engine::bridge(names, &app.files, all_off).context("engine")?;
@@ -98,7 +96,7 @@ fn start() -> anyhow::Result<()> {
     }
     // SAFETY: as above.
     let page = unsafe { page(env, &app, calls, all_off, record == Some(true)) };
-    // The plugins work without it, and `/phoecord` switches them.
+    // The plugins work without it, and `/mugcord` switches them.
     log::line(&match page {
         Ok(()) => "settings page: ready".to_string(),
         Err(e) => format!("no settings page: {e:#}"),

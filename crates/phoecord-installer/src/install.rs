@@ -216,7 +216,7 @@ mod tests {
     #[test]
     fn windows_sets_run_key() {
         let (_t, e, sys, _r) = run(Os::Windows);
-        let want = format!("run_key_set Mugcord \"{}\" run", e.proxy_exe.display());
+        let want = format!("run_key_set PhoeCord \"{}\" run", e.proxy_exe.display());
         assert!(sys.calls().contains(&want), "{:?}", sys.calls());
     }
 

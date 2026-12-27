@@ -513,12 +513,12 @@ fn notice_box(text: &str, error: bool) {
     }
     let body = if error {
         format!(
-            "{text}\n\nThe log to send: data\\phoecord\\portable.log (in the Mugcord Portable folder)."
+            "{text}\n\nThe log to send: data\\phoecord\\portable.log (in the PhoeCord Portable folder)."
         )
     } else {
         text.to_string()
     };
-    message_box("Mugcord Portable", &body, error);
+    message_box("PhoeCord Portable", &body, error);
 }
 
 /// A plain message box; returns when it is closed.
@@ -628,13 +628,13 @@ fn dispatch(cli: Cli, paths: Paths, resolved: &Resolved, l10n: &Localizer) -> Re
     // window all pass `run` or `launch` explicitly, so this is only someone opening the program.
     let Some(cmd) = cli.cmd else {
         println!("{}", l10n.t("cli-intro").trim_end());
-        // Mugcord Portable: the program in `app\` was double-clicked. Its window would close at
+        // PhoeCord Portable: the program in `app\` was double-clicked. Its window would close at
         // once with nothing started; say what to open instead.
         if phoecord_core::portable::current().is_some() && detach::opened_by_double_click() {
             tracing::info!("portable: started with no command (a double click); nothing to do");
             portable_notice(
-                "phoecord.exe is the engine of Mugcord Portable and starts nothing by itself.\n\n\
-                 Start \"Mugcord Portable.exe\" (in the folder above app\\) instead.",
+                "phoecord.exe is the engine of PhoeCord Portable and starts nothing by itself.\n\n\
+                 Start \"PhoeCord Portable.exe\" (in the folder above app\\) instead.",
             );
         }
         return Ok(());
@@ -1046,7 +1046,7 @@ async fn run(
     timing::step("Discord autostart entries");
     let cfg = Config::load_or_init(&paths.config)?;
     // Early-access Phoenix (ordinary Discord's own): Mugcord's own Phoenix install into `clients`
-    // once, and the "Discord Phoenix (Mugcord)" shortcut for it.
+    // once, and the "Discord Phoenix (PhoeCord)" shortcut for it.
     let mut cfg = early_access::startup(&paths, &cfg, l10n).unwrap_or(cfg);
     timing::step("config and early-access shortcuts");
     // Portable mode (M7): a launch never goes through a proxy this folder did not start (the
@@ -2569,7 +2569,7 @@ fn setup(
         }
     };
     // The early-access Phoenix (ordinary Discord's own) is started by the "Discord Phoenix
-    // (Mugcord)" shortcut like any Phoenix; a loader DLL beside it would never be loaded.
+    // (PhoeCord)" shortcut like any Phoenix; a loader DLL beside it would never be loaded.
     let early = chosen
         .as_ref()
         .is_some_and(phoecord_installer::discover::is_early_access);

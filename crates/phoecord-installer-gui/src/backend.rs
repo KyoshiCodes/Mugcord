@@ -86,7 +86,7 @@ impl Mode {
                 start_menu: s.join("start-menu"),
                 applications_dir: s.join("applications"),
                 portable: false,
-                loader_dir: s.join("local/Mugcord"),
+                loader_dir: s.join("local/PhoeCord"),
             },
             None => Env::system()?,
         };
@@ -671,7 +671,7 @@ impl Backend {
                 let env = b.mode.env()?;
                 if env.skip_host_write("uninstall (nothing was installed on this PC)") {
                     anyhow::bail!(
-                        "portable mode: nothing was installed on this PC; delete the Mugcord Portable folder to remove it"
+                        "portable mode: nothing was installed on this PC; delete the PhoeCord Portable folder to remove it"
                     );
                 }
                 let sys = b.mode.system();

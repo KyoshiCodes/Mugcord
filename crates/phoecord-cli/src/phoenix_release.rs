@@ -535,7 +535,7 @@ impl ProgressLines {
     }
 }
 
-/// The exit code of a failed `phoecord phoenix install` (the contract of Mugcord Portable's
+/// The exit code of a failed `phoecord phoenix install` (the contract of PhoeCord Portable's
 /// launcher): 10 network, 11 hash mismatch or a package that is not one, 12 disk (full, not
 /// writable), 1 anything else.
 pub(crate) fn install_exit_code(e: &anyhow::Error) -> i32 {

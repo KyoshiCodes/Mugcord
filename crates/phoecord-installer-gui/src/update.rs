@@ -37,7 +37,7 @@ pub enum CheckState {
         version: String,
         page: String,
     },
-    /// Portable mode: the Mugcord Portable launcher updates, not the window.
+    /// Portable mode: the PhoeCord Portable launcher updates, not the window.
     Portable,
     Failed(String),
 }

@@ -26,7 +26,7 @@ pub fn new_keystore() -> anyhow::Result<Vec<u8>> {
     params.distinguished_name = rcgen::DistinguishedName::new();
     params
         .distinguished_name
-        .push(rcgen::DnType::CommonName, "Mugcord Android");
+        .push(rcgen::DnType::CommonName, "PhoeCord Android");
     let certificate = params.self_signed(&key)?;
 
     let chain = PrivateKeyChain::new(

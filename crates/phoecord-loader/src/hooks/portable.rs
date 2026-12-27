@@ -1,4 +1,4 @@
-//! Portable mode's credential redirect (Mugcord Portable, M8), as import-table hooks on the
+//! Portable mode's credential redirect (PhoeCord Portable, M8), as import-table hooks on the
 //! client's own exe.
 //!
 //! * **M8, sign-in only in the folder.** Phoenix keeps its token in Windows Credential Manager,

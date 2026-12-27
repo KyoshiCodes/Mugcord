@@ -1,5 +1,5 @@
 //! 5.2.3: after two starts in a row that crashed or hung, the plugins are switched off, so that
-//! one that breaks Discord cannot keep the user out of the chat where `/phoecord toggle` is typed.
+//! one that breaks Discord cannot keep the user out of the chat where `/mugcord toggle` is typed.
 //!
 //! Nobody watches the app from outside here, so each start asks Android how the last one ended
 //! (`ActivityManager.getHistoricalProcessExitReasons`, Android 11 and later). Only a crash or a

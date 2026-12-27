@@ -1,4 +1,4 @@
-//! Portable mode (groundwork for Mugcord Portable, plan `phoecord-portable` M1; Windows only).
+//! Portable mode (groundwork for PhoeCord Portable, plan `phoecord-portable` M1; Windows only).
 //!
 //! A file `portable.txt` beside the running `phoecord.exe`, or one folder up (the layout
 //! `<root>\app\phoecord.exe` + `<root>\portable.txt`), makes Mugcord run from the folder that

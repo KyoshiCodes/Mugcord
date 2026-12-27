@@ -125,7 +125,7 @@ fn report(discord: &Discord, check: &Check, tried: bool) -> String {
         text += &format!("| {} | {} |\n", part.name, found.replace('|', "\\|"));
     }
     if check.fits() && !check.has_page() {
-        text += "\nWithout the settings page: plugins are switched with `/phoecord`.\n";
+        text += "\nWithout the settings page: plugins are switched with `/mugcord`.\n";
     }
     if check.fits() && !tried {
         text += "\nNext: install it and see it work in Phoenix. Only then add the version to \

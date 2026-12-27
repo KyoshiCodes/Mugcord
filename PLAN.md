@@ -52,12 +52,12 @@ Out of scope for now (later phases):
 ## Phases
 ## Phase 1: Brand rebrand + CLI art + Jarvis HUD (this run)
 Goal: Mugcord looks like Mugcord everywhere a user reads it.
-- [ ] Rebrand user-visible strings in all 6 locale bundles (brand name only)
-- [ ] Rebrand Rust display strings (loader menus/titles, installer GUI, plugin authors)
-- [ ] CLI `banner` art: Mugcord wordmark + mug, root beer colors, on help/banner
-- [ ] `jarvis` preset in effects (plugin + overlay colors/behaviour, tests)
-- [ ] `themes/jarvis.toml` + `themes/mug.toml` + docs pages
-- [ ] Docs: README, MUGCORD_HANDOFF, docs/themes/jarvis.md, CHANGELOG Unreleased
+- [x] Rebrand user-visible strings in all 6 locale bundles (brand name only)
+- [x] Rebrand Rust display strings (loader menus/titles, installer GUI, plugin authors)
+- [x] CLI `banner` art: Mugcord wordmark + mug, root beer colors, on help/banner
+- [x] `jarvis` preset in effects (plugin + overlay colors/behaviour, tests)
+- [x] `themes/jarvis.toml` + `themes/mug.toml` + docs pages
+- [x] Docs: README, MUGCORD_HANDOFF, docs/themes/jarvis.md, CHANGELOG Unreleased
 - [ ] All checks pass; branch pushed, PR merged, CI green
 Acceptance: `phoecord --help` and every GUI/message string read Mugcord; `banner` shows the
 art; the client can enable the Jarvis theme and preset; checks/CI green.

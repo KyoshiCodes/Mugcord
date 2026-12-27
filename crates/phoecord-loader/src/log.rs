@@ -1,4 +1,4 @@
-//! Append-only log file of the loader: `%LOCALAPPDATA%\Mugcord\loader.log` on Windows,
+//! Append-only log file of the loader: `%LOCALAPPDATA%\PhoeCord\loader.log` on Windows,
 //! `loader.log` in Mugcord's data folder on Linux and macOS ([`linux_data_dir`], [`mac_data_dir`]: where the proxy and the
 //! CLI keep `ca.pem` and the plugins, `~/.local/share/phoecord` by default).
 //!
@@ -14,7 +14,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-/// `<local app data>/Mugcord/loader.log`.
+/// `<local app data>/PhoeCord/loader.log`.
 pub fn log_path(local_app_data: Option<OsString>) -> Option<PathBuf> {
     let base = PathBuf::from(local_app_data?);
     (!base.as_os_str().is_empty()).then(|| base.join("PhoeCord").join("loader.log"))
@@ -273,7 +273,9 @@ mod tests {
     fn path_layout() {
         assert_eq!(
             log_path(Some("C:/Users/x/AppData/Local".into())),
-            Some(PathBuf::from("C:/Users/x/AppData/Local/Mugcord/loader.log"))
+            Some(PathBuf::from(
+                "C:/Users/x/AppData/Local/PhoeCord/loader.log"
+            ))
         );
         assert_eq!(log_path(None), None);
         assert_eq!(log_path(Some("".into())), None);

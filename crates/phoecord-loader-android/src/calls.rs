@@ -1128,7 +1128,7 @@ impl Calls {
             self.draw(env, handle, outer != 0);
             self.review(env, handle, outer != 0);
             self.ask(env, handle, outer != 0);
-            // `/phoecord` may have changed it.
+            // `/mugcord` may have changed it.
             if self.painter.started() {
                 self.painter.set(self.plugins.paint());
             }

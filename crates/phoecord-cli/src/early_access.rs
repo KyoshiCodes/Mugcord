@@ -1,6 +1,6 @@
 //! `run` and `launch`'s side of early-access Phoenix inside ordinary Stable Discord
 //! (`phoecord_installer::early_access`): adopt Mugcord's own install into `clients` once, keep
-//! the "Discord Phoenix (Mugcord)" shortcut for the early-access Phoenix, and start the early
+//! the "Discord Phoenix (PhoeCord)" shortcut for the early-access Phoenix, and start the early
 //! access Phoenix when ordinary Discord is switched to it. Nothing of Mugcord's is placed in
 //! Discord's folder: Mugcord loads through `phoecord launch` only.
 
@@ -35,7 +35,7 @@ fn skip_in_portable(portable: bool) -> bool {
 
 /// Once per start of `run`, `launch` or `setup` (Windows): moves Mugcord's own Phoenix install
 /// into `clients` the first time (saving the config), and, on a PC where Mugcord is set up and
-/// has an early-access Phoenix, makes sure the "Discord Phoenix (Mugcord)" shortcut is there
+/// has an early-access Phoenix, makes sure the "Discord Phoenix (PhoeCord)" shortcut is there
 /// (also when an earlier build removed or retargeted it). Returns the config to go on with when
 /// it changed.
 pub(crate) fn startup(paths: &Paths, cfg: &Config, l10n: &Localizer) -> Option<Config> {
@@ -90,7 +90,7 @@ pub(crate) fn startup(paths: &Paths, cfg: &Config, l10n: &Localizer) -> Option<C
 }
 
 /// Linux: on a PC where Mugcord is set up (its install log has entries) and a Phoenix is found,
-/// keeps the "Discord Phoenix (Mugcord)" `.desktop` entries in `~/.local/share/applications`.
+/// keeps the "Discord Phoenix (PhoeCord)" `.desktop` entries in `~/.local/share/applications`.
 fn linux_startup(cfg: &Config) {
     let Ok(env) = Env::system() else { return };
     if !InstallLog::in_dir(&env.data_dir)
@@ -136,7 +136,7 @@ fn shortcut_icons(env: &Env, cfg: &Config) {
     }
 }
 
-/// The "Discord Phoenix (Mugcord)" shortcut for the early-access Phoenix, and a second one for
+/// The "Discord Phoenix (PhoeCord)" shortcut for the early-access Phoenix, and a second one for
 /// Mugcord's own install when that is still listed.
 fn shortcuts(env: &Env, cfg: &Config) {
     let clients = discover::discover_with(&cfg.clients);

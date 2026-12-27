@@ -40,7 +40,7 @@ test("titles and descriptions fit a search result", () => {
 });
 
 test("the names of buttons come from the app, in the page's language", () => {
-  assert.equal(withAppText("en", "**{gui-install-action}**"), "**Install PhoeCord**");
+  assert.equal(withAppText("en", "**{gui-install-action}**"), "**Install Mugcord**");
   assert.equal(withAppText("tr", "{gui-phoenix-install-action|Stable}"), "Discord Phoenix Stable sürümünü kur");
   assert.throws(() => appText("en", "no-such-button"));
   for (const lang of LANGS) {

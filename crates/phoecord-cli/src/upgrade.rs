@@ -193,7 +193,7 @@ fn apply_while_idle(paths: &Paths, u: &Updater<'_>) {
     }
 }
 
-/// Start of `phoecord launch` (the "Discord Phoenix (Mugcord)" shortcut): a downloaded, verified
+/// Start of `phoecord launch` (the "Discord Phoenix (PhoeCord)" shortcut): a downloaded, verified
 /// update is installed first when no Discord runs ([`update::apply_at_launch`]); the setup then
 /// starts this launch again through the new build (`/LAUNCHCLIENT`, [`resume_launch`]). `env` is
 /// what picked the client and must come back with it. `true`: the setup took over, exit now.

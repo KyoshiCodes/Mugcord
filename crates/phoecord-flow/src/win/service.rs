@@ -1,4 +1,4 @@
-//! `MugcordFlow` as Windows' service manager sees it.
+//! `PhoeCordFlow` as Windows' service manager sees it.
 
 use super::pipe::Event;
 use super::{wide, winws};

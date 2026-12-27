@@ -5,7 +5,7 @@
 //! sign-in the plain client starts, without Mugcord. With this option on:
 //!
 //! * Mugcord writes its own Run value ([`VALUE_NAME`]) that runs the command of the "Discord
-//!   (Mugcord)" shortcut for the picked install;
+//!   (PhoeCord)" shortcut for the picked install;
 //! * Discord's own Run values are removed, each one logged as a [`Step::DiscordRunKeyRemoved`], and
 //!   Discord's `OPEN_ON_STARTUP` in its `settings.json` is set to `false` (logged too), because
 //!   Discord writes its Run value again whenever that setting is on;
@@ -32,7 +32,7 @@ use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 
 /// Mugcord's Run value.
-pub const VALUE_NAME: &str = "Mugcord Discord";
+pub const VALUE_NAME: &str = "PhoeCord Discord";
 /// The Run values Discord's own clients write.
 pub const DISCORD_VALUES: [&str; 4] = [
     "Discord",
@@ -68,7 +68,7 @@ pub enum Outcome {
 
 /// The command Mugcord's Run value runs: `"<phoecord.exe>" launch --channel <c>`, plus
 /// `--client "<folder>"` for an install that is not the first of its channel. Exactly what the
-/// "Discord (Mugcord)" shortcut runs.
+/// "Discord (PhoeCord)" shortcut runs.
 #[must_use]
 pub fn command(env: &Env, t: &Target) -> String {
     format!(
@@ -547,9 +547,9 @@ mod tests {
             ("discordcanary", UPDATE),
             ("DiscordPTB", UPDATE),
             ("DiscordDevelopment", UPDATE),
-            ("Mugcord", r#""C:\p\phoecord.exe" run"#),
+            ("PhoeCord", r#""C:\p\phoecord.exe" run"#),
             (
-                "Mugcord Discord",
+                "PhoeCord Discord",
                 r#""C:\p\phoecord.exe" launch --channel stable"#,
             ),
             ("Discord", "C:\\tools\\other.exe"),
@@ -634,7 +634,7 @@ mod tests {
                 removed: vec!["Discord".into(), "DiscordCanary".into()]
             }
         );
-        assert_eq!(names(&sys), ["Mugcord Discord", "Steam"]);
+        assert_eq!(names(&sys), ["PhoeCord Discord", "Steam"]);
         assert!(is_on(&e));
         assert_eq!(restore_list(&log.read().unwrap()).len(), 2);
 
@@ -870,7 +870,7 @@ mod tests {
         .unwrap();
         assert!(matches!(r.discord_autostart, Some(Outcome::Enabled { .. })));
         assert!(seen.contains(&(Phase::DiscordAutostart, PhaseState::Done)));
-        assert_eq!(names(&sys), ["Mugcord", "Mugcord Discord", "Steam"]);
+        assert_eq!(names(&sys), ["PhoeCord", "PhoeCord Discord", "Steam"]);
         crate::uninstall::uninstall_all(&e, &sys).unwrap();
         let mut now = sys.run_values.borrow().clone();
         let mut want = before;

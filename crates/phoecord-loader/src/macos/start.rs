@@ -34,7 +34,7 @@ pub fn is_client_exe(exe: &str) -> bool {
 }
 
 /// Whether `exe` belongs to Mugcord itself: `PhoeCord.app` (the window, the `phoecord` proxy) or
-/// one of its launcher bundles (`Discord <channel> (Mugcord).app`, executable `launch`). They match
+/// one of its launcher bundles (`Discord <channel> (PhoeCord).app`, executable `launch`). They match
 /// [`is_client_exe`]'s shape, and the proxy starts Phoenix with `DYLD_INSERT_LIBRARIES` in an
 /// environment that Mugcord's own helpers share, so without this check the loader would start
 /// (and log, and scan) in them for nothing. Only the bundle's name counts: Mugcord's data folder,
@@ -46,7 +46,7 @@ pub fn is_phoecord_exe(exe: &str) -> bool {
     else {
         return false;
     };
-    app == "PhoeCord.app" || app.ends_with("(Mugcord).app")
+    app == "PhoeCord.app" || app.ends_with("(PhoeCord).app")
 }
 
 /// The decision, from the executable's path, the process's arguments and its environment.
@@ -102,7 +102,7 @@ mod tests {
         for own in [
             "/Applications/PhoeCord.app/Contents/MacOS/phoecord",
             "/Applications/PhoeCord.app/Contents/MacOS/phoecord-installer",
-            "/Users/u/Applications/Discord Phoenix (Mugcord).app/Contents/MacOS/launch",
+            "/Users/u/Applications/Discord Phoenix (PhoeCord).app/Contents/MacOS/launch",
         ] {
             assert!(is_client_exe(own), "{own} has the client's shape");
             assert!(is_phoecord_exe(own));

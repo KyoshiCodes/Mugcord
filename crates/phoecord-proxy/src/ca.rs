@@ -20,7 +20,7 @@ pub const CONSTRAINED_TO: &[&str] = &["discord.com", "discordapp.com", "discord.
 const LEAF_VALID: Duration = Duration::days(90);
 /// A kept certificate with less than this left is made again (a proxy can run for months).
 const LEAF_RENEW: Duration = Duration::days(30);
-pub const CA_NAME: &str = "Mugcord local CA (this computer only)";
+pub const CA_NAME: &str = "PhoeCord local CA (this computer only)";
 
 pub struct Authority {
     issuer: Issuer<'static, KeyPair>,
@@ -40,7 +40,7 @@ fn ca_params() -> Result<CertificateParams> {
     let mut p = CertificateParams::new(Vec::<String>::new())?;
     let mut dn = DistinguishedName::new();
     dn.push(DnType::CommonName, CA_NAME);
-    dn.push(DnType::OrganizationName, "Mugcord");
+    dn.push(DnType::OrganizationName, "PhoeCord");
     p.distinguished_name = dn;
     p.is_ca = IsCa::Ca(BasicConstraints::Constrained(0));
     p.key_usages = vec![

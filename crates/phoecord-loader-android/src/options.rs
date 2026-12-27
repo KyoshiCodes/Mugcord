@@ -83,17 +83,17 @@ const ELSEWHERE: [(&str, &str, &str); 3] = [
     (
         "block_keywords",
         "blockedWords",
-        "Changed with /phoecord blockword in any chat",
+        "Changed with /mugcord blockword in any chat",
     ),
     (
         "keyword_notify",
         "keywords",
-        "Changed with /phoecord keyword in any chat",
+        "Changed with /mugcord keyword in any chat",
     ),
     (
         "keyword_notify",
         "servers",
-        "Changed with /phoecord keyword action:watch in a chat of the server",
+        "Changed with /mugcord keyword action:watch in a chat of the server",
     ),
 ];
 const EMPTY: &str = "Empty";

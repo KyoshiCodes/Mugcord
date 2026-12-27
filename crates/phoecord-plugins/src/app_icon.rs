@@ -2,7 +2,7 @@
 //!
 //! No icon is shipped: `phoecord launch` (`phoecord-cli`'s `app_icon`, Windows) reads the icon out
 //! of the client's own exe on this PC, recolours it here and writes `<data>/app-icon/<name>.ico`.
-//! The "Discord Phoenix (Mugcord)" shortcuts (Start menu, desktop, a pin on the taskbar) and the
+//! The "Discord Phoenix (PhoeCord)" shortcuts (Start menu, desktop, a pin on the taskbar) and the
 //! running window (`phoecord_loader::taskbar`) then show that file. Discord's own files and
 //! shortcuts are not touched, and with the plugin off the client's icon comes back.
 //!

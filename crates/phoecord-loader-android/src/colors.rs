@@ -17,7 +17,7 @@ pub const LABEL: &str =
     "Colour. Close Discord and open it again after a change, so that all of it has the new one";
 
 /// The colours to choose on the page, dark ones: Discord's texts stay light. Any other can be
-/// given to `/phoecord clienttheme`.
+/// given to `/mugcord clienttheme`.
 const COLORS: [(&str, &str); 9] = [
     (DEFAULT_COLOR, "Grey, as on the desktop"),
     ("000000", "Black"),

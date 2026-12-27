@@ -82,7 +82,7 @@ pub struct Roots {
     /// macOS: folders holding Discord's channel folders (`discord`, …) with its
     /// `phoenix-<version>/Discord.app` builds (`~/Library/Application Support`, P.89).
     pub mac_support_dirs: Vec<PathBuf>,
-    /// Portable mode: `<root>\phoenix\DiscordPhoenix\app`, Mugcord Portable's own Phoenix. Found
+    /// Portable mode: `<root>\phoenix\DiscordPhoenix\app`, PhoeCord Portable's own Phoenix. Found
     /// whatever `clients` in `config.toml` says (a copied folder or a deleted `data` has none).
     pub portable_phoenix_app: Option<PathBuf>,
 }

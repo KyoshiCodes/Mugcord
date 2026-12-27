@@ -1,4 +1,4 @@
-//! Portable mode's own credential store (Mugcord Portable, M8).
+//! Portable mode's own credential store (PhoeCord Portable, M8).
 //!
 //! Phoenix keeps its sign-in token in Windows Credential Manager (generic credentials whose
 //! target contains [`MARKER`]), which the environment the portable launcher sets does not reach.

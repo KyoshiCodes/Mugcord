@@ -6,7 +6,7 @@ const ICON: &str = "../phoecord-installer-gui/assets/icon/icon.ico";
 
 /// Runs with the rights of whoever starts it. Without a word on that, Windows takes a program with
 /// "installer" in its name for a setup and refuses to start it without administrator rights
-/// (error 740; seen with Mugcord Portable, 2026-12-22).
+/// (error 740; seen with PhoeCord Portable, 2026-12-22).
 const MANIFEST: &str = r#"<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
 <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges>
 <requestedExecutionLevel level="asInvoker" uiAccess="false"/>

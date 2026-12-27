@@ -193,7 +193,7 @@ pub fn on_invoke(bridge: &Bridge, guest: Option<i64>, frame: &[u8]) -> Option<In
     remember(went.account, went.asked);
     bridge.keep(guest, went.effects);
     if went.command && matches!(went.invoke, Invoke::Answer { .. }) {
-        // It may have been `/phoecord toggle`.
+        // It may have been `/mugcord toggle`.
         bridge.follow_config();
     }
     Some(went.invoke)

@@ -25,7 +25,7 @@
 //! client's own startup code runs at all, so every launch felt that same delay in full READY,
 //! member lists, everything (owner, live, 2026-12-05). [`Cache`] fixes this the same way
 //! `crate::structural::Cache` already does for the bigger structural-locator result: the rva is
-//! found once per build and kept in `%LOCALAPPDATA%\Mugcord\access-gate.json`, by file version
+//! found once per build and kept in `%LOCALAPPDATA%\PhoeCord\access-gate.json`, by file version
 //! (the `.text` hash is not known this early either). As in `crate::structural::Cache` (#1160), an
 //! entry is used only by the release and the locator code that wrote it, and only while the code at
 //! its rva is still the code that was found: a rebuilt client of the same version, or a damaged
@@ -464,7 +464,9 @@ mod imp {
             let path = Cache::default_path(Some("C:\\Users\\x\\AppData\\Local".into())).unwrap();
             assert_eq!(
                 path,
-                std::path::PathBuf::from("C:\\Users\\x\\AppData\\Local\\Mugcord\\access-gate.json")
+                std::path::PathBuf::from(
+                    "C:\\Users\\x\\AppData\\Local\\PhoeCord\\access-gate.json"
+                )
             );
         }
     }

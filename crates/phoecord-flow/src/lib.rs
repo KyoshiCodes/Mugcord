@@ -1,4 +1,4 @@
-//! PhoeCord Flow (experimental, `docs/BYPASS.md`): the Windows service `MugcordFlow` that runs
+//! PhoeCord Flow (experimental, `docs/BYPASS.md`): the Windows service `PhoeCordFlow` that runs
 //! Flowseal's `winws2.exe` for Discord's traffic, and what installs and removes it.
 //!
 //! It runs as SYSTEM and is reached by a normal user's programs, so everything here assumes that the

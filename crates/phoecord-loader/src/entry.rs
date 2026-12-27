@@ -65,7 +65,7 @@ pub unsafe extern "system" fn DllMain(module: HMODULE, reason: u32, reserved: *m
                 // client's own sign-in path runs, the same reasoning as `client_state` above.
                 #[cfg(target_arch = "x86_64")]
                 crate::hooks::access_gate::early_install();
-                // Mugcord Portable (M8): Phoenix's token goes to the portable folder, not to the
+                // PhoeCord Portable (M8): Phoenix's token goes to the portable folder, not to the
                 // PC's Credential Manager; only with `PHOECORD_PORTABLE_ROOT` set, first of all
                 // so no read of the real store can come before it.
                 #[cfg(target_arch = "x86_64")]

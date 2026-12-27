@@ -1,4 +1,4 @@
-//! Portable mode's proxy certificate (Mugcord Portable M3, Windows only).
+//! Portable mode's proxy certificate (PhoeCord Portable M3, Windows only).
 //!
 //! **One Mugcord CA per PC** (owner decision 2026-12-13, after the P5 live run on 1.0.5). A
 //! portable folder no longer makes a CA of its own in `<root>\data\phoecord`: [`choose`] picks the
@@ -7,7 +7,7 @@
 //!
 //! 1. the installed Mugcord's CA, `%APPDATA%\phoecord\ca.pem` + `ca.key` (read only, never
 //!    written by portable mode);
-//! 2. the shared portable CA, `%LOCALAPPDATA%\Mugcord-Portable\ca.pem` + `ca.key`: the same folder
+//! 2. the shared portable CA, `%LOCALAPPDATA%\PhoeCord-Portable\ca.pem` + `ca.key`: the same folder
 //!    for every portable folder on the PC, and the one thing portable mode leaves on the PC
 //!    outside its own folder;
 //! 3. none readable: the shared portable CA is created there once (under a lock file, so two
@@ -31,7 +31,7 @@ use std::time::{Duration, Instant};
 pub const MARKER: &str = "proxy-ca.trusted";
 
 /// The shared portable CA's folder under `%LOCALAPPDATA%`.
-pub const SHARED_DIR: &str = "Mugcord-Portable";
+pub const SHARED_DIR: &str = "PhoeCord-Portable";
 
 /// The lock file that makes the shared CA's creation one at a time.
 const LOCK: &str = "ca.lock";
@@ -72,7 +72,7 @@ impl CaStore for RealStore {
 pub struct Places {
     /// The installed Mugcord's data folder (`%APPDATA%\phoecord`).
     pub installed: Option<PathBuf>,
-    /// The shared portable CA's folder (`%LOCALAPPDATA%\Mugcord-Portable`).
+    /// The shared portable CA's folder (`%LOCALAPPDATA%\PhoeCord-Portable`).
     pub shared: Option<PathBuf>,
 }
 
@@ -410,7 +410,7 @@ mod tests {
             .ca_pem_path
     }
 
-    /// A temp PC: `installed` (`%APPDATA%\phoecord`), `shared` (`%LOCALAPPDATA%\Mugcord-Portable`)
+    /// A temp PC: `installed` (`%APPDATA%\phoecord`), `shared` (`%LOCALAPPDATA%\PhoeCord-Portable`)
     /// and two portable folders' `data`, all empty.
     struct Pc {
         _t: tempfile::TempDir,

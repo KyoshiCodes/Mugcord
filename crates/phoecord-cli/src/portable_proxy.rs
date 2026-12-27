@@ -1,4 +1,4 @@
-//! Portable mode's own proxy (Mugcord Portable M7).
+//! Portable mode's own proxy (PhoeCord Portable M7).
 //!
 //! An installed Mugcord (or any other Mugcord proxy) may listen on the default port with the
 //! PC's config and plugins. A portable launch must never go through it: it starts its own proxy on

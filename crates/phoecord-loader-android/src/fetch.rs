@@ -144,7 +144,7 @@ mod tests {
             .collect();
         let known = ["host", "user-agent", "accept-encoding"];
         assert!(names.iter().all(|n| known.contains(n)), "{asked}");
-        assert!(asked.contains("user-agent: phoecord/1"));
+        assert!(asked.contains("user-agent: mugcord/1"));
     }
 
     #[test]

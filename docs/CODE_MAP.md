@@ -473,6 +473,13 @@ The transport boundary (task 1.1.12): everything between "an event arrived" and 
 | `src/game_activity_toggle.rs` | GameActivityToggle (Vencord; P.105, back in 1.4.1): takes `type 0` activities out of identify (`op 2`) and presence update (`op 3`); the proxy sends the newest presence again when the set of plugins changes | The controller button is the loader's `hooks/panel_buttons.rs` |
 | `src/ignore_calls.rs` | IgnoreCalls: takes your id out of `ringing` in `CALL_CREATE` / `CALL_UPDATE` for chosen people, DMs or everyone | Third-party code (EUPL-1.2, `LICENSES/`); a gateway rewrite, the same on every OS |
 
+| `src/better_folders.rs` | BetterFolders: servers of open folders shown in a second sidebar (Vencord, GPL-3.0-or-later) | Off by default |
+| `src/full_user_in_chatbox.rs` | FullUserInChatbox: full user info and quick mention helper in the chat box (inspired by Vencord) | Off by default; no loader hooks |
+| `src/mugcord_effects.rs` | MugcordEffects: bounded seasonal, weather and disaster ambient effects engine with presets | Capped at 64 particles and 30 FPS |
+| `src/mugcord_name_style.rs` | MugcordNameStyle: client-side username colour, gradient, pattern and icon glyph flair | Zero network calls; local only |
+| `src/open_in_app.rs` | OpenInApp: opens Spotify, Steam, Epic Games, Tidal and Apple Music links in their apps (Vencord, GPL-3.0-or-later) | Off by default |
+| `src/summaries.rs` | Summaries: local topic-window conversation summaries (inspired by Vencord, GPL-3.0-or-later) | Local only; bounded memory |
+
 ### `phoecord-loader`
 
 | File | What | Easy to break |
@@ -819,6 +826,8 @@ The transport boundary (task 1.1.12): everything between "an event arrived" and 
 | `src/hooks/go_live_source.rs` | InstantScreenshare (P.94): the setting `source` read into a `Source`, and the screen, window or camera it names (`on_desktop`, `camera`) | Refuses a source that is not there; the choosing is tested on every system, looking up is Windows x64 |
 | `src/hooks/settings_sidebar/tests.rs` | Tests of `hooks/settings_sidebar.rs` | - |
 | `src/ui_check.rs` | The UI check (2.4.34): lines in `loader.log` that say which process and windows are the client's and how often the menu hooks ran | Window class names only, never titles |
+
+| `src/effects_window.rs` | Effects overlay: transparent, click-through layered window over Discord's main window, fed by MugcordEffects' shared `EffectsModel`; confetti burst sparks | Capped at 30 FPS; paused when unfocused or minimized |
 
 ### `phoecord-installer`
 

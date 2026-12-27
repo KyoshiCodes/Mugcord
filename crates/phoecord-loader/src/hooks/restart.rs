@@ -668,7 +668,7 @@ mod tests {
 
     #[test]
     fn only_this_processes_gpui_restart_is_replaced() {
-        let l = Path::new("C:\\Users\\U\\AppData\\Local\\Mugcord\\phoecord.exe");
+        let l = Path::new("C:\\Users\\U\\AppData\\Local\\PhoeCord\\phoecord.exe");
         assert_eq!(plan(&vars(&[("PATH", "x")]), l, 42, false), None);
         let other = vars(&[(RESTART_EXECUTABLE, "D.exe"), (RESTART_PID, "7")]);
         assert_eq!(
@@ -693,11 +693,11 @@ mod tests {
         assert_eq!(p.exe, l);
         assert_eq!(
             p.command_line,
-            "\"C:\\Users\\U\\AppData\\Local\\Mugcord\\phoecord.exe\" launch --channel phoenix --after-exit 42"
+            "\"C:\\Users\\U\\AppData\\Local\\PhoeCord\\phoecord.exe\" launch --channel phoenix --after-exit 42"
         );
         assert_eq!(
             p.folder.as_deref(),
-            Some(Path::new("C:\\Users\\U\\AppData\\Local\\Mugcord"))
+            Some(Path::new("C:\\Users\\U\\AppData\\Local\\PhoeCord"))
         );
         assert_eq!(p.env, vars(&[("=C:", "C:\\x"), ("PATH", "x")]));
         assert_eq!(p.dropped_arguments.as_deref(), Some("--foo"));
