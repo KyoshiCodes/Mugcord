@@ -278,9 +278,7 @@ mod tests {
     fn path_layout() {
         assert_eq!(
             log_path(Some("C:/Users/x/AppData/Local".into())),
-            Some(PathBuf::from(
-                "C:/Users/x/AppData/Local/PhoeCord/loader.log"
-            ))
+            Some(PathBuf::from("C:/Users/x/AppData/Local/Mugcord/loader.log"))
         );
         assert_eq!(log_path(None), None);
         assert_eq!(log_path(Some("".into())), None);
@@ -294,15 +292,15 @@ mod tests {
         };
         assert_eq!(
             d(None, None, Some("/home/u")),
-            Some(PathBuf::from("/home/u/.local/share/phoecord"))
+            Some(PathBuf::from("/home/u/.local/share/mugcord"))
         );
         assert_eq!(
             d(None, Some("/data/xdg"), Some("/home/u")),
-            Some(PathBuf::from("/data/xdg/phoecord"))
+            Some(PathBuf::from("/data/xdg/mugcord"))
         );
         assert_eq!(
             d(None, Some("relative/xdg"), Some("/home/u")),
-            Some(PathBuf::from("/home/u/.local/share/phoecord")),
+            Some(PathBuf::from("/home/u/.local/share/mugcord")),
             "a relative XDG_DATA_HOME is ignored"
         );
         assert_eq!(

@@ -1,6 +1,6 @@
 //! `phoecord launch --channel phoenix` on Linux (task 3.4.3) and macOS (P.89, the same steps with
 //! `DYLD_INSERT_LIBRARIES` into Mugcord's re-signed copy, `phoecord_installer::mac_copy`): Discord Phoenix started with
-//! Mugcord's loader preloaded (`LD_PRELOAD`), the same `PHOECORD_*` variables as the Windows
+//! Mugcord's loader preloaded (`LD_PRELOAD`), the same `MUGCORD_*` variables as the Windows
 //! launch, and the proxy in front of it.
 //!
 //! The client itself (`Client { exe, root }`) is what discovery found (task 3.4.5); this module only
@@ -13,7 +13,7 @@
 //!   (3.4.4), so `auto` does not pick it yet. `in-process`, asked for explicitly, is passed on as
 //!   on Windows and the loader logs that it cannot run it.
 //! - **No gate-only.** Linux Phoenix has no access screen to pass, so every start is a full one;
-//!   `PHOECORD_GATE_ONLY` inherited from a Windows-style restart is removed from the client's
+//!   `MUGCORD_GATE_ONLY` inherited from a Windows-style restart is removed from the client's
 //!   environment.
 //! - **Process.** Started from its install folder; the `Child` is kept so `launch` can wait for
 //!   it ([`wait_exit`]); a process that is not our child (a restart's `--after-exit`) is waited
@@ -39,7 +39,7 @@ pub fn mode(requested: PhoenixTransport, has_loader: bool) -> Option<Mode> {
 }
 
 /// The start of a full launch: [`phoecord_installer::phoenix::injected`]'s variables
-/// (`PHOECORD_TRANSPORT`, the proxy's address in `--proxy-server` and `HTTPS_PROXY`, or the check
+/// (`MUGCORD_TRANSPORT`, the proxy's address in `--proxy-server` and `HTTPS_PROXY`, or the check
 /// cache in-process), with `ALL_PROXY` on top for clients that only read that one.
 pub fn full(
     client: &phoecord_installer::discover::Client,
@@ -345,7 +345,7 @@ mod tests {
         .unwrap();
         let env: HashMap<_, _> = s.env.iter().cloned().collect();
         assert_eq!(
-            env.get("PHOECORD_TRANSPORT").map(String::as_str),
+            env.get("MUGCORD_TRANSPORT").map(String::as_str),
             Some("proxy")
         );
         assert_eq!(
@@ -372,11 +372,11 @@ mod tests {
         .unwrap();
         let env: HashMap<_, _> = inproc.env.iter().cloned().collect();
         assert_eq!(
-            env.get("PHOECORD_TRANSPORT").map(String::as_str),
+            env.get("MUGCORD_TRANSPORT").map(String::as_str),
             Some("in-process")
         );
         assert_eq!(
-            env.get("PHOECORD_CHECK_CACHE").map(String::as_str),
+            env.get("MUGCORD_CHECK_CACHE").map(String::as_str),
             Some("/c.json")
         );
         assert!(!env.contains_key("ALL_PROXY"));

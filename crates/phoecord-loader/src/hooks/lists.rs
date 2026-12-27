@@ -590,15 +590,16 @@ mod install {
     }
 
     /// Which list plugins the config turns on, read under the loader lock: the path from the
-    /// environment only (`PHOECORD_CONFIG`, else `%APPDATA%\phoecord\config.toml`, which is where
-    /// `Paths::resolve` puts it on Windows), so no shell call; a plain file read and a parse.
+    /// environment only (`MUGCORD_CONFIG`, or the old `PHOECORD_CONFIG`, else
+    /// `%APPDATA%\mugcord\config.toml`, which is where `Paths::resolve` puts it on Windows), so
+    /// no shell call; a plain file read and a parse.
     fn config_on() -> On {
-        let path = std::env::var_os("PHOECORD_CONFIG")
+        let path = phoecord_core::names::env("CONFIG")
             .map(std::path::PathBuf::from)
             .or_else(|| {
                 std::env::var_os("APPDATA").map(|d| {
                     std::path::PathBuf::from(d)
-                        .join("phoecord")
+                        .join(phoecord_core::names::CONFIG_DIR)
                         .join("config.toml")
                 })
             });

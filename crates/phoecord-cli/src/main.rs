@@ -371,17 +371,20 @@ fn tf(l: &Localizer, key: &str, vars: &[(&str, &str)]) -> String {
     l.t_args(key, &a)
 }
 
-/// The console's messages (`PHOECORD_LOG`, else info), and `proxy.log` with verbose logs on.
+/// The console's messages (`MUGCORD_LOG`, or the old `PHOECORD_LOG`, else info), and `proxy.log`
+/// with verbose logs on.
 fn init_logs(data: &std::path::Path) {
     use tracing_subscriber::Layer;
     use tracing_subscriber::layer::SubscriberExt;
     use tracing_subscriber::util::SubscriberInitExt;
     let console = tracing_subscriber::fmt::layer()
         .with_target(false)
-        .with_filter(
-            tracing_subscriber::EnvFilter::try_from_env("PHOECORD_LOG")
-                .unwrap_or_else(|_| "phoecord_proxy=info,phoecord=info".into()),
-        );
+        .with_filter({
+            let default = "phoecord_proxy=info,phoecord=info";
+            phoecord_core::names::env_var("LOG")
+                .and_then(|v| tracing_subscriber::EnvFilter::try_new(v).ok())
+                .unwrap_or_else(|| default.into())
+        });
     let switch = verbose_log::Switch::new(data);
     let dir = data.to_path_buf();
     let file = tracing_subscriber::fmt::layer()
@@ -3011,7 +3014,7 @@ mod tests {
     fn a_kept_build_gets_its_own_data_folders_and_the_installed_one_none() {
         let data = Path::new("C:/L/DiscordPhoenix/phoecord-builds/data/stable");
         let kept = build_env(Some("2.0.101321"), Some(data));
-        assert_eq!(kept[0], ("PHOECORD_BUILD".into(), "2.0.101321".into()));
+        assert_eq!(kept[0], ("MUGCORD_BUILD".into(), "2.0.101321".into()));
         let get = |vars: &[(String, String)], k: &str| {
             vars.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone())
         };
@@ -3026,7 +3029,7 @@ mod tests {
         assert_eq!(build_env(Some("2.0.101321"), None).len(), 1);
         assert_eq!(
             build_env(None, None),
-            vec![("PHOECORD_BUILD".into(), "installed".into())]
+            vec![("MUGCORD_BUILD".into(), "installed".into())]
         );
     }
 
@@ -3035,7 +3038,7 @@ mod tests {
         let p = phoecord_core::portable::Portable::at("R");
         let vars = build_env(None, Some(&p.phoenix_data()));
         let get = |k: &str| vars.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
-        assert_eq!(get("PHOECORD_BUILD").as_deref(), Some("installed"));
+        assert_eq!(get("MUGCORD_BUILD").as_deref(), Some("installed"));
         assert_eq!(
             get("LIBDISCORD_DATA_DIR"),
             Some(p.phoenix_data().join("local").display().to_string())
