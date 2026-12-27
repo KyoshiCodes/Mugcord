@@ -22,5 +22,6 @@ setting-mfx-preset-option-tornado = Торнадо
 setting-mfx-preset-option-sandstorm = Песчаная буря
 setting-mfx-preset-option-celebration = Праздничный салют
 setting-mfx-preset-option-kyoshi = Кёси
+setting-mfx-preset-option-jarvis = Джарвис HUD
 mfx-burst = Конфетти из хлопушки
 mfx-burst-fired = Хлопушка: { $sparks } конфетти в воздухе
