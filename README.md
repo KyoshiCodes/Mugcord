@@ -40,7 +40,9 @@
 - **Jarvis HUD**: the `jarvis` preset of MugcordEffects (arc-reactor cyan and gold sparks, an
   arc-reactor companion and gold/cyan corner brackets in the overlay) plus the
   **Jarvis HUD** built-in theme (`themes/jarvis.toml`): navy panels, cyan lines, gold
-  highlights. See [`docs/themes/jarvis.md`](docs/themes/jarvis.md).
+  highlights. See [`docs/themes/jarvis.md`](docs/themes/jarvis.md). With the `mugcord_hud`
+  plugin on, `/mugcord hud on|off` switches the theme and the effects together and puts back
+  what was there before when turned off.
 - **Mug Root Beer theme** (`themes/mug.toml`): root beer browns, cream text, caramel lines,
   gold highlights. See [`docs/themes/mug.md`](docs/themes/mug.md).
 - **Mugcord plugins**: `mugcord_effects` (seasons, weather, disasters, confetti burst, Jarvis

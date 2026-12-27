@@ -70,6 +70,7 @@ Acceptance: fresh install + migrated install both run; CI green. (Internal crate
 
 ## Phase 3: QoL/utility roadmap
 Goal: ship the best candidates from the scan (new plugins, borrowed features).
-- [ ] Pick top 3 from handoff list, one task each
+- [ ] Pick top 3 from handoff list, one task each (2 of 3 shipped: `mugcord doctor`, `/mugcord hud on|off`)
 - [x] `mugcord doctor` setup table (config, CA, plugins, themes, proxy log; `--selftest`, `--check <exe>`)
+- [x] `/mugcord hud on|off` slash subcommand (Jarvis theme + `jarvis` effects preset, previous ones restored on `off`)
 Acceptance: each ships as a reviewed plugin with tests and docs.
