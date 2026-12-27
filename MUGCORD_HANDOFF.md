@@ -7,6 +7,11 @@
 
 This document lets any AI agent or human pick up Mugcord immediately with zero lost context. Update this file locally and push to GitHub after every meaningful task.
 
+**2026-12-27 — Phase 3: `/mugcord hud on|off` (`feat/phase3-hud`):**
+- **HUD plugin:** `crates/phoecord-plugins/src/mugcord_hud.rs` (plugin id `mugcord_hud`, off by default like the other plugins): `hud_on` copies the shipped `<data>/themes/jarvis.toml` over `theme.toml` beside `config.toml` (the loader reloads it live) and writes the `jarvis` effects preset to `effects-preset.txt`, saving the old theme and preset in the plugin key-value store; `hud_off` restores them, and leaves a custom theme alone when the HUD was never turned on from here. `mugcord_effects::write_preset_file` is the shared file writer. Paths follow `MUGCORD_CONFIG` / `MUGCORD_DATA`, portable mode, then the OS folders.
+- **Command:** `/mugcord hud [on|off]` (`/mugcord hud` flips), i18n keys `mugcord_hud-*` in `en`/`ru` plugin bundles and `plugin-desc-mugcord_hud` in `main.ftl`; 4 unit tests; CODE_MAP row; README/CHANGELOG/PLAN updated.
+- **Still open in Phase 3 (PLAN.md):** verifying/documenting `/mugcord theme <name>` on Windows, and the third top-3 pick.
+
 **2026-12-27 — Phase 3: `mugcord doctor` (`feat/phase3-doctor`):**
 - **Doctor:** `crates/phoecord-cli/src/doctor.rs`: `mugcord doctor` prints ✓/✗/! rows for the config file (missing = note, bad = fail), CA certificate, enabled built-in plugins, themes in `<data>/themes`, and the proxy log; `--selftest` and `--check <exe> [--signatures <dir>]` add the existing live checks; exits 1 when any row fails. i18n keys `cmd-doctor` / `cli-doctor-*` in all six `main.ftl`; CODE_MAP row; README/CHANGELOG updated.
 - **Preset sync path:** `mugcord_effects::preset_sync_path` now writes `<config>/mugcord/effects-preset.txt`; `read_synced_preset` still reads the old `phoecord` file when the new one is missing.

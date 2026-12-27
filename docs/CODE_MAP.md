@@ -476,6 +476,7 @@ The transport boundary (task 1.1.12): everything between "an event arrived" and 
 | `src/better_folders.rs` | BetterFolders: servers of open folders shown in a second sidebar (Vencord, GPL-3.0-or-later) | Off by default |
 | `src/full_user_in_chatbox.rs` | FullUserInChatbox: full user info and quick mention helper in the chat box (inspired by Vencord) | Off by default; no loader hooks |
 | `src/mugcord_effects.rs` | MugcordEffects: bounded seasonal, weather and disaster ambient effects engine with presets | Capped at 64 particles and 30 FPS |
+| `src/mugcord_hud.rs` | MugcordHud: `/mugcord hud [on\|off]` switches the Jarvis HUD theme (`jarvis.toml` → `theme.toml`) and the `jarvis` effects preset together, restoring the previous ones on `off` | Local files only; plugin off by default |
 | `src/mugcord_name_style.rs` | MugcordNameStyle: client-side username colour, gradient, pattern and icon glyph flair | Zero network calls; local only |
 | `src/open_in_app.rs` | OpenInApp: opens Spotify, Steam, Epic Games, Tidal and Apple Music links in their apps (Vencord, GPL-3.0-or-later) | Off by default |
 | `src/summaries.rs` | Summaries: local topic-window conversation summaries (inspired by Vencord, GPL-3.0-or-later) | Local only; bounded memory |

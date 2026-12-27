@@ -232,6 +232,7 @@ From Nanda's Vencord `userplugins` folder. They behave 1:1 like the owner's orig
 | QuestMaster | Quest dashboard and auto-completion | 🌐 + 🎨 | 1.0.0 | done: a quest dashboard window (title bar button, settings page or `/phoecord quests`) that runs game, stream and video quests and asks before achievement ones. `autoEnroll` and `autoStart` on; `autoClaim`, `randomDelay`, `hideActivity` off; `concurrentGames` 1 (up to 4), `concurrentVideos` 3 (up to 8). Activity quests are ignored. Heartbeats not yet checked on a live account. No completion sound, hide key, GO TO QUESTS or reward filter |
 | TrustMeBro | Age verification bypass | 🌐 Network | — | not scheduled |
 | MugcordEffects | Bounded, interactive seasonal, weather and disaster ambient effects engine, with a confetti burst on command | 🎨 UI | 1.6.5 | done (Mugcord 2026-12-23; `mugcord_effects.rs`, overlay `effects_window.rs`; not seen live) |
+| MugcordHud | `/mugcord hud [on\|off]` switches the Jarvis HUD theme and the `jarvis` effects preset together, restoring the previous ones on `off` | 🎨 UI | 1.6.5 | done (Mugcord 2026-12-27; `mugcord_hud.rs`; unit tests only, not seen live) |
 | MugcordNameStyle | Client-side username colour, gradient, pattern and icon glyph flair | 🎨 UI | 1.6.5 | done (Mugcord 2026-12-23; `mugcord_name_style.rs`; not seen live) |
 
 

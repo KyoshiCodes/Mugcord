@@ -19,6 +19,7 @@ export const SLASH: Record<string, Record<Lang, string>> = {
   unfollow: { en: "Stops following", ru: "Прекращает следовать", tr: "Takibi bırakır" },
   gifname: { en: "Saves, shows or removes a named GIF", ru: "Сохраняет, показывает или удаляет GIF с именем", tr: "Adlandırılmış bir GIF'i kaydeder, gösterir veya siler" },
   hiddenthings: { en: "Shows timeouts and paused invites of the server", ru: "Показывает тайм-ауты и приостановленные приглашения сервера", tr: "Sunucudaki susturmaları ve duraklatılmış davetleri gösterir" },
+  hud: { en: "Switches the Jarvis HUD theme and effects on or off", ru: "Включает или выключает тему и эффекты Джарвис HUD", tr: "Jarvis HUD temasını ve efektlerini açar veya kapatır" },
   implicit: { en: "Lists people you talk to a lot who are not friends", ru: "Перечисляет тех, с кем вы много общаетесь, но не друзья", tr: "Çok konuştuğun ama arkadaşın olmayan kişileri listeler" },
   keywords: { en: "Shows the last messages with your keywords", ru: "Показывает последние сообщения с вашими словами", tr: "Anahtar kelimelerinin geçtiği son mesajları gösterir" },
   latency: { en: "Lists messages that were slow to arrive", ru: "Перечисляет сообщения, которые долго шли", tr: "Geç gelen mesajları listeler" },

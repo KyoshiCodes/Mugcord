@@ -56,11 +56,17 @@ fn preset_base_dir() -> Option<std::path::PathBuf> {
 
 pub fn write_synced_preset(season: Season) {
     if let Some(path) = preset_sync_path() {
-        if let Some(parent) = path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        let _ = std::fs::write(path, season.as_str());
+        let _ = write_preset_file(&path, season.as_str());
     }
+}
+
+/// Writes one preset name to the cross-process file (creating its folder); used live by the
+/// overlay poll and by `/mugcord hud`.
+pub fn write_preset_file(path: &std::path::Path, preset: &str) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, preset)
 }
 
 /// The new file first, then the pre-rebrand `phoecord` one for a profile not migrated yet.
