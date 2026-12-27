@@ -115,6 +115,12 @@ export const LOOK: Record<string, Help> = {
     ru: "Атмосферные эффекты поверх чата: время года (снег, цветы, солнце, падающие листья) и погода, которую включаете сами, от тихого дождя до грозы. Выберите сезон или погоду в окне эффектов, и строки сообщений покажут тот же выбор. В меню панели заголовка есть и Конфетти из хлопушки: короткий залп искр в любой сезон.",
     tr: "Sohbetin üstünde ortam efektleri: bir mevsim (kar, çiçek, güneş, düşen yapraklar) ve kendinizin açtığı, hafif yağmurdan fırtınaya kadar hava durumu. Mevsimi veya hava durumunu efekt penceresinden seçin, mesaj satırları da aynı seçimi izler. Başlık çubuğu menüsünde her mevsimde kısa bir kıvılcım yağmuru için Konfetili patlama da var.",
   },
+  MugcordHud: {
+    group: "look", on: "YYS",
+    en: "Switches the whole Jarvis HUD look in one command: `/mugcord hud on` copies the Jarvis theme over your active theme and sets the effects preset to jarvis; `/mugcord hud off` puts back the theme and effects you had before. With no on or off it flips. Nothing is sent anywhere; it only changes your own theme and effects files.",
+    ru: "Переключает весь вид Джарвис HUD одной командой: `/mugcord hud on` копирует тему Jarvis поверх вашей активной темы и ставит эффект jarvis; `/mugcord hud off` возвращает прежние тему и эффекты. Без on или off команда переключает. Ничего никуда не отправляется: меняются только ваши файлы темы и эффектов.",
+    tr: "Jarvis HUD görünümünün tamamını tek komutla açıp kapatır: `/mugcord hud on` Jarvis temasını etkin temanızın üzerine kopyalar ve efekt ön ayarını jarvis yapar; `/mugcord hud off` önceki tema ve efektleri geri getirir. on ya da off verilmezse durumu tersine çevirir. Hiçbir veri gönderilmez; yalnızca kendi tema ve efekt dosyalarınız değişir.",
+  },
   MugcordNameStyle: {
     group: "look", on: "YYS",
     en: "Dress the names in your client: a plain colour, a gradient or a pattern on user names, and a small seal glyph after an author's name. It is all drawn only on this computer; other people do not see it.",
