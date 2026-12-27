@@ -430,6 +430,22 @@ impl RowSource for Plugins {
                 })
             })
         });
+        // The seal glyph of MugcordNameStyle's icon choice, tinted with the active style colour.
+        let icon = self.mugcord_name_style.then(|| {
+            let secs = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs_f32())
+                .unwrap_or(0.0);
+            phoecord_plugins::mugcord_name_style::shared_style()
+                .icon_at((secs * 0.25).fract())
+                .map(|(text, color)| HeaderMark {
+                    names: Vec::new(),
+                    mark: phoecord_plugins::header_marks::Mark {
+                        text: text.to_string(),
+                        color,
+                    },
+                })
+        });
         // The season glyph MugcordEffects puts after the name, when it is on and shows one.
         let season = self.mugcord_effects.then(|| {
             phoecord_plugins::mugcord_effects::shared_glyph().map(|(text, color)| HeaderMark {
@@ -440,7 +456,7 @@ impl RowSource for Plugins {
                 },
             })
         });
-        [voice, clock, zone, season]
+        [voice, clock, zone, icon, season]
             .into_iter()
             .flatten()
             .flatten()
@@ -3024,5 +3040,33 @@ mod tests {
         assert!(texts(true, None, Some(CHANNEL + 1)).is_empty(), "a DM");
         assert!(texts(true, None, None).is_empty(), "nothing tells");
         assert!(texts(false, Some(SERVER), None).is_empty(), "off");
+    }
+
+    #[test]
+    fn a_name_style_icon_rides_after_the_name() {
+        let model = phoecord_plugins::mugcord_name_style::shared_style();
+        let original = model.get();
+        let mut cfg = original.clone();
+        cfg.pattern = "solid".into();
+        cfg.icon = "war-fan".into();
+        model.set(cfg.clone());
+        let plugins = Plugins {
+            voice: false,
+            latency: false,
+            role_colors: false,
+            irc_colors: false,
+            edit_users: false,
+            mugcord_name_style: true,
+            mugcord_effects: false,
+            staff_tags: false,
+        };
+        let marks = plugins.marks(7);
+        assert_eq!(marks.len(), 1);
+        assert_eq!(marks[0].mark.text, "\u{6247}");
+        assert_eq!(marks[0].mark.color, cfg.primary_rgb);
+        cfg.icon = "none".into();
+        model.set(cfg);
+        assert!(plugins.marks(7).is_empty());
+        model.set(original);
     }
 }

@@ -174,6 +174,23 @@ impl StyleModel {
     pub fn color_at(&self, phase: f32) -> u32 {
         self.get().color_at(phase)
     }
+
+    /// The seal glyph for the active icon choice and the colour to tint it with at `phase`.
+    pub fn icon_at(&self, phase: f32) -> Option<(&'static str, u32)> {
+        let cfg = self.get();
+        icon_glyph(&cfg.icon).map(|text| (text, cfg.color_at(phase)))
+    }
+}
+
+/// The single seal character that stands for an icon choice (`war-fan`, `jade-seal`,
+/// `spirit-lantern`), or none for `none` and unknown choices.
+pub fn icon_glyph(icon: &str) -> Option<&'static str> {
+    match icon {
+        "war-fan" => Some("\u{6247}"),
+        "jade-seal" => Some("\u{7389}"),
+        "spirit-lantern" => Some("\u{706F}"),
+        _ => None,
+    }
 }
 
 pub fn shared_style() -> StyleModel {
@@ -302,5 +319,34 @@ mod tests {
 
         cfg.pattern = "shimmer".into();
         assert_eq!(cfg.color_at(0.5), cfg.secondary_rgb);
+    }
+
+    #[test]
+    fn every_icon_choice_has_a_seal_glyph_except_none() {
+        for &icon in ICONS {
+            let glyph = icon_glyph(icon);
+            if icon == "none" {
+                assert_eq!(glyph, None);
+            } else {
+                let glyph = glyph.unwrap_or_else(|| panic!("{icon} has no glyph"));
+                assert_eq!(glyph.chars().count(), 1, "{icon}");
+            }
+        }
+        assert_eq!(icon_glyph("bogus"), None);
+    }
+
+    #[test]
+    fn icon_at_tints_the_glyph_with_the_style_colour() {
+        let model = StyleModel::default();
+        let mut cfg = NameStyleConfig {
+            pattern: "solid".into(),
+            icon: "jade-seal".into(),
+            ..Default::default()
+        };
+        model.set(cfg.clone());
+        assert_eq!(model.icon_at(0.3), Some(("\u{7389}", cfg.primary_rgb)));
+        cfg.icon = "none".into();
+        model.set(cfg);
+        assert_eq!(model.icon_at(0.3), None);
     }
 }
