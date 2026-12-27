@@ -121,6 +121,12 @@ export const LOOK: Record<string, Help> = {
     ru: "Переключает весь вид Джарвис HUD одной командой: `/mugcord hud on` копирует тему Jarvis поверх вашей активной темы и ставит эффект jarvis; `/mugcord hud off` возвращает прежние тему и эффекты. Без on или off команда переключает. Ничего никуда не отправляется: меняются только ваши файлы темы и эффектов.",
     tr: "Jarvis HUD görünümünün tamamını tek komutla açıp kapatır: `/mugcord hud on` Jarvis temasını etkin temanızın üzerine kopyalar ve efekt ön ayarını jarvis yapar; `/mugcord hud off` önceki tema ve efektleri geri getirir. on ya da off verilmezse durumu tersine çevirir. Hiçbir veri gönderilmez; yalnızca kendi tema ve efekt dosyalarınız değişir.",
   },
+  MugcordTheme: {
+    group: "look", on: "YYS",
+    en: "Changes your own theme from Discord: `/mugcord theme` lists the themes in your themes folder and `/mugcord theme jarvis` switches to one of them, the same list the settings tab shows. Nothing is sent anywhere; it only copies the chosen theme over your active theme file.",
+    ru: "Меняет вашу тему прямо из Discord: `/mugcord theme` показывает темы из вашей папки тем, а `/mugcord theme jarvis` переключает на одну из них, тот же список, что и во вкладке настроек. Ничего никуда не отправляется: выбранная тема просто копируется поверх файла активной темы.",
+    tr: "Temanızı Discord içinden değiştirir: `/mugcord theme` tema klasörünüzdeki temaları listeler, `/mugcord theme jarvis` ise birine geçer; ayarlar sekmesindeki listenin aynısı. Hiçbir veri gönderilmez; yalnızca seçilen tema etkin tema dosyanızın üzerine kopyalanır.",
+  },
   MugcordNameStyle: {
     group: "look", on: "YYS",
     en: "Dress the names in your client: a plain colour, a gradient or a pattern on user names, and a small seal glyph after an author's name. It is all drawn only on this computer; other people do not see it.",

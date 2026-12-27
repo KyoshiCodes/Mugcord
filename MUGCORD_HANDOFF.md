@@ -7,6 +7,10 @@
 
 This document lets any AI agent or human pick up Mugcord immediately with zero lost context. Update this file locally and push to GitHub after every meaningful task.
 
+**2026-12-27 — Phase 3: `/mugcord theme [name]` (`feat/phase3-theme`):**
+- **Theme plugin:** `crates/phoecord-plugins/src/mugcord_theme.rs` (plugin id `mugcord_theme`, off by default): `installed` lists `<data>/themes/*.toml` stems (sorted, letters/digits/`-`/`_` only); `/mugcord theme` lists them, `/mugcord theme <name>` copies that theme over `theme.toml` beside `config.toml` (the loader reloads it live); unknown or unsafe names are refused with the installed list. Reuses `mugcord_hud::MugcordPaths` for path resolution. i18n keys `mugcord_theme-*` in `en`/`ru`, `plugin-desc-mugcord_theme` in `main.ftl`; 4 unit tests; site help and slash-word entries; CODE_MAP/PLUGINS/README/CHANGELOG/PLAN updated.
+- **Not verified live:** not run inside a Discord client or on Windows; the shipped `themes/` folder (`jarvis`, `mug`, etc.) feeds `<data>/themes` through the loader.
+
 **2026-12-27 — Phase 3: `/mugcord hud on|off` (`feat/phase3-hud`):**
 - **HUD plugin:** `crates/phoecord-plugins/src/mugcord_hud.rs` (plugin id `mugcord_hud`, off by default like the other plugins): `hud_on` copies the shipped `<data>/themes/jarvis.toml` over `theme.toml` beside `config.toml` (the loader reloads it live) and writes the `jarvis` effects preset to `effects-preset.txt`, saving the old theme and preset in the plugin key-value store; `hud_off` restores them, and leaves a custom theme alone when the HUD was never turned on from here. `mugcord_effects::write_preset_file` is the shared file writer. Paths follow `MUGCORD_CONFIG` / `MUGCORD_DATA`, portable mode, then the OS folders.
 - **Command:** `/mugcord hud [on|off]` (`/mugcord hud` flips), i18n keys `mugcord_hud-*` in `en`/`ru` plugin bundles and `plugin-desc-mugcord_hud` in `main.ftl`; 4 unit tests; CODE_MAP row; README/CHANGELOG/PLAN updated.

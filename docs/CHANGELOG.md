@@ -15,6 +15,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - **Mug Root Beer theme** (`themes/mug.toml`): Mugcord's own root beer palette, docs: `docs/themes/mug.md`.
 - **`mugcord doctor`:** a quick setup table — config file, CA certificate, enabled built-in plugins, installed themes and proxy log — with `--selftest` and `--check <exe>` for the live Discord test and a signature check; exits 1 when a check fails (Phase 3).
 - **`/mugcord hud on|off`:** the `mugcord_hud` plugin switches the whole Jarvis HUD look at once — copies `jarvis.toml` over the active theme and sets the `jarvis` effects preset — and puts the previous theme and effects back on `off`; with no argument it flips (Phase 3).
+- **`/mugcord theme [name]`:** the `mugcord_theme` plugin lists the installed themes or copies the named one from `<data>/themes` over the active `theme.toml`, rejecting names with path characters (Phase 3).
 - MugcordEffects' cross-process preset file now lives in `%APPDATA%\mugcord` (old `phoecord` file is still read if the new one is missing).
 
 ## [1.6.4] - 2026-12-26
