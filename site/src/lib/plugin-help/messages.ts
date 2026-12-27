@@ -157,4 +157,10 @@ export const MESSAGES: Record<string, Help> = {
     ru: "Перед @упоминанием человека в сообщениях стоит его картинка; в поле ввода, реакциях и окнах выбора её нет. У тех, кого PhoeCord ещё не видел, картинка стандартная. Настроек нет.",
     tr: "Mesajlardaki @bahsetmenin önünde kişinin resmi durur; mesaj kutusunda, tepkilerde ve seçicilerde yoktur. PhoeCord'un henüz görmediği kişide Discord'un varsayılan resmi görünür. Ayarı yok.",
   },
+  Summaries: {
+    group: "messages", on: "YYS",
+    en: "Summarises what a channel talked about in a time window you pick, built only from the messages this computer already has: a list of topics with jump links. Nothing is sent to an outside service.",
+    ru: "Пересказывает, о чём канал говорил за выбранный отрезок времени, только из сообщений, что уже есть на этом компьютере: список тем со ссылками на место в чате. Наружному сервису ничего не отправляется.",
+    tr: "Bir kanalın seçtiğiniz zaman aralığında ne konuştuğunu özetler; yalnızca bu bilgisayarda olan mesajlardan: atlama bağlantılı bir konu listesi. Dış bir hizmete hiçbir şey gönderilmez.",
+  },
 };

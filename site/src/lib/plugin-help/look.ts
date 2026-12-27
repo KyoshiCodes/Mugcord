@@ -109,4 +109,16 @@ export const LOOK: Record<string, Help> = {
     ru: "Кнопка панелей в строке заголовка открывает меню частей, которые можно скрыть: список серверов, список каналов, список участников, ваша панель, кнопки поля сообщения и лишние кнопки строки заголовка. То же меню их возвращает. На Windows каждой части можно дать клавиши, у списка каналов это Ctrl+Shift+B, а скрытый список показывается, пока мышь у его края. Во время звонка список каналов и панель с микрофоном остаются. Выключение плагина действует сразу.",
     tr: "Başlık çubuğundaki paneller düğmesi gizlenebilecek bölümlerin menüsünü açar: sunucu listesi, kanal listesi, üye listesi, kendi panelin, mesaj kutusunun düğmeleri ve başlık çubuğunun ek düğmeleri. Aynı menü onları geri getirir. Windows'ta her bölüme bir kısayol verilebilir, kanal listesininki Ctrl+Shift+B'dir ve gizli liste fare kenarındayken görünür. Aramadayken kanal listesi ve mikrofonun olduğu panel kalır. Eklentiyi kapatmak hemen etki eder.",
   },
+  MugcordEffects: {
+    group: "look", on: "YYS",
+    en: "Ambient effects over the chat: a season (snow, blossom, sun, falling leaves) and weather you switch on yourself, from gentle rain to a storm. Pick the season or the weather in the effects window, and message rows follow the same choice.",
+    ru: "Атмосферные эффекты поверх чата: время года (снег, цветы, солнце, падающие листья) и погода, которую включаете сами, от тихого дождя до грозы. Выберите сезон или погоду в окне эффектов, и строки сообщений покажут тот же выбор.",
+    tr: "Sohbetin üstünde ortam efektleri: bir mevsim (kar, çiçek, güneş, düşen yapraklar) ve kendinizin açtığı, hafif yağmurdan fırtınaya kadar hava durumu. Mevsimi veya hava durumunu efekt penceresinden seçin, mesaj satırları da aynı seçimi izler.",
+  },
+  MugcordNameStyle: {
+    group: "look", on: "YYS",
+    en: "Dress the names in your client: a plain colour, a gradient or a pattern on user names, and a small seal glyph after an author's name. It is all drawn only on this computer; other people do not see it.",
+    ru: "Нарядите имена в своём клиенте: сплошной цвет, градиент или узор на именах пользователей и маленькая печать после имени автора. Всё рисуется только на этом компьютере; другие этого не видят.",
+    tr: "İstemcinizdeki adları süsleyin: kullanıcı adlarında düz renk, geçiş renk veya desen ve yazar adından sonra küçük bir mühür. Her şey yalnızca bu bilgisayarda çizilir; başkaları onu görmez.",
+  },
 };

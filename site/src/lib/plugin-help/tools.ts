@@ -103,4 +103,10 @@ export const TOOLS: Record<string, Help> = {
     ru: "**{:menu-view-raw}** в меню сообщения, человека или канала показывает только вам данные в том виде, как их присылает Discord, в JSON. `/phoecord viewraw` умеет это и для серверов и ролей. Почта, телефон и подобное убираются, если вы не измените настройку.",
     tr: "Bir mesajın, kişinin veya kanalın menüsündeki **{:menu-view-raw}** verisini Discord'un gönderdiği haliyle, JSON olarak yalnızca sana gösterir. `/phoecord viewraw` sunucular ve roller için de yapar. Ayarı değiştirmezsen e-posta, telefon ve benzerleri çıkarılır.",
   },
+  OpenInApp: {
+    group: "tools", on: "YYS",
+    en: "A link whose site has an app of its own opens in that app instead of the browser: the proxy rewrites the link, and the client hands it to the system.",
+    ru: "Ссылка на сайт, у которого есть своё приложение, открывается в этом приложении, а не в браузере: прокси переписывает ссылку, а клиент передаёт её системе.",
+    tr: "Kendi uygulaması olan bir sitenin bağlantısı tarayıcı yerine o uygulamada açılır: proxy bağlantıyı yeniden yazar, istemci de onu sisteme verir.",
+  },
 };

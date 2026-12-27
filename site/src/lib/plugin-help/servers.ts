@@ -109,4 +109,10 @@ export const SERVERS: Record<string, Help> = {
     ru: "`/phoecord create-friend-invite` создаёт ссылку, по которой вас добавляют в друзья, `view-friend-invites` показывает ваши ссылки, `revoke-friend-invites` отменяет их.",
     tr: "`/phoecord create-friend-invite` açanı arkadaş olarak ekleyen bir bağlantı yapar, `view-friend-invites` bağlantılarını listeler, `revoke-friend-invites` iptal eder.",
   },
+  BetterFolders: {
+    group: "servers",
+    en: "The servers you put in a folder are kept apart from the loose ones: the folder keeps its servers, and the main list is not filled with them as well.",
+    ru: "Серверы, собранные в папку, отделены от отдельных серверов: папка держит свои серверы при себе, а общий список не заполняется ими повторно.",
+    tr: "Klasöre koyduğunuz sunucular tek sunuculardan ayrı tutulur: klasör kendi sunucularını elinde tutar, ana listeyi de onlarla doldurmaz.",
+  },
 };

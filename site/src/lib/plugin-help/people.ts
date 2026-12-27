@@ -145,4 +145,10 @@ export const PEOPLE: Record<string, Help> = {
     ru: "Сортирует страницу друзей Discord: по имени в обратном порядке, по статусу, сначала давние или сначала новые друзья. На вкладках видно, сколько на них людей; у заявок ↓ значит вам, ↑ от вас. Порядок выбирается в карточке плагина. Поиск остаётся от Discord.",
     tr: "Discord'un Arkadaşlar sayfasını sıralar: ada göre tersten, duruma göre, önce en eski veya önce en yeni arkadaşlar. Sekmeler kaç kişi olduğunu gösterir; isteklerde ↓ sana gelen, ↑ senin gönderdiğindir. Sırayı eklentinin kartından seçersin. Arama Discord'un kendisidir.",
   },
+  FullUserInChatbox: {
+    group: "people", on: "YYS",
+    en: "Shows your full user info by the chat box, not just the small avatar: the same name and look as at the foot of the server list, with a quick way to mention yourself.",
+    ru: "Показывает у поля чата ваши полные данные, а не один маленький аватар: то же имя и вид, что и внизу списка серверов, и быстрый способ упомянуть себя.",
+    tr: "Sohbet kutusunun yanında küçük avatardan daha fazlasını gösterir: sunucu listesinin altındaki aynı ad ve görünüm, ve kendinizi hızlıca anmanın bir yolu.",
+  },
 };

@@ -4,6 +4,10 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added
+
+- The six plugins restored or added in the Mugcord fork (BetterFolders, OpenInApp, FullUserInChatbox, Summaries, MugcordEffects, MugcordNameStyle) are marked as coming in 1.6.5 in `docs/PLUGINS.md`, and their help pages on phoecord.dev are written in English, Russian and Turkish.
+
 ## [1.6.4] - 2026-12-26
 
 ### Added
