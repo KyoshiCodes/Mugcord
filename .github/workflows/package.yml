@@ -122,8 +122,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: window, targets: "--bin phoecord-installer", files: phoecord-installer.exe }
-          - { part: cli-loader, targets: "--lib --bin phoecord", files: phoecord.exe phoecord_loader.dll }
+          - { part: window, targets: "--bin mugcord-installer", files: mugcord-installer.exe }
+          - { part: cli-loader, targets: "--lib --bin mugcord", files: mugcord.exe phoecord_loader.dll }
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/rust-on-fast-disk
@@ -251,7 +251,7 @@ jobs:
         run: python -I scripts/package/flow-zip.py target/flow/release/phoecord-flow.exe out
       - uses: actions/upload-artifact@v7
         with:
-          name: phoecord-flow
+          name: mugcord-flow
           path: out/phoecord-flow-*.zip
           if-no-files-found: error
           retention-days: 14

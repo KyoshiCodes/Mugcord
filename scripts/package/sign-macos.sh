@@ -15,7 +15,7 @@
 # Usage: bash scripts/package/sign-macos.sh [dir]   (default: target/packages)
 set -euo pipefail
 cd "${1:-target/packages}"
-app=PhoeCord.app
+app=Mugcord.app
 [ -d "$app" ] || { echo "no $app in $PWD" >&2; exit 1; }
 
 # The SHA-1 of PhoeCord's signing certificate (public). Another certificate is another app to macOS:
@@ -44,7 +44,7 @@ if [ -n "${MACOS_SIGN_P12:-}" ]; then
   security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$keychain" >/dev/null
   security list-keychains -d user -s "$keychain" ${before[@]+"${before[@]}"}
   identity="$cert"
-elif [ "${GITHUB_REF_TYPE:-}" = tag ] && [ "${GITHUB_REPOSITORY:-}" = Nanda070/phoecord ]; then
+elif [ "${GITHUB_REF_TYPE:-}" = tag ] && [ "${GITHUB_REPOSITORY:-}" = KyoshiCodes/Mugcord ]; then
   echo "::error::a release needs MACOS_SIGN_P12: an ad-hoc signature takes away the permission users gave" >&2
   exit 1
 fi
@@ -53,7 +53,7 @@ fi
 check() {
   codesign --verify --deep --strict --verbose=2 "$1"
   if [ "$identity" != - ]; then
-    codesign --verify -R="identifier \"dev.phoecord.installer\" and certificate leaf = H\"$cert\"" "$1"
+    codesign --verify -R="identifier \"dev.mugcord.installer\" and certificate leaf = H\"$cert\"" "$1"
     codesign -d -r- "$1" 2>&1 | grep -i "certificate .*H\"$cert\""
   fi
 }

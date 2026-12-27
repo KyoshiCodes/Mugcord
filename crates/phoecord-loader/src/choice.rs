@@ -36,23 +36,32 @@ use std::path::{Path, PathBuf};
 use std::{fs, io};
 
 /// The launch's transport, as the launcher decided it.
-pub const ENV_MODE: &str = "PHOECORD_TRANSPORT";
+pub const ENV_MODE: &str = "MUGCORD_TRANSPORT";
 /// The check cache file the loader writes the "failed" mark to.
-pub const ENV_CACHE: &str = "PHOECORD_CHECK_CACHE";
+pub const ENV_CACHE: &str = "MUGCORD_CHECK_CACHE";
 /// The signature folder's hash the launch was decided with (the "failed" mark is keyed by it).
-pub const ENV_SIGNATURES_HASH: &str = "PHOECORD_SIGNATURES_HASH";
-/// The `phoecord` program that started this client, so the settings page's "Restart Discord"
+pub const ENV_SIGNATURES_HASH: &str = "MUGCORD_SIGNATURES_HASH";
+/// The `mugcord` program that started this client, so the settings page's "Restart Discord"
 /// can start it again with the loader (2.3.24).
-pub const ENV_LAUNCHER: &str = "PHOECORD_LAUNCHER";
+pub const ENV_LAUNCHER: &str = "MUGCORD_LAUNCHER";
 /// Gate-only (2.4.30): `1` when the launcher wants the access gate's bypass and nothing else,
 /// as on a Discord build Mugcord was not checked on. Phoenix's own restart passes it on to the
-/// next launch, since the restarted `phoecord launch` inherits this process's environment.
-pub const ENV_GATE_ONLY: &str = "PHOECORD_GATE_ONLY";
+/// next launch, since the restarted `mugcord launch` inherits this process's environment.
+pub const ENV_GATE_ONLY: &str = "MUGCORD_GATE_ONLY";
 /// The Phoenix build a launch started (2.4.30): `installed`, or a version kept beside it.
 /// Phoenix's own restart passes it on, so Ctrl+R starts the same build again.
-pub const ENV_BUILD: &str = "PHOECORD_BUILD";
+pub const ENV_BUILD: &str = "MUGCORD_BUILD";
 /// The cache's file name in Mugcord's data folder.
 pub const CACHE_FILE: &str = "phoenix-check.json";
+
+/// Reads `name` (one of the `MUGCORD_*` variables above), falling back to its pre-rebrand
+/// `PHOECORD_*` name so a client restarted by an old launcher still takes the same choice.
+pub fn env_var(name: &str) -> Option<String> {
+    std::env::var(name).ok().or_else(|| {
+        name.strip_prefix("MUGCORD_")
+            .and_then(|rest| std::env::var(format!("PHOECORD_{rest}")).ok())
+    })
+}
 
 /// Whether `value`, [`ENV_GATE_ONLY`]'s, asks for gate-only.
 #[must_use]
@@ -63,7 +72,7 @@ pub fn gate_only_value(value: Option<&str>) -> bool {
 /// Whether this process was launched gate-only ([`ENV_GATE_ONLY`]).
 #[must_use]
 pub fn gate_only_from_env() -> bool {
-    gate_only_value(std::env::var(ENV_GATE_ONLY).ok().as_deref())
+    gate_only_value(env_var(ENV_GATE_ONLY).as_deref())
 }
 
 /// Where a Phoenix launch's network traffic goes. All or nothing per launch.
@@ -107,7 +116,7 @@ impl Launched {
     /// Electron client with the sideloaded DLL, `phoecord dev inject`): such a process keeps the
     /// proxy-era behaviour.
     pub fn from_env() -> Option<Launched> {
-        Launched::from_vars(|k| std::env::var(k).ok())
+        Launched::from_vars(env_var)
     }
 
     pub fn from_vars(get: impl Fn(&str) -> Option<String>) -> Option<Launched> {

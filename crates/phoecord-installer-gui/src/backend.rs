@@ -136,12 +136,16 @@ impl Mode {
     }
 }
 
-/// The `phoecord` binary: `PHOECORD_BIN`, else next to this executable.
+/// The `mugcord` binary: `MUGCORD_BIN` (or the old `PHOECORD_BIN`), else next to this executable.
 pub fn proxy_exe() -> PathBuf {
-    if let Some(p) = std::env::var_os("PHOECORD_BIN") {
+    if let Some(p) = phoecord_core::names::env("BIN") {
         return PathBuf::from(p);
     }
-    let name = format!("phoecord{}", std::env::consts::EXE_SUFFIX);
+    let name = format!(
+        "{}{}",
+        phoecord_core::names::CLI_BIN,
+        std::env::consts::EXE_SUFFIX
+    );
     std::env::current_exe()
         .ok()
         .and_then(|e| e.parent().map(|d| d.join(&name)))

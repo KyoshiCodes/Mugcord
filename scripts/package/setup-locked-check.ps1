@@ -1,17 +1,17 @@
-# An update must replace a phoecord.exe that something holds while the setup copies files. 1.5.8's
+# An update must replace a mugcord.exe that something holds while the setup copies files. 1.5.8's
 # setup skipped it without a word and left the old program beside the new loader.
-# Run by .github/actions/pack on the Windows runner. It installs PhoeCord for the current user, so
+# Run by .github/actions/pack on the Windows runner. It installs Mugcord for the current user, so
 # on a PC of your own it replaces the installed one.
 param(
     [Parameter(Mandatory)][string]$Setup,
-    # The phoecord.exe the setup carries.
+    # The mugcord.exe the setup carries.
     [Parameter(Mandatory)][string]$Expect,
-    # The loader it carries, copied just before phoecord.exe.
+    # The loader it carries, copied just before mugcord.exe.
     [Parameter(Mandatory)][string]$Loader,
-    [string]$Dir = "$env:LOCALAPPDATA\PhoeCord"
+    [string]$Dir = "$env:LOCALAPPDATA\Mugcord"
 )
 $ErrorActionPreference = 'Stop'
-$exe = Join-Path $Dir 'phoecord.exe'
+$exe = Join-Path $Dir 'mugcord.exe'
 $dll = Join-Path $Dir 'loader\version.dll'
 $flags = '/S', '/NODESKTOP', "/D=$Dir"
 $want = (Get-FileHash $Expect).Hash
@@ -22,8 +22,8 @@ function Install-Setup {
 }
 
 Install-Setup
-if ((Get-FileHash $exe).Hash -ne $want) { throw 'a plain install did not write phoecord.exe' }
-Get-Process phoecord -ErrorAction SilentlyContinue | Stop-Process -Force
+if ((Get-FileHash $exe).Hash -ne $want) { throw 'a plain install did not write mugcord.exe' }
+Get-Process mugcord -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 500
 
 # A harmless stand-in for the old program, held open for reading only: it can be neither written
@@ -33,7 +33,7 @@ Remove-Item $dll -Force
 $held = [IO.File]::Open($exe, 'Open', 'Read', 'Read')
 try {
     $p = Start-Process $Setup -ArgumentList $flags -PassThru
-    # phoecord.exe comes right after the loader: from the loader's last byte on, keep it for a
+    # mugcord.exe comes right after the loader: from the loader's last byte on, keep it for a
     # while longer, but well under the 5 s the setup tries for.
     $size = (Get-Item $Loader).Length
     $clock = [Diagnostics.Stopwatch]::StartNew()

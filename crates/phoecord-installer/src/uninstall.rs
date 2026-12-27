@@ -512,9 +512,9 @@ mod tests {
 
             let calls = sys.calls();
             let undo_call = match os {
-                Os::Windows => "run_key_delete PhoeCord",
+                Os::Windows => "run_key_delete Mugcord",
                 Os::MacOs => "launchctl_unload",
-                Os::Linux => "systemd_disable phoecord.service",
+                Os::Linux => "systemd_disable mugcord.service",
             };
             let at = |needle: &str| calls.iter().position(|c| c.starts_with(needle)).unwrap();
             assert!(calls.contains(&"untrust_ca".to_string()));
@@ -567,7 +567,7 @@ mod tests {
         let r = uninstall_all(&e, &sys).unwrap();
         assert_eq!(r.failed.len(), 1);
         assert!(matches!(r.failed[0].0, Step::CaTrusted { .. }));
-        assert!(!e.config_home.join("systemd/user/phoecord.service").exists());
+        assert!(!e.config_home.join("systemd/user/mugcord.service").exists());
         let left = InstallLog::in_dir(&e.data_dir).read().unwrap();
         assert!(
             left.iter()
@@ -593,7 +593,7 @@ mod tests {
         // What `systemctl enable` leaves (a link; a file does for the test).
         let link = unit
             .with_file_name("default.target.wants")
-            .join("phoecord.service");
+            .join("mugcord.service");
         std::fs::create_dir_all(link.parent().unwrap()).unwrap();
         std::fs::write(&link, b"").unwrap();
         *sys.fail_on.borrow_mut() = Some("systemd_disable".into());
@@ -620,7 +620,7 @@ mod tests {
             let stop = calls.iter().position(|c| c.starts_with("stop_proxies"));
             let start = calls
                 .iter()
-                .position(|c| c == "systemd_restart phoecord.service");
+                .position(|c| c == "systemd_restart mugcord.service");
             assert!(stop.is_some());
             assert_eq!(start.is_some(), restarted, "{os:?}");
             assert!(start.is_none() || stop < start, "stopped first");
@@ -658,7 +658,7 @@ mod tests {
         assert!(sys.calls().contains(&"stop_warming".to_string()));
         assert_eq!(
             tree(t.path()),
-            ["local", "local/PhoeCord", "local/PhoeCord/phoecord.exe"]
+            ["local", "local/Mugcord", "local/Mugcord/phoecord.exe"]
         );
         // Installed somewhere else, the folder goes too.
         std::fs::remove_file(&program).unwrap();

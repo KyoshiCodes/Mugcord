@@ -56,5 +56,5 @@ tokio = { version = "1", features = ["test-util"] }
 workspace = true
 
 [[bin]]
-name = "phoecord"
+name = "mugcord"
 path = "src/main.rs"

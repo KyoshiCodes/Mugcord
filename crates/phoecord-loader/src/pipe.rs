@@ -105,7 +105,7 @@ pub fn current_pipe_name() -> io::Result<String> {
     let root = phoecord_core::portable::current()
         .map(|p| p.root().to_path_buf())
         .or_else(|| {
-            std::env::var_os(phoecord_core::portable::ENV_ROOT)
+            phoecord_core::portable::root_env()
                 .filter(|v| !v.is_empty())
                 .map(std::path::PathBuf::from)
         });

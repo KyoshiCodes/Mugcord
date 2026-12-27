@@ -38,29 +38,29 @@ use std::process::Command;
 /// `PHOECORD_UPDATE_URL` replaces it (a local mirror for manual tests; `http://` only to this
 /// computer).
 pub fn releases_url() -> String {
-    if let Some(u) = std::env::var_os("PHOECORD_UPDATE_URL") {
+    if let Some(u) = phoecord_core::names::env("UPDATE_URL") {
         return u.to_string_lossy().into_owned();
     }
     let repo = env!("CARGO_PKG_REPOSITORY").trim_end_matches('/');
     let path = repo
         .strip_prefix("https://github.com/")
-        .unwrap_or("nanda070/phoecord");
+        .unwrap_or("KyoshiCodes/Mugcord");
     format!("https://api.github.com/repos/{path}/releases?per_page=20")
 }
 
 /// The repository's own pages (`https://github.com/<owner>/<repo>`), the fallback when the API
 /// refuses the release list (GitHub's 60 requests an hour per IP without a token answer 403, often
 /// on a shared or VPN address): `releases/latest/download/…` is not rate-limited. `None` when
-/// `PHOECORD_UPDATE_URL` points at a local mirror.
+/// `MUGCORD_UPDATE_URL` (or the old `PHOECORD_UPDATE_URL`) points at a local mirror.
 pub fn site_url() -> Option<String> {
-    if std::env::var_os("PHOECORD_UPDATE_URL").is_some() {
+    if phoecord_core::names::env("UPDATE_URL").is_some() {
         return None;
     }
     let repo = env!("CARGO_PKG_REPOSITORY").trim_end_matches('/');
     Some(if repo.starts_with("https://github.com/") {
         repo.to_string()
     } else {
-        "https://github.com/nanda070/phoecord".to_string()
+        "https://github.com/KyoshiCodes/Mugcord".to_string()
     })
 }
 
@@ -84,7 +84,14 @@ pub const UPDATE_KEY_2: &str = include_str!("../update-key-2.pub");
 /// The trusted comment the owner signs `SHA256SUMS` of `version` with (`minisign -t`). Tied to the
 /// version, so a signed list of one release cannot be reused under another tag.
 pub fn trusted_comment(version: &Version) -> String {
-    format!("phoecord {version}")
+    format!("mugcord {version}")
+}
+
+/// Whether a signature comment names `version`: `mugcord <version>` from this release on, or
+/// `phoecord <version>` from before the rebrand, so an existing install can take its first
+/// Mugcord update.
+fn comment_matches(comment: &str, version: &Version) -> bool {
+    comment == trusted_comment(version) || comment == format!("phoecord {version}")
 }
 /// Folder in the data folder for downloads and [`State`].
 pub const DIR: &str = "updates";
@@ -192,7 +199,7 @@ pub enum Kind {
 
 /// The Debian and RPM package name (`Cargo.toml`, `[package.metadata.packager.deb]` and
 /// `[package.metadata.generate-rpm]`).
-pub const PACKAGE: &str = "phoecord";
+pub const PACKAGE: &str = "mugcord";
 
 /// Which [`Kind`] the binary at `exe` is. `exists` is the file system (a parameter for tests).
 pub fn detect(os: Os, exe: &Path, exists: &dyn Fn(&Path) -> bool) -> Kind {
@@ -231,13 +238,13 @@ pub fn detect(os: Os, exe: &Path, exists: &dyn Fn(&Path) -> bool) -> Kind {
 /// `std::env::consts::ARCH`. `None`: this kind is not updated automatically.
 pub fn asset_name(kind: &Kind, version: &Version, arch: &str) -> Option<String> {
     Some(match kind {
-        Kind::Nsis => format!("PhoeCord_{version}_x64-setup.exe"),
+        Kind::Nsis => format!("Mugcord_{version}_x64-setup.exe"),
         Kind::MacApp { .. } => {
             let a = if arch == "aarch64" { "aarch64" } else { "x64" };
-            format!("PhoeCord_{version}_{a}.dmg")
+            format!("Mugcord_{version}_{a}.dmg")
         }
-        Kind::Deb => format!("PhoeCord_{version}_amd64.deb"),
-        Kind::Rpm => format!("PhoeCord_{version}_x86_64.rpm"),
+        Kind::Deb => format!("Mugcord_{version}_amd64.deb"),
+        Kind::Rpm => format!("Mugcord_{version}_x86_64.rpm"),
         Kind::Portable => return None,
     })
 }
@@ -267,7 +274,7 @@ pub fn verify_sums(
     key.verify(sums, &sig, false)
         .map_err(|_| Refused::BadSignature)?;
     let comment = sig.trusted_comment().trim_end();
-    if comment != trusted_comment(version) {
+    if !comment_matches(comment, version) {
         return Err(Refused::WrongRelease(comment.to_string()));
     }
     Ok(())
@@ -793,7 +800,8 @@ impl<'a> Updater<'a> {
         let sig = minisign_verify::Signature::decode(sig).map_err(|_| Refused::BadSignature)?;
         let comment = sig.trusted_comment().trim_end();
         let version = comment
-            .strip_prefix("phoecord ")
+            .strip_prefix("mugcord ")
+            .or_else(|| comment.strip_prefix("phoecord "))
             .filter(|v| !v.contains('-'))
             .and_then(|v| Version::parse(v).ok())
             .ok_or_else(|| Refused::WrongRelease(comment.to_string()))?;
@@ -869,7 +877,7 @@ impl<'a> Updater<'a> {
         Ok(s.applied.filter(|a| !a.shown))
     }
 
-    /// Deletes the installers an earlier update left in `<data>/updates/` (`PhoeCord_*` setups,
+    /// Deletes the installers an earlier update left in `<data>/updates/` (`Mugcord_*` setups,
     /// disk images, packages and their `.part` files), except `keep`, the download still waiting
     /// to be applied. `state.json` and the relaunch file stay. Best effort.
     pub fn sweep(&self, keep: Option<&str>) {
@@ -878,7 +886,7 @@ impl<'a> Updater<'a> {
         };
         for e in entries.flatten() {
             let name = e.file_name().to_string_lossy().into_owned();
-            if name.starts_with("PhoeCord_") && Some(name.as_str()) != keep && e.path().is_file() {
+            if name.starts_with("Mugcord_") && Some(name.as_str()) != keep && e.path().is_file() {
                 let _ = std::fs::remove_file(e.path());
             }
         }
@@ -1562,7 +1570,7 @@ mod tests {
 
     /// Puts `text` as release 0.6.0's SHA256SUMS, signed by `owner()` for 0.6.0.
     fn put_sums(f: &mut FakeFetch, text: &str) {
-        let sig = owner().sign(text.as_bytes(), "phoecord 0.6.0");
+        let sig = owner().sign(text.as_bytes(), "mugcord 0.6.0");
         f.bodies
             .insert(format!("https://dl.test/v0.6.0/{SUMS}"), text.into());
         f.bodies
@@ -1571,7 +1579,7 @@ mod tests {
 
     /// A fake GitHub with release 0.6.0 carrying the Windows setup, SHA256SUMS and its signature.
     fn github(setup: &[u8], listed: Option<&[u8]>) -> FakeFetch {
-        let name = "PhoeCord_0.6.0_x64-setup.exe";
+        let name = "Mugcord_0.6.0_x64-setup.exe";
         let list = serde_json::json!([
             release("v0.7.0-rc.1", false, true, &[name]),
             release("v0.6.0", false, false, &[name, SUMS, SUMS_SIG]),
@@ -1582,7 +1590,7 @@ mod tests {
         f.bodies
             .insert(format!("https://dl.test/v0.6.0/{name}"), setup.to_vec());
         let sums = format!(
-            "{}  {name}\n{}  PhoeCord_0.6.0_amd64.deb\n",
+            "{}  {name}\n{}  Mugcord_0.6.0_amd64.deb\n",
             sha256_hex(listed.unwrap_or(setup)),
             "0".repeat(64)
         );
@@ -1611,11 +1619,11 @@ mod tests {
     #[test]
     fn only_a_release_signed_with_the_compiled_key_is_downloaded() {
         let t = tempfile::tempdir().unwrap();
-        let setup_url = "https://dl.test/v0.6.0/PhoeCord_0.6.0_x64-setup.exe";
+        let setup_url = "https://dl.test/v0.6.0/Mugcord_0.6.0_x64-setup.exe";
 
         // No signature file in the release.
         let mut f = github(b"setup", None);
-        let name = "PhoeCord_0.6.0_x64-setup.exe";
+        let name = "Mugcord_0.6.0_x64-setup.exe";
         let list = serde_json::json!([release("v0.6.0", false, false, &[name, SUMS])]);
         f.bodies.insert(LIST.into(), list.to_string().into_bytes());
         let e = updater(t.path(), Kind::Nsis, &f)
@@ -1628,7 +1636,7 @@ mod tests {
         let sums = f.bodies[&format!("https://dl.test/v0.6.0/{SUMS}")].clone();
         f.bodies.insert(
             format!("https://dl.test/v0.6.0/{SUMS_SIG}"),
-            TestKey::new(9).sign(&sums, "phoecord 0.6.0"),
+            TestKey::new(9).sign(&sums, "mugcord 0.6.0"),
         );
         let e = updater(t.path(), Kind::Nsis, &f)
             .check(1, true)
@@ -1639,7 +1647,7 @@ mod tests {
         // SHA256SUMS changed after signing (an installer swapped together with its line).
         let mut f = github(b"evil", None);
         let good = format!("{}  {name}\n", sha256_hex(b"setup"));
-        let sig = owner().sign(good.as_bytes(), "phoecord 0.6.0");
+        let sig = owner().sign(good.as_bytes(), "mugcord 0.6.0");
         f.bodies
             .insert(format!("https://dl.test/v0.6.0/{SUMS_SIG}"), sig);
         let e = updater(t.path(), Kind::Nsis, &f)
@@ -1652,12 +1660,12 @@ mod tests {
         let sums = f.bodies[&format!("https://dl.test/v0.6.0/{SUMS}")].clone();
         f.bodies.insert(
             format!("https://dl.test/v0.6.0/{SUMS_SIG}"),
-            owner().sign(&sums, "phoecord 0.5.0"),
+            owner().sign(&sums, "mugcord 0.5.0"),
         );
         let e = updater(t.path(), Kind::Nsis, &f)
             .check(1, true)
             .unwrap_err();
-        assert_eq!(refused(e), Refused::WrongRelease("phoecord 0.5.0".into()));
+        assert_eq!(refused(e), Refused::WrongRelease("mugcord 0.5.0".into()));
 
         // Garbage in place of the signature.
         let mut f = github(b"setup", None);
@@ -1703,7 +1711,7 @@ mod tests {
 
     #[test]
     fn a_signature_made_by_the_minisign_tool_verifies() {
-        // Made with minisign 0.12 and a throwaway key (`minisign -S -t "phoecord 0.6.0"`), so the
+        // Made with minisign 0.12 and a throwaway key (`minisign -S -t "mugcord 0.6.0"`), so the
         // updater reads what scripts/sign-release.ps1 produces.
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/minisign/");
         let read = |n: &str| std::fs::read(format!("{dir}{n}")).unwrap();
@@ -1746,7 +1754,7 @@ mod tests {
 
     /// GitHub's pages without its API: release 0.6.0 signed with `key` under `comment`.
     fn pages_only(key: &TestKey, comment: &str) -> FakeFetch {
-        let name = "PhoeCord_0.6.0_x64-setup.exe";
+        let name = "Mugcord_0.6.0_x64-setup.exe";
         let sums = format!("{}  {name}\n", sha256_hex(b"setup"));
         let sig = key.sign(sums.as_bytes(), comment);
         let mut f = FakeFetch::default();
@@ -1764,13 +1772,13 @@ mod tests {
     #[test]
     fn a_refused_release_list_falls_back_to_the_releases_page() {
         let t = tempfile::tempdir().unwrap();
-        let f = pages_only(&owner(), "phoecord 0.6.0");
+        let f = pages_only(&owner(), "mugcord 0.6.0");
         let mut u = updater(t.path(), Kind::Nsis, &f);
         u.site = Some(SITE.into());
         match u.check(1, true).unwrap() {
             Checked::Ready(p) => {
                 assert_eq!(p.version, "0.6.0");
-                assert_eq!(p.file, "PhoeCord_0.6.0_x64-setup.exe");
+                assert_eq!(p.file, "Mugcord_0.6.0_x64-setup.exe");
                 assert_eq!(p.page, format!("{SITE}/releases/tag/v0.6.0"));
             }
             other => panic!("expected a download, got {other:?}"),
@@ -1783,7 +1791,7 @@ mod tests {
     fn the_releases_page_is_checked_like_the_api() {
         let t = tempfile::tempdir().unwrap();
         // Signed with another key: refused before the setup is downloaded.
-        let f = pages_only(&TestKey::new(9), "phoecord 0.6.0");
+        let f = pages_only(&TestKey::new(9), "mugcord 0.6.0");
         let mut u = updater(t.path(), Kind::Nsis, &f);
         u.site = Some(SITE.into());
         assert_eq!(
@@ -1804,7 +1812,7 @@ mod tests {
         let mut u = updater(t.path(), Kind::Nsis, &f);
         u.site = Some(SITE.into());
         u.current = Version::new(0, 6, 0);
-        let f = pages_only(&owner(), "phoecord 0.6.0");
+        let f = pages_only(&owner(), "mugcord 0.6.0");
         u.fetch = &f;
         assert!(matches!(u.check(1, true).unwrap(), Checked::UpToDate));
 
@@ -1853,8 +1861,8 @@ mod tests {
             detect(Os::MacOs, Path::new("/usr/local/bin/phoecord"), &none),
             Kind::Portable
         );
-        let l = Path::new("/usr/bin/phoecord");
-        let dpkg = |p: &Path| p == Path::new("/var/lib/dpkg/info/phoecord.list");
+        let l = Path::new("/usr/bin/mugcord");
+        let dpkg = |p: &Path| p == Path::new("/var/lib/dpkg/info/mugcord.list");
         assert_eq!(detect(Os::Linux, l, &dpkg), Kind::Deb);
         assert_eq!(detect(Os::Linux, l, &none), Kind::Rpm);
         assert_eq!(
@@ -1871,23 +1879,23 @@ mod tests {
         };
         assert_eq!(
             asset_name(&Kind::Nsis, &v, "x86_64").unwrap(),
-            "PhoeCord_1.0.0_x64-setup.exe"
+            "Mugcord_1.0.0_x64-setup.exe"
         );
         assert_eq!(
             asset_name(&app, &v, "aarch64").unwrap(),
-            "PhoeCord_1.0.0_aarch64.dmg"
+            "Mugcord_1.0.0_aarch64.dmg"
         );
         assert_eq!(
             asset_name(&app, &v, "x86_64").unwrap(),
-            "PhoeCord_1.0.0_x64.dmg"
+            "Mugcord_1.0.0_x64.dmg"
         );
         assert_eq!(
             asset_name(&Kind::Deb, &v, "x86_64").unwrap(),
-            "PhoeCord_1.0.0_amd64.deb"
+            "Mugcord_1.0.0_amd64.deb"
         );
         assert_eq!(
             asset_name(&Kind::Rpm, &v, "x86_64").unwrap(),
-            "PhoeCord_1.0.0_x86_64.rpm"
+            "Mugcord_1.0.0_x86_64.rpm"
         );
         assert_eq!(asset_name(&Kind::Portable, &v, "x86_64"), None);
     }
@@ -1927,21 +1935,21 @@ mod tests {
         u.check(1_000, false).unwrap();
         let dir = t.path().join(DIR);
         for old in [
-            "PhoeCord_0.4.0_x64-setup.exe",
-            "PhoeCord_0.4.1_x64-setup.exe.part",
-            "PhoeCord_0.4.2_aarch64.dmg",
+            "Mugcord_0.4.0_x64-setup.exe",
+            "Mugcord_0.4.1_x64-setup.exe.part",
+            "Mugcord_0.4.2_aarch64.dmg",
         ] {
             std::fs::write(dir.join(old), b"old").unwrap();
         }
         u.settle().unwrap();
         assert!(
-            dir.join("PhoeCord_0.6.0_x64-setup.exe").exists(),
+            dir.join("Mugcord_0.6.0_x64-setup.exe").exists(),
             "pending kept"
         );
         assert!(dir.join(STATE_FILE).exists());
-        assert!(!dir.join("PhoeCord_0.4.0_x64-setup.exe").exists());
-        assert!(!dir.join("PhoeCord_0.4.1_x64-setup.exe.part").exists());
-        assert!(!dir.join("PhoeCord_0.4.2_aarch64.dmg").exists());
+        assert!(!dir.join("Mugcord_0.4.0_x64-setup.exe").exists());
+        assert!(!dir.join("Mugcord_0.4.1_x64-setup.exe.part").exists());
+        assert!(!dir.join("Mugcord_0.4.2_aarch64.dmg").exists());
     }
 
     #[test]
@@ -1952,13 +1960,13 @@ mod tests {
         let e = u.check(1_000, false).unwrap_err();
         assert_eq!(
             e.downcast_ref::<Refused>(),
-            Some(&Refused::Mismatch("PhoeCord_0.6.0_x64-setup.exe".into()))
+            Some(&Refused::Mismatch("Mugcord_0.6.0_x64-setup.exe".into()))
         );
         assert!(u.ready().unwrap().is_none());
         assert!(
             !t.path()
                 .join(DIR)
-                .join("PhoeCord_0.6.0_x64-setup.exe")
+                .join("Mugcord_0.6.0_x64-setup.exe")
                 .exists()
         );
         assert!(u.state().error.unwrap().contains("does not match"));
@@ -1992,7 +2000,7 @@ mod tests {
             "v0.6.0",
             false,
             false,
-            &["PhoeCord_0.6.0_x64-setup.exe"]
+            &["Mugcord_0.6.0_x64-setup.exe"]
         )]);
         f.bodies.insert(LIST.into(), list.to_string().into_bytes());
         let e = updater(t.path(), Kind::Nsis, &f)
@@ -2148,7 +2156,7 @@ mod tests {
             u.begin_apply().unwrap();
         }
         // Even with its file gone (an antivirus took it): only the list is asked for.
-        let file = t.path().join(DIR).join("PhoeCord_0.6.0_x64-setup.exe");
+        let file = t.path().join(DIR).join("Mugcord_0.6.0_x64-setup.exe");
         std::fs::remove_file(&file).unwrap();
         let before = f.asked.borrow().len();
         u.check(1 + CHECK_EVERY, false).unwrap();
@@ -2228,7 +2236,7 @@ mod tests {
         let u = updater(t.path(), Kind::Nsis, &f);
         u.check(1, false).unwrap();
         std::fs::write(
-            t.path().join(DIR).join("PhoeCord_0.6.0_x64-setup.exe"),
+            t.path().join(DIR).join("Mugcord_0.6.0_x64-setup.exe"),
             b"evil",
         )
         .unwrap();
@@ -2237,7 +2245,7 @@ mod tests {
         assert!(
             !t.path()
                 .join(DIR)
-                .join("PhoeCord_0.6.0_x64-setup.exe")
+                .join("Mugcord_0.6.0_x64-setup.exe")
                 .exists()
         );
     }
@@ -2323,7 +2331,7 @@ mod tests {
         assert!(
             !t.path()
                 .join(DIR)
-                .join("PhoeCord_0.6.0_x64-setup.exe")
+                .join("Mugcord_0.6.0_x64-setup.exe")
                 .exists()
         );
         assert_eq!(u.settle().unwrap(), Some(a), "still unshown");
@@ -2433,9 +2441,9 @@ mod tests {
             );
         }
         // The console programs are started hidden (a plain `Exec` opens a visible console).
-        assert!(nsi.contains("phoecord.exe' 'resume-launch' SW_HIDE"));
-        assert!(nsi.contains("phoecord.exe' 'run' SW_HIDE"));
-        assert!(nsi.contains("phoecord.exe' 'warm-client' SW_HIDE"));
+        assert!(nsi.contains("mugcord.exe' 'resume-launch' SW_HIDE"));
+        assert!(nsi.contains("mugcord.exe' 'run' SW_HIDE"));
+        assert!(nsi.contains("mugcord.exe' 'warm-client' SW_HIDE"));
         // Reading ahead ends the setup before anything else of it runs, the lock of a setup too.
         let init = &nsi[nsi.find("Function .onInit").unwrap()..];
         let warm = init.find("!insertmacro PhoeCordWarmClient").unwrap();
@@ -2550,7 +2558,7 @@ mod tests {
         if std::env::var_os("PHOECORD_UPDATE_URL").is_none() {
             assert_eq!(
                 releases_url(),
-                "https://api.github.com/repos/nanda070/phoecord/releases?per_page=20"
+                "https://api.github.com/repos/KyoshiCodes/Mugcord/releases?per_page=20"
             );
         }
         assert!(is_loopback_http("http://127.0.0.1:8080/x"));

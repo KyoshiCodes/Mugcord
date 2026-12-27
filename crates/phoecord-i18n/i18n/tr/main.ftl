@@ -27,14 +27,14 @@ cli-intro =
     Çoğu kişiye gereken bu program değil, kurulum uygulamasıdır (Mac'te Mugcord.app, Windows'ta Mugcord kurulumu).
 
     Komut satırı komutları:
-      phoecord setup     Mugcord'u kurar (sertifika, otomatik başlatma)
-      phoecord launch    Discord'u Mugcord üzerinden başlatır
-      phoecord run       yalnızca proxy'yi bu pencerede çalıştırır
-      phoecord --help    tüm komutlar
+      mugcord setup     Mugcord'u kurar (sertifika, otomatik başlatma)
+      mugcord launch    Discord'u Mugcord üzerinden başlatır
+      mugcord run       yalnızca proxy'yi bu pencerede çalıştırır
+      mugcord --help    tüm komutlar
 
-cli-setup-done = Tamamlandı. Discord'dan tamamen çık, sonra `phoecord launch` ile başlat.
-cli-uninstall-done = Mugcord kaldırıldı. Discord'u `phoecord launch` olmadan yeniden başlat.
-cli-uninstall-incomplete = bazı adımlar geri alınamadı; install.log dosyasında duruyorlar, `phoecord uninstall` komutunu yeniden çalıştır
+cli-setup-done = Tamamlandı. Discord'dan tamamen çık, sonra `mugcord launch` ile başlat.
+cli-uninstall-done = Mugcord kaldırıldı. Discord'u `mugcord launch` olmadan yeniden başlat.
+cli-uninstall-incomplete = bazı adımlar geri alınamadı; install.log dosyasında duruyorlar, `mugcord uninstall` komutunu yeniden çalıştır
 cli-setup-steps = install.log dosyasına { $count } yeni kurulum adımı kaydedildi
 cli-uninstall-removed = kaldırıldı  { $what }
 cli-uninstall-kept = korundu     { $what }
@@ -62,7 +62,7 @@ cmd-untrust = Yerel CA'yı bu depolardan kaldırır
 cmd-plugins = Eklentileri ve açık olup olmadıklarını listeler
 cmd-enable = Bir eklentiyi açar
 cmd-disable = Bir eklentiyi kapatır
-cmd-toggle = Bir eklentiyi açıksa kapatır, kapalıysa açar (ör. `phoecord toggle game_activity_toggle`)
+cmd-toggle = Bir eklentiyi açıksa kapatır, kapalıysa açar (ör. `mugcord toggle game_activity_toggle`)
 cmd-log = message_logger eklentisinin sakladığı en yeni silinen ve düzenlenen mesajları gösterir
 cmd-import-vencord = Açık olan Vencord / Vesktop / Equicord eklentilerinin Mugcord'daki karşılıklarını açar
 cmd-selftest = Her şeyin gerçek Discord ile çalıştığını kontrol eder (giriş gerekmez)
@@ -91,9 +91,9 @@ cli-client-exited = Discord kapandı ({ $status })
 cli-err-listen = { $listen } adresi dinlenemedi
 cli-err-start-discord = Discord başlatılamadı
 cli-err-also-inject-missing = { $path } yok (--also-inject seçeneğinden veya config.toml içindeki [phoenix] also_inject ayarından); Discord Phoenix başlatılmadı
-cli-err-no-discord-linux = PATH içinde Discord bulunamadı; komutu belirt: phoecord launch -- /path/to/discord
-cli-err-no-discord-windows = %LOCALAPPDATA% içinde Discord bulunamadı; komutu belirt: phoecord launch -- C:\path\to\Discord.exe
-cli-err-no-discord-macos = /Applications içinde Discord bulunamadı; komutu belirt: phoecord launch -- /path/to/Discord
+cli-err-no-discord-linux = PATH içinde Discord bulunamadı; komutu belirt: mugcord launch -- /path/to/discord
+cli-err-no-discord-windows = %LOCALAPPDATA% içinde Discord bulunamadı; komutu belirt: mugcord launch -- C:\path\to\Discord.exe
+cli-err-no-discord-macos = /Applications içinde Discord bulunamadı; komutu belirt: mugcord launch -- /path/to/Discord
 cli-error-prefix = hata
 cli-warning-prefix = uyarı
 
@@ -101,7 +101,7 @@ cli-warning-prefix = uyarı
 cli-plugin-on = açık
 cli-plugin-off = kapalı
 cli-plugins-vencord = (Vencord: { $name })
-cli-no-such-plugin = { $name } adında bir eklenti yok (bkz. `phoecord plugins`)
+cli-no-such-plugin = { $name } adında bir eklenti yok (bkz. `mugcord plugins`)
 cli-plugin-state-on = { $name }: açık
 cli-plugin-state-off = { $name }: kapalı
 cli-gateway-note = (gateway eklentisi: Discord yeniden bağlanınca etkili olur; Discord'da Ctrl+R bunu yapar)
@@ -121,7 +121,7 @@ plugin-desc-better_upload_button = "+" düğmesine tıklamak dosya penceresini, 
 plugin-desc-silent_typing = Yazıyor göstergen hiç gönderilmez
 plugin-desc-clear_urls = Gönderdiğin bağlantılardan izleme parametrelerini çıkarır
 plugin-desc-unindent = Gönderdiğin kod bloklarından ortak girintiyi çıkarır
-plugin-desc-voice_messages = /phoecord voicemessage ile sesli mesaj kaydeder veya bir .ogg dosyasını sesli mesaj olarak gönderir
+plugin-desc-voice_messages = /mugcord voicemessage ile sesli mesaj kaydeder veya bir .ogg dosyasını sesli mesaj olarak gönderir
 plugin-desc-voice_download = Sesli mesajları mesaj menüsünden indirir
 plugin-desc-bigger_stream_preview = Bir yayının ön izlemesini kullanıcı menüsünden büyük boyutta açar (Phoenix)
 plugin-desc-message_click_actions = Backspace basılıyken tıklama siler, çift tıklama düzenler veya yanıtlar (Phoenix)
@@ -137,7 +137,7 @@ plugin-desc-pin_dms = Sabitlenen DM'leri DM listesinin en üstünde tutar (Phoen
 plugin-desc-account_panel_server_profile = Hesap paneline sağ tıklayınca bulunduğun sunucudaki profilini gösterir (Phoenix)
 plugin-desc-call_timer = Ne kadar süredir sesli aramada olduğunu gösterir (Phoenix)
 plugin-desc-volume_booster = Phoenix'te %200'ün üzerinde ses düzeyi; hesabına hiçbir zaman %200'den fazlası gönderilmez
-plugin-desc-review_db = Bir kullanıcı hakkında yazılan değerlendirmeleri /phoecord reviews ile gösterir
+plugin-desc-review_db = Bir kullanıcı hakkında yazılan değerlendirmeleri /mugcord reviews ile gösterir
 plugin-desc-translate = Mesajları ve istersen gönderdiğin her şeyi çevirir
 plugin-desc-dearrow = YouTube gömülü içeriklerinde daha az abartılı başlıklar ve küçük resimler (DeArrow)
 plugin-desc-fix_images_quality = Ekteki görselleri özgün kalitesinde yükler
@@ -155,7 +155,7 @@ plugin-desc-gif_provider_switcher = GIF'leri Klipy yerine Tenor veya Giphy'de ar
 plugin-desc-gif_names = GIF'lerine ad verirsin, mesajdaki :name: o GIF'i gönderir
 plugin-desc-server_list_indicators = Sunucu listesinde Ana Sayfa'nın altında çevrim içi arkadaş ve sunucu sayıları
 plugin-desc-friend_invites = Arkadaş davet bağlantılarını komutlarla oluşturur, listeler ve iptal eder
-plugin-desc-petpet = /phoecord petpet ile bir avatardan veya resimden baş okşama GIF'i yapar
+plugin-desc-petpet = /mugcord petpet ile bir avatardan veya resimden baş okşama GIF'i yapar
 plugin-desc-custom_commands = Komutla gönderilen, argüman alan kendi metin parçaların
 plugin-desc-spotify_share_commands = Spotify'da çalan parçayı, albümü veya sanatçıyı bir komutla paylaşır
 plugin-desc-view_raw = Bir mesajın, kanalın, sunucunun, rolün veya kullanıcının ham JSON'unu gösterir
@@ -186,7 +186,7 @@ plugin-desc-permissions_viewer = Kullanıcıların, kanalların ve rollerin nele
 plugin-desc-unsuppress_embeds = Mesajın gömülü içeriklerini yeniden gösterir veya gizler
 plugin-desc-music_rich_presence = Last.fm veya ListenBrainz'e scrobble ettiklerin için Rich Presence
 plugin-desc-custom_rpc = Profiline tamamen özel bir Rich Presence ekler
-plugin-desc-commands = /phoecord slash komutu: plugins, toggle
+plugin-desc-commands = /mugcord slash komutu: plugins, toggle
 plugin-desc-i_love_spam = 'Muhtemel spamcıların' mesajlarını gizlemez
 plugin-desc-no_blocked_messages = Engellenen/yok sayılan tüm mesajları sohbetten tamamen gizler
 plugin-desc-no_reply_mention = Yanıtlardaki bahsetmeyi varsayılan olarak kapatır
@@ -239,7 +239,7 @@ plugin-desc-voice_chat_utilities = Ses kanalındaki herkesi taşır, susturur, s
 plugin-desc-voice_channel_log = Bir ses kanalına kimin katıldığını, ayrıldığını, taşındığını veya yayın yaptığını kanalın menüsünden gösterir
 plugin-desc-voice_rejoin = Discord yeniden başladıktan veya çöktükten sonra son ses kanalına yeniden katılır
 plugin-desc-wait_for_slot = Dolu bir ses kanalında yer açılınca haber verir
-plugin-desc-voice_time_machine = Bir aramanın son dakikalarını bellekte tutar; tıklamayla, kısayolla veya /phoecord voicereplay ile kaydeder (Phoenix, yalnızca Windows)
+plugin-desc-voice_time_machine = Bir aramanın son dakikalarını bellekte tutar; tıklamayla, kısayolla veya /mugcord voicereplay ile kaydeder (Phoenix, yalnızca Windows)
 plugin-desc-rmcord = Kendi mesajlarını toplu olarak siler
 plugin-desc-silent_delete = Mesajı önce değiştirir, sonra siler; böylece kayıt tutan eklentilerde değiştirilmiş hali kalır
 plugin-desc-quest_master = Discord Görevlerini otomatik tamamlar
@@ -373,7 +373,7 @@ cli-uninstall-stopped = durduruldu  Mugcord proxy'si (işlem { $pid })
 cli-uninstall-stop-failed = çalışan bir Mugcord proxy'si durdurulamadı: { $why }
 cli-arg-channel = Başlatılacak Discord: stable, ptb, canary veya phoenix (birden fazlası kuruluysa gerekir; Phoenix yalnızca adı verilirse başlatılır)
 cli-err-channel-not-installed = Discord { $channel } kurulu değil
-cli-err-phoenix-not-installed = Discord Phoenix kurulu değil. Kurmak için: phoecord phoenix install (veya Mugcord uygulamasının Kur sekmesi). Mugcord onu %LOCALAPPDATA%\DiscordPhoenix\app klasöründe arar; seninki başka yerdeyse: phoecord launch -- C:\path\to\Discord.exe
+cli-err-phoenix-not-installed = Discord Phoenix kurulu değil. Kurmak için: mugcord phoenix install (veya Mugcord uygulamasının Kur sekmesi). Mugcord onu %LOCALAPPDATA%\DiscordPhoenix\app klasöründe arar; seninki başka yerdeyse: mugcord launch -- C:\path\to\Discord.exe
 cli-err-phoenix-build-missing = Discord Phoenix { $version } sürümü bu PC'de yok, bu yüzden hiçbir şey başlatılmadı. Buradaki sürümler: { $builds }. Bunlardan birini --build ile ver veya yayındaki en yeni sürüm için --build latest kullan.
 cli-err-phoenix-client-missing = { $dir } klasöründe Discord Phoenix yok, bu yüzden hiçbir şey başlatılmadı. Bir Phoenix kurulumunun veya DiscordPhoenix\phoecord-builds içindeki bir sürümün klasörünü ver.
 cli-err-phoenix-build-conflict = --client, Discord Phoenix { $client } sürümünü gösteriyor ama --build ile { $build } isteniyor; yalnızca birini ver.
@@ -384,10 +384,10 @@ cli-err-port-taken = { $listen } adresini Mugcord değil, başka bir program kul
 cli-start-failed-log = Ayrıntılar günlükte: { $path }
 cli-arg-setup-channel = Başlat menüsüne bu Discord'u Mugcord üzerinden başlatan bir kısayol ekler: stable, ptb, canary veya phoenix (varsayılan: kurulu olan tek Discord, Phoenix hariç)
 cli-shortcut-created = "{ $name }" kısayolu eklendi: { $path }
-cli-shortcut-unsupported = Bu sistemde kısayol yok; Discord'u `phoecord launch --channel { $channel }` ile başlat.
+cli-shortcut-unsupported = Bu sistemde kısayol yok; Discord'u `mugcord launch --channel { $channel }` ile başlat.
 cli-shortcut-skipped = Kısayol eklenmedi: { $why }
-cli-warn-ca-untrusted = Uyarı: yerel CA ({ $path }) güven deponda değil, bu yüzden Discord Mugcord üzerinden bağlanamaz ve sürekli yeniden başlayabilir. Düzeltmek için `phoecord trust` (veya `phoecord setup`) çalıştır.
-cli-err-phoenix-ca-untrusted = Discord başlatılmadı: bu başlatmada Mugcord'un proxy'sini kullanıyor ama yerel CA ({ $path }) güven deponda değil, yani bağlanamazdı. `phoecord trust` (veya `phoecord setup`) çalıştır, sonra yeniden başlat.
+cli-warn-ca-untrusted = Uyarı: yerel CA ({ $path }) güven deponda değil, bu yüzden Discord Mugcord üzerinden bağlanamaz ve sürekli yeniden başlayabilir. Düzeltmek için `mugcord trust` (veya `mugcord setup`) çalıştır.
+cli-err-phoenix-ca-untrusted = Discord başlatılmadı: bu başlatmada Mugcord'un proxy'sini kullanıyor ama yerel CA ({ $path }) güven deponda değil, yani bağlanamazdı. `mugcord trust` (veya `mugcord setup`) çalıştır, sonra yeniden başlat.
 
 # Installer window (1.4.3)
 gui-tab-install = Kur
@@ -417,7 +417,7 @@ gui-install-action = Mugcord'u kur
 gui-open-action = { $name } uygulamasını aç
 gui-add-action = { $name } için ekle
 gui-install-hint = Birkaç saniye sürer. Sistemin sertifikayı onaylamanı isteyebilir.
-gui-open-hint = Menüdeki "(PhoeCord)" kısayolu da onu aynı şekilde açar.
+gui-open-hint = Menüdeki "(Mugcord)" kısayolu da onu aynı şekilde açar.
 gui-repair = Onar
 gui-uninstall = Kaldır
 gui-repair-banner-title = Mugcord'un onarılması gerekiyor
@@ -472,7 +472,7 @@ gui-back = Geri
 gui-done = Bitti
 gui-ready-title = Mugcord hazır
 gui-ready-title-repair = Onarıldı
-gui-ready-sub = { $name } uygulamasını buradan veya menüdeki "(PhoeCord)" kısayolundan aç.
+gui-ready-sub = { $name } uygulamasını buradan veya menüdeki "(Mugcord)" kısayolundan aç.
 gui-ready-sub-plain = Discord kurulunca onu bu pencereden aç.
 gui-removing-title = Mugcord kaldırılıyor
 gui-removing-sub = Proxy durduruluyor ve yapılan her adım geri alınıyor.
@@ -636,26 +636,26 @@ gui-credits-anime = NotAnotherAnimeTheme teması: yapımcı: puckzxz (Unlicense)
 cli-step-loader-wanted = Discord { $channel } için yükleyici tercihi
 cli-step-loader-copy = yükleyici DLL'i { $path }
 cli-kept-not-ours = başka bir program değiştirmiş, yerinde bırakıldı
-cli-arg-setup-loader = Seçilen Discord'a yerel yükleyiciyi de (version.dll) kurar; yalnızca Windows. Her `phoecord launch` ve otomatik başlatma, Discord güncellemesinden sonra onu yerine geri koyar
+cli-arg-setup-loader = Seçilen Discord'a yerel yükleyiciyi de (version.dll) kurar; yalnızca Windows. Her `mugcord launch` ve otomatik başlatma, Discord güncellemesinden sonra onu yerine geri koyar
 cli-loader-installed = yükleyici Discord { $channel } için kuruldu: { $path }
 cli-loader-up-to-date = Discord { $channel } için yükleyici zaten yerinde: { $path }
 cli-loader-foreign = yükleyici Discord { $channel } için kurulmadı: { $path } başka bir programa ait, bu yüzden Mugcord ona dokunmuyor. Orada Mugcord yükleyicisini istiyorsan dosyayı kendin kaldır veya yeniden adlandır.
-cli-loader-source-missing = yükleyici Discord { $channel } için kurulmadı: { $path } eksik (phoecord programının yanında gelir)
+cli-loader-source-missing = yükleyici Discord { $channel } için kurulmadı: { $path } eksik (mugcord programının yanında gelir)
 cli-loader-no-build = yükleyici Discord { $channel } için kurulmadı: { $path } klasöründe app-x.y.z sürümü yok
-cli-loader-injected = Discord { $channel } için yükleyicinin kopyası gerekmiyor: `phoecord launch` şu dosyayı enjekte eder: { $path }
-cli-loader-nothing-to-inject = Discord Phoenix için yükleyici yok: { $beside } veya { $installed } konumunda dosya bulunamadı (onu `phoecord launch` enjekte eder)
+cli-loader-injected = Discord { $channel } için yükleyicinin kopyası gerekmiyor: `mugcord launch` şu dosyayı enjekte eder: { $path }
+cli-loader-nothing-to-inject = Discord Phoenix için yükleyici yok: { $beside } veya { $installed } konumunda dosya bulunamadı (onu `mugcord launch` enjekte eder)
 cli-loader-failed = Discord { $channel } için yükleyici yerine konamadı: { $why }
 cli-loader-unsupported = Yükleyici yalnızca Windows içindir; hiçbir şey kurulmadı.
 cli-loader-skipped = Yükleyici kurulmadı: { $why }
 cli-loader-check-failed = yükleyici kontrol edilemedi: { $why }
 
-# phoecord dev console (1.3.9)
+# mugcord dev console (1.3.9)
 cmd-dev = Eklenti yapımcıları için araçlar
 cmd-dev-console = Çalışan proxy'ye bağlanır: canlı eklenti günlükleri, olaylar, kararlar ve süreler; ayrıca açıp kapatma, yeniden yükleme ve yeniden oynatma komutları
 cli-arg-dev-console-filter = Yalnızca adında veya rotasında bu metin geçen olayları gösterir (örneğin MESSAGE_CREATE veya /channels)
 cli-arg-dev-console-plugin = Yalnızca bu eklentinin günlük satırlarını ve olaylarını gösterir
-cli-dev-err-no-token = { $path } konumunda geliştirici token'ı yok. Önce proxy'yi başlat (`phoecord run`), sonra konsolu yeniden aç.
-cli-dev-err-connect = { $listen } adresindeki proxy'ye ulaşılamadı: { $why }. `phoecord run` çalışıyor mu?
+cli-dev-err-no-token = { $path } konumunda geliştirici token'ı yok. Önce proxy'yi başlat (`mugcord run`), sonra konsolu yeniden aç.
+cli-dev-err-connect = { $listen } adresindeki proxy'ye ulaşılamadı: { $why }. `mugcord run` çalışıyor mu?
 cli-dev-err-token = Proxy, geliştirici token'ını reddetti. Büyük olasılıkla yeniden başlatıldı: konsolu yeniden aç.
 cli-dev-err-status = Proxy'nin yanıtı: { $status }.
 cli-dev-attached = Mugcord { $version } sürümüne bağlanıldı: { $listen }, { $count } eklenti. Komutlar için `help`, çıkmak için `quit` yaz.
@@ -686,7 +686,7 @@ cli-dev-help =
     plugin [id]                 yalnızca bu eklentiyi gösterir (id yoksa: tümü)
     help, quit
 
-# phoecord dev watch (task 1.3.10)
+# mugcord dev watch (task 1.3.10)
 cmd-dev-watch = Kaynakları değişince eklentiyi yeniden derler ve çalışan proxy'de anında yeniden yükler
 cli-arg-dev-watch-source = Eklentinin kaynak klasörü (Cargo.toml ve plugin.toml ile)
 cli-arg-dev-watch-plugins_dir = Veri klasöründeki eklentiler klasörü yerine bu klasöre kurar
@@ -702,7 +702,7 @@ dev-build-failed = derleme başarısız: { $why }
 dev-installed = Kuruldu (derleme { $build } ms, kopyalama { $copy } ms); çalışan Mugcord onu kendiliğinden yeniden yükler
 dev-install-failed = derleme kurulamadı: { $why }
 
-# phoecord dev inspect-pe (task 2.1.2)
+# mugcord dev inspect-pe (task 2.1.2)
 cmd-dev-inspect-pe = Bir PE dosyasını inceler (salt okunur): içe aktarılan DLL'ler, DLL arama kısıtlamaları, TLS geri çağrıları ve bölüm düzeni
 cli-arg-dev-inspect-pe-file = İncelenecek PE dosyası (örneğin Discord.exe)
 cli-arg-dev-inspect-pe-functions = Yalnızca sayıları değil, her DLL'den içe aktarılan işlevlerin adlarını da listeler
@@ -728,7 +728,7 @@ dev-pe-tls = TLS dizini: { $present }, geri çağrı: { $count } (RVA: { $list }
 dev-pe-sections = Bölümler ({ $count })
 dev-pe-sections-head =   ad        san. adres san. boyut   ham ofset  ham boyut  bayraklar
 
-# phoecord dev record-fixtures (task 2.1.10)
+# mugcord dev record-fixtures (task 2.1.10)
 cmd-dev-record-fixtures = Çözülmüş gateway olaylarını test verisi olarak kaydeder: eklentisiz bir proxy, her olayı ayrı bir dosyaya yazar
 cli-arg-dev-record-fixtures-out = Herhangi bir deponun dışında bir klasör; içindeki dosyalar temizlenene kadar kişisel veri barındırır
 cli-arg-dev-record-fixtures-channel = Bu Discord istemcisini kayıt yapan proxy üzerinden başlat (stable, ptb, canary, phoenix)
@@ -736,25 +736,25 @@ cli-arg-dev-record-fixtures-command = Ya da onun üzerinden tarayıcı gibi baş
 dev-record-listening = { $listen } adresinde kaydediliyor, hedef klasör: { $path }. Gözden çıkarabileceğin bir hesap kullan. Bitince Ctrl+C'ye bas.
 dev-record-done = Kayıt durdu. { $path } klasöründeki dosyalar kişisel veri barındırıyor: önce onları temizle, sonra klasörü sil.
 dev-record-err-in-repo = kayıt klasörü { $path } git deposunun dışında olmalı: kaydedilen dosyalar kişisel veri barındırır
-dev-record-err-port = { $listen } zaten kullanımda; önce çalışan Mugcord'u durdur (`phoecord stop`)
+dev-record-err-port = { $listen } zaten kullanımda; önce çalışan Mugcord'u durdur (`mugcord stop`)
 
-# Launcher injection (2.1.7 prototype): `phoecord dev inject <exe>`.
+# Launcher injection (2.1.7 prototype): `mugcord dev inject <exe>`.
 dev-inject-err-no-dll = yükleyici DLL'i bu yolda bulunamadı: { $path }
 dev-inject-err-no-exe = { $path } yok
 dev-inject-err-spawn = { $exe } askıya alınmış halde başlatılamıyor
 dev-inject-err-queue = { $dll } için LoadLibraryW kuyruğa eklenemiyor
 dev-inject-err-resume = askıya alınan iş parçacığı sürdürülemiyor
-dev-inject-err-windows-only = phoecord dev inject yalnızca Windows'ta çalışır
+dev-inject-err-windows-only = mugcord dev inject yalnızca Windows'ta çalışır
 dev-inject-ok = pid { $pid } olan sürece { $ms } ms içinde enjekte edildi
 
-# Plugin catalog (1.3.11): `phoecord install | update | remove | catalog`, and the Catalog list in the window.
+# Plugin catalog (1.3.11): `mugcord install | update | remove | catalog`, and the Catalog list in the window.
 cmd-install = Katalogdan ID'siyle ya da bir .zip dosyasının https:// bağlantısından eklenti kurar
 cmd-update = Daha yeni sürümü olan katalog eklentilerini günceller (hepsini ya da verileni)
 cmd-remove = Kurulu bir eklenti paketini kaldırır (`uninstall` ise `setup` işlemini geri alır)
 cmd-catalog = Topluluk eklenti kataloğunu ve nelerin kurulu olduğunu listeler
-cli-arg-install-target = Bir katalog ID'si (bkz. `phoecord catalog`), bir .zip dosyasının https:// bağlantısı ya da bir paketin yolu
+cli-arg-install-target = Bir katalog ID'si (bkz. `mugcord catalog`), bir .zip dosyasının https:// bağlantısı ya da bir paketin yolu
 cli-arg-update-id = Yalnızca bu eklenti (varsayılan: güncellemesi olan tüm katalog eklentileri)
-cli-arg-remove-id = Eklentinin ID'si (bkz. `phoecord plugins`)
+cli-arg-remove-id = Eklentinin ID'si (bkz. `mugcord plugins`)
 cli-arg-yes = Sorma: eklentinin ne istediğini okudun ve kabul ediyorsun
 cli-cat-reading = Katalog okunuyor…
 cli-cat-failed = Katalog okunamadı: { $why }
@@ -763,7 +763,7 @@ cli-cat-state-installed = kurulu
 cli-cat-state-update = güncelleme { $from } -> { $to }
 cli-cat-state-new = kurulu değil
 cli-cat-line = { $id }  { $version }  { $name }, yapımcı: { $author }  [{ $state }]
-cli-cat-not-found = Katalogda "{ $id }" eklentisi yok (bkz. `phoecord catalog`).
+cli-cat-not-found = Katalogda "{ $id }" eklentisi yok (bkz. `mugcord catalog`).
 cli-cat-err-hash = İndirilen dosya katalogdaki hash ile eşleşmiyor ve reddedildi. Hiçbir şey kurulmadı.
 cli-cat-err-mismatch = Paket, katalogda listelenenle aynı değil: { $why }. Hiçbir şey kurulmadı.
 cli-cat-err-index = Katalog geçerli değil: { $why }.
@@ -782,7 +782,7 @@ cli-update-done = { $name } eklentisi { $version } sürümüne güncellendi; ver
 cli-update-none = Katalogdan kurulan her şey güncel.
 cli-update-available = { $id }: { $from } -> { $to }
 cli-remove-done = { $id } kaldırıldı.
-cli-remove-missing = { $id } adında kurulu bir eklenti paketi yok (bkz. `phoecord plugins`).
+cli-remove-missing = { $id } adında kurulu bir eklenti paketi yok (bkz. `mugcord plugins`).
 gui-plugins-browse = Kataloğa göz at
 gui-plugins-vencord = Vencord'dan içe aktar
 gui-vencord-title = Vencord'dan eklentileri içe aktar
@@ -813,7 +813,7 @@ gui-pkg-err-catalog-mismatch = Paket, katalogda listelenenle aynı değil: { $wh
 gui-pkg-err-index = Katalog geçerli değil: { $why }.
 gui-pkg-err-not-in-catalog = Bu eklenti artık katalogda yok.
 
-# phoecord check (task 2.2.6)
+# mugcord check (task 2.2.6)
 cmd-check = Bir istemci sürümünün hangi imzalarının exe dosyasında bulunduğunu kontrol eder (salt okunur)
 cli-arg-check-exe = Kontrol edilecek istemci dosyası (örneğin Discord.exe)
 cli-arg-check-signatures = İmza tablolarının (*.toml) bulunduğu klasör (varsayılan: signatures)
@@ -851,7 +851,7 @@ cli-sigs-runtime = Yükleyicinin ihtiyaç duyduğu eklenti hedefleri, tablo adla
 cli-sigs-optional = İsteğe bağlı (bir sürümde olmayabilir; hataya yol açmaz): { $found } / { $total }
 cli-sigs-total = Toplam: { $found } / { $total } (gerekenler)
 
-# phoecord signatures (task 2.2.10)
+# mugcord signatures (task 2.2.10)
 cmd-signatures = Yükleyicinin okuduğu imza dosyalarını günceller (acil düzeltme, Windows)
 cmd-signatures-install = İmza dosyalarını (*.toml) kontrol eder ve yükleyicinin okuduğu yere koyar
 cli-arg-signatures-install-source = Bir imza dosyası ya da *.toml dosyaları olan bir klasör
@@ -888,16 +888,16 @@ cmd-theme-icons-use = Bir paketi kullan
 cli-arg-theme-icons-use-id = Listeden paketin kimliği ya da Discord simgeleri için `none`
 cmd-theme-icons-remove = Bir paketi sil
 cli-arg-theme-icons-remove-id = Listeden paketin kimliği
-cli-icons-installed = Simge paketi { $id } kuruldu, simge: { $count }. Kullanmak için: `phoecord theme icons use { $id }`.
+cli-icons-installed = Simge paketi { $id } kuruldu, simge: { $count }. Kullanmak için: `mugcord theme icons use { $id }`.
 cli-icons-refused = Alınmadı: { $name } ({ $why })
 cmd-theme-elements = Bir CSS temasının öğe kurallarını uyarlamak için Discord'un yerleştirdiği öğe ID'lerini kaydeder: `on`, `off`, `dump`, `reset` veya `tree` (Phoenix, Mugcord'un yükleyicisiyle çalışırken)
 cli-arg-theme-elements-action = on: kaydı başlat; off: durdur, kaydedilenleri tut; dump: dosyaya yaz ve göster; reset: kaydedilenleri unut; tree: dosyaya yaz ve her kapsayıcının sınırları, yeri ve stiliyle birlikte ağaç olarak göster
 cli-arg-theme-elements-out = Dökümü bu dosyaya da kopyala
 cli-arg-theme-elements-under = `tree` ile: yalnızca bu öğe ID'sinin altındakiler (`app-body`)
-cli-elements-no-answer = Discord'un yükleyicisi yanıt vermedi: Discord Phoenix, Mugcord üzerinden mi çalışıyor (`phoecord launch --channel phoenix`)?
-cli-elements-no-answer-on = Discord'un yükleyicisi yanıt vermedi. Kayıt, Discord Phoenix Mugcord üzerinden çalışınca başlar (`phoecord launch --channel phoenix`); `phoecord theme elements off` kaydı durdurur.
+cli-elements-no-answer = Discord'un yükleyicisi yanıt vermedi: Discord Phoenix, Mugcord üzerinden mi çalışıyor (`mugcord launch --channel phoenix`)?
+cli-elements-no-answer-on = Discord'un yükleyicisi yanıt vermedi. Kayıt, Discord Phoenix Mugcord üzerinden çalışınca başlar (`mugcord launch --channel phoenix`); `mugcord theme elements off` kaydı durdurur.
 cli-elements-off = Bu Discord'da öğe ID'si kaydedici kapalı: { $why }
-cli-elements-on = Kaydediliyor. İstediğin ekranları aç (Ana Sayfa, bir sunucu, DM'ler, ayarlar), sonra `phoecord theme elements dump` komutunu çalıştır.
+cli-elements-on = Kaydediliyor. İstediğin ekranları aç (Ana Sayfa, bir sunucu, DM'ler, ayarlar), sonra `mugcord theme elements dump` komutunu çalıştır.
 cli-elements-stopped = Kayıt durdu; kaydedilenler `reset` komutuna kadar tutulur.
 cli-elements-reset = Kaydedilenler unutuldu.
 cli-elements-recording = Kayıt açık. Önce kaç kez yerleştirildiği, sonra pencerenin kökünden başlayan yol (`div`, ID'si olmayan bir kapsayıcıdır):
@@ -921,7 +921,7 @@ cli-signatures-builtin-replaced = yerleşik: { $build } sürümü, { $count } im
 cli-signatures-hotfix = acil düzeltme { $file }: { $builds }
 cli-signatures-broken = { $file }: yükleyici atladı: { $why }
 
-# phoecord upgrade / stop (task 2.4.5)
+# mugcord upgrade / stop (task 2.4.5)
 cmd-stop = Bu kurulumun çalışan Mugcord proxy'sini durdurur
 cmd-upgrade = Yeni bir Mugcord sürümü olup olmadığını şimdi kontrol eder ve indirir (sonraki başlatmada kurulur)
 cli-stop-none = Çalışan bir Mugcord proxy'si yok
@@ -933,7 +933,7 @@ cli-resume-launch-none = Başlatılacak bir şey yok: güncelleme bekleyen bir b
 cli-upgrade-failed = Güncelleme kurulamadı: { $why }
 cli-upgrade-use-window = Mugcord { $version } indirildi. Kurmak için Mugcord penceresini aç (parolanı sorar)
 cli-upgrade-up-to-date = Mugcord { $version } en yeni sürüm
-cli-upgrade-ready = Mugcord { $version } indirildi ve SHA256SUMS ile karşılaştırıldı. Hiçbir Discord çalışmıyorken Discord'u Mugcord üzerinden bir sonraki başlatışında ya da Mugcord penceresi veya `phoecord run` başladığında kurulur
+cli-upgrade-ready = Mugcord { $version } indirildi ve SHA256SUMS ile karşılaştırıldı. Hiçbir Discord çalışmıyorken Discord'u Mugcord üzerinden bir sonraki başlatışında ya da Mugcord penceresi veya `mugcord run` başladığında kurulur
 cli-upgrade-auto-off = Otomatik güncellemeler kapalı (config.toml dosyasında `[update] auto = false`), bu yüzden sen onları açana ya da güncellemeyi kendin kurana kadar bekler
 cli-upgrade-manual = Mugcord { $version } çıktı. Bu kopya otomatik güncellenmez; şuradan indir: { $page }
 cli-upgrade-refused = güncelleme reddedildi: { $why }
@@ -947,8 +947,8 @@ gui-settings-update-checking = Kontrol ediliyor…
 gui-settings-update-uptodate = Mugcord güncel ({ $version }).
 gui-settings-update-available = Mugcord { $version } mevcut.
 gui-settings-update-now = Şimdi güncelle
-gui-settings-update-portable = PhoeCord Portable bu pencereden değil, kendi başlatıcısından güncellenir.
-gui-portable-note = Taşınabilir mod: Mugcord bu bilgisayara hiçbir şey yazmaz, bu yüzden bu kapalı. Discord'u bu pencereden ya da PhoeCord Portable başlatıcısından aç.
+gui-settings-update-portable = Mugcord Portable bu pencereden değil, kendi başlatıcısından güncellenir.
+gui-portable-note = Taşınabilir mod: Mugcord bu bilgisayara hiçbir şey yazmaz, bu yüzden bu kapalı. Discord'u bu pencereden ya da Mugcord Portable başlatıcısından aç.
 gui-settings-update-check-failed = Kontrol başarısız oldu: { $why }
 gui-settings-update-switch = Güncellemeleri otomatik kur
 gui-settings-update-version = Bu, Mugcord { $version }.
@@ -963,7 +963,7 @@ gui-splash-failed = Güncelleme kurulmadı. Discord yine de başlatılıyor.
 
 ## The supported Discord build (2.4.22)
 gui-dbuild-here-title = Bu bilgisayardaki sürümler
-gui-dbuild-here-hint = Aynı sürüm kanalındaki sürümler tek bir veri klasörünü paylaşır, bu yüzden yeni bir sürümde oturumun açık kalır. Varsayılan bir sürüm yoksa "Discord uygulamasını aç" ve phoecord launch yukarıdaki sürüm kanalını izler; Başlat herhangi birini açar (önce çalışanı kapat).
+gui-dbuild-here-hint = Aynı sürüm kanalındaki sürümler tek bir veri klasörünü paylaşır, bu yüzden yeni bir sürümde oturumun açık kalır. Varsayılan bir sürüm yoksa "Discord uygulamasını aç" ve mugcord launch yukarıdaki sürüm kanalını izler; Başlat herhangi birini açar (önce çalışanı kapat).
 gui-dbuild-here-installed = Kurulu: { $version }
 gui-dbuild-here-beside = Yanında tutulan: { $version }
 gui-dbuild-here-start = Başlat
@@ -977,7 +977,7 @@ gui-dbuild-latest-failed = { $channel }: okunamadı ({ $why })
 gui-dbuild-channel-stable = Stable
 gui-dbuild-channel-canary = Canary
 gui-phoenix-early-title = Phoenix erken erişimin var mı?
-gui-phoenix-early-hint = Discord'u aç, sonra Kullanıcı Ayarları, Phoenix, Switch to Phoenix yolunu izle. Discord, Phoenix olarak yeniden başlar. Ardından Discord'u Discord Phoenix (PhoeCord) kısayoluyla başlat ya da burada "Yeniden kontrol et" düğmesine basıp onu aç.
+gui-phoenix-early-hint = Discord'u aç, sonra Kullanıcı Ayarları, Phoenix, Switch to Phoenix yolunu izle. Discord, Phoenix olarak yeniden başlar. Ardından Discord'u Discord Phoenix (Mugcord) kısayoluyla başlat ya da burada "Yeniden kontrol et" düğmesine basıp onu aç.
 gui-client-phoenix-elsewhere = Discord Phoenix (başka bir yerde kurulu)
 gui-phoenix-install-title = Ayarlarında Phoenix sayfası yok mu? Mugcord ile kur
 gui-phoenix-install-hint = Discord Phoenix bu bilgisayarda yok. Mugcord, Discord'un kendi paketini indirir, SHA-256 değerini kontrol eder, Discord'un kuracağı yere kurar ve onu Mugcord üzerinden açan kısayollar ekler.
@@ -1007,7 +1007,7 @@ gui-dbuild-err-disk = Yeterli disk alanı yok. İndirme ve dosyaları için yakl
 gui-dbuild-err-server = Discord'un sunucusu beklenmeyen bir yanıt gönderdi. Daha sonra tekrar dene.
 gui-dbuild-err-refused = Desteklenen sürümler listesinde Mugcord'un kabul etmediği bir paket var. Mugcord'u güncelle.
 gui-dbuild-err-other = İndirme hazırlanamadı: { $why }
-# Phoenix transport choice (task 2.2.8): `phoecord launch --channel phoenix [--transport ...]`
+# Phoenix transport choice (task 2.2.8): `mugcord launch --channel phoenix [--transport ...]`
 cli-arg-transport = Discord Phoenix'in trafiğini nasıl taşıyacağı: auto (varsayılan: kontrol tüm hook'ları bulursa süreç içinde, bulamazsa proxy üzerinden), proxy veya in-process; config.toml dosyasındaki [phoenix] transport ayarının yerine geçer
 cli-arg-build = Hangi Discord Phoenix sürümünün başlatılacağı: latest (sürüm kanalının en yeni sürümünü indirip başlatır), installed ya da kurulu olanın yanında tutulan bir sürüm (config.toml dosyasındaki [phoenix] build ayarının yerine geçer)
 cmd-phoenix = Bu bilgisayardaki Discord Phoenix
@@ -1015,7 +1015,7 @@ cmd-phoenix-install = Discord Phoenix'i olmayan bir bilgisayara, Mugcord üzerin
 cli-arg-phoenix-install-release = stable (varsayılan) veya canary
 cli-arg-phoenix-install-accept_terms = Mugcord'un koşullarını sormadan kabul et
 cli-phoenix-install-there = Discord Phoenix zaten şu klasörde kurulu: { $path }
-cli-phoenix-installed = Discord Phoenix { $version } şu klasöre kuruldu: { $path }. "Discord Phoenix (PhoeCord)" kısayoluyla ya da şu komutla aç: phoecord launch --channel phoenix
+cli-phoenix-installed = Discord Phoenix { $version } şu klasöre kuruldu: { $path }. "Discord Phoenix (Mugcord)" kısayoluyla ya da şu komutla aç: mugcord launch --channel phoenix
 cli-arg-release = Hangi Discord Phoenix sürüm kanalının izleneceği: stable (varsayılan) veya canary; config.toml dosyasındaki [phoenix] release ayarının yerine geçer
 cmd-phoenix-update = Bir Discord Phoenix sürüm kanalının en yeni sürümünü sonraki başlatma için indirir
 cmd-resume-launch = Discord'u, yerini Mugcord güncellemesine bırakan başlatmanın istediği şekilde başlatır (kurulum çalıştırır)
@@ -1027,7 +1027,7 @@ cli-phoenix-update-busy = Discord Phoenix: başka bir indirme sürüyor
 cli-phoenix-update-failed = Uyarı: en yeni Discord Phoenix { $release } sürümü indirilemedi: { $why }
 cli-phoenix-none-of-release = Discord Phoenix: bu bilgisayarda { $release } sürümü yok; kurulu sürüm başlatılıyor
 cli-phoenix-release-not-followed = Discord Phoenix: --release { $release } burada geçerli değil. Phoenix'i Discord'un kendisi kurdu ve sürümü o seçiyor, bu yüzden { $has } { $version } başlatılıyor. { $release } için klasörünü belirtin: --client <klasör>
-cli-phoenix-release-phoenix-only = --release { $release } yalnızca Discord Phoenix içindir; normal Discord başlatılıyor. Phoenix için: phoecord launch --channel phoenix --release { $release }
+cli-phoenix-release-phoenix-only = --release { $release } yalnızca Discord Phoenix içindir; normal Discord başlatılıyor. Phoenix için: mugcord launch --channel phoenix --release { $release }
 cli-phoenix-held-back = Discord Phoenix: { $new } sürümü Mugcord'un kontrolünden geçmedi, { $version } sürümünde kalınıyor
 cli-phoenix-newest-gate-only = Discord Phoenix: { $version } sürümü Mugcord'un kontrolünden geçmedi ve geçen daha eski bir sürüm yok, bu yüzden gate-only başlıyor
 cli-phoenix-development = Discord Phoenix Development artık desteklenmiyor: Mugcord artık Stable'ı izliyor. Orada bir kez oturum aç; Development sürümü ve verileri bu bilgisayarda kalır
@@ -1066,7 +1066,7 @@ cli-phoenix-mac-in-process = Discord Phoenix (macOS): in-process istendi, ancak 
 cli-phoenix-mac-no-loader = Discord Phoenix (macOS): { $path } yolunda yükleyici yok; onsuz, proxy üzerinden başlatıldı
 cli-phoenix-mac-copy = Discord Phoenix (macOS): Mugcord'un yeniden imzaladığı kopya başlatılıyor: { $path } (Discord'un kendi uygulaması değiştirilmez; kopya bir kez giriş yapmanı isteyebilir)
 cli-phoenix-mac-copy-failed = Discord Phoenix (macOS): yeniden imzalanmış kopya oluşturulamadı ({ $why }); yükleyici olmadan proxy üzerinden başlatıldı. macOS "Operation not permitted" derse Sistem Ayarları → Gizlilik ve Güvenlik → Tam Disk Erişimi bölümünde Mugcord'a izin ver
-cli-err-phoenix-mac-ca-untrusted = Discord başlatılmadı: Mugcord'un proxy'si üzerinden bağlanıyor, ancak macOS Mugcord'un yerel CA'sına ({ $path }) güvenmiyor, bu yüzden bağlanamazdı. Terminal'de `phoecord trust` komutunu çalıştır ve macOS sorduğunda Mac parolanı gir, sonra yeniden başlat.
+cli-err-phoenix-mac-ca-untrusted = Discord başlatılmadı: Mugcord'un proxy'si üzerinden bağlanıyor, ancak macOS Mugcord'un yerel CA'sına ({ $path }) güvenmiyor, bu yüzden bağlanamazdı. Terminal'de `mugcord trust` komutunu çalıştır ve macOS sorduğunda Mac parolanı gir, sonra yeniden başlat.
 cli-err-transport-phoenix-only = --transport in-process yalnızca --channel phoenix ile çalışır
 cli-err-in-process-windows-only = Discord Phoenix yalnızca Windows'ta süreç içinde çalışır; --transport auto veya proxy kullan
 cli-err-in-process-no-loader = Discord Phoenix süreç içinde çalışamıyor: { $path } yolunda yükleyici yok (`cargo build -p phoecord-loader --release` çıktısındaki `phoecord_loader.dll` dosyasını oraya `version.dll` adıyla kopyala ya da kurulu Mugcord'u başlat)
@@ -1733,11 +1733,11 @@ gui-theme-electron-only-custom-css = Özel CSS'in
 gui-theme-electron-only-background = Arka plan (aktarmak için “Resim” seç)
 
 # early-access Phoenix
-cli-phoenix-install-early-access = Discord'unda Phoenix zaten var (erken erişim, { $path }): kurulacak bir şey yok. "Discord Phoenix (PhoeCord)" kısayoluyla aç
+cli-phoenix-install-early-access = Discord'unda Phoenix zaten var (erken erişim, { $path }): kurulacak bir şey yok. "Discord Phoenix (Mugcord)" kısayoluyla aç
 cli-phoenix-update-early-access = Discord Phoenix: Mugcord yalnızca kendi kurduğunu günceller; erken erişim Phoenix'i Discord kendisi günceller
 cli-phoenix-install-adopted = Mugcord'un kurduğu Discord Phoenix ({ $path }) artık başka bir yerde kurulu olarak listeleniyor: eskisi gibi çalışmaya devam eder
 cli-stable-is-phoenix = { $path } klasöründeki Discord, ayarlarından Phoenix'e geçirilmiş: eski Discord yerine Discord Phoenix { $version } başlatılıyor
-cli-early-access-setup = Discord Phoenix (erken erişim) hazır: "Discord Phoenix (PhoeCord)" kısayoluyla aç
+cli-early-access-setup = Discord Phoenix (erken erişim) hazır: "Discord Phoenix (Mugcord)" kısayoluyla aç
 
 # CLI: open Discord with Mugcord at sign-in (Windows)
 cmd-autostart = Mugcord'un yönettiği otomatik başlatma girdileri
@@ -1745,10 +1745,10 @@ cmd-autostart-discord = Oturum açınca Discord'u kendi otomatik başlatma girdi
 cli-arg-autostart-discord-state = on: Mugcord'un otomatik başlatma girdisini ekler ve Discord'unkileri kaldırır (`off` ve `uninstall` bunları geri koyar); off: bunları geri koyar
 cli-arg-autostart-discord-channel = Oturum açınca açılacak Discord: stable, ptb, canary veya phoenix (varsayılan: kurulu olan tek Discord)
 cli-arg-setup-no-discord-autostart = Oturum açınca Discord'u Mugcord üzerinden açma (Windows; varsayılan olarak açılır)
-cli-discord-autostart-enabled = Oturum açınca Discord, Mugcord üzerinden açılacak. Kapatmak için: `phoecord autostart discord off`.
-cli-discord-autostart-enabled-removed = Oturum açınca Discord, Mugcord üzerinden açılacak. Discord'un kaldırılan otomatik başlatma girdileri: { $removed }. `phoecord autostart discord off` (ve `uninstall`) bunları geri koyar.
+cli-discord-autostart-enabled = Oturum açınca Discord, Mugcord üzerinden açılacak. Kapatmak için: `mugcord autostart discord off`.
+cli-discord-autostart-enabled-removed = Oturum açınca Discord, Mugcord üzerinden açılacak. Discord'un kaldırılan otomatik başlatma girdileri: { $removed }. `mugcord autostart discord off` (ve `uninstall`) bunları geri koyar.
 cli-discord-autostart-off = Discord'un kendi otomatik başlatma girdileri geri geldi; Mugcord artık oturum açınca Discord'u açmıyor.
-cli-discord-autostart-opted-out = "Oturum açınca Discord'u Mugcord ile aç" kapalı; açmak için: `phoecord autostart discord on`.
+cli-discord-autostart-opted-out = "Oturum açınca Discord'u Mugcord ile aç" kapalı; açmak için: `mugcord autostart discord on`.
 cli-discord-autostart-unsupported = Oturum açınca Discord'u Mugcord ile açma şimdilik yalnızca Windows'ta çalışır.
 cli-step-discord-run-key = Run anahtarı değeri { $name } (Mugcord üzerinden Discord)
 cli-step-discord-run-key-removed = Discord'un kendi Run anahtarı değeri { $name } (geri kondu)
@@ -1764,12 +1764,12 @@ gui-settings-discord-autostart = Oturum açınca Discord
 gui-settings-discord-autostart-hint = Oturum açınca Discord, Mugcord üzerinden başlar; böylece eklentiler ilk saniyeden itibaren çalışır. Discord'un kendi otomatik başlatma girdisi kaldırılır (bunu kapattığında veya Mugcord'u kaldırdığında geri konur). “Kur” sekmesinde seçilen Discord için geçerlidir.
 gui-settings-discord-autostart-switch = Oturum açınca Discord'u Mugcord ile aç
 gui-settings-desktop-shortcut = Masaüstü kısayolu
-gui-settings-desktop-shortcut-hint = "Discord Phoenix (PhoeCord)" kısayolunu Başlat menüsünün yanı sıra masaüstünde de tutar. Kısayolu masaüstünden silmeden önce bunu kapat, yoksa Mugcord bir sonraki başlatmada onu geri koyar.
+gui-settings-desktop-shortcut-hint = "Discord Phoenix (Mugcord)" kısayolunu Başlat menüsünün yanı sıra masaüstünde de tutar. Kısayolu masaüstünden silmeden önce bunu kapat, yoksa Mugcord bir sonraki başlatmada onu geri koyar.
 gui-settings-desktop-shortcut-switch = Masaüstünde kısayol tut
 
-cli-autostart-portable = Otomatik başlatma taşınabilir modda kullanılamaz: PhoeCord Portable bu bilgisayara hiçbir şey yazmaz, bu yüzden oturum açınca açılmaz.
-cli-uninstall-portable = Taşınabilir mod: bu bilgisayara hiçbir şey kurulmadı, bu yüzden kaldırılacak bir şey yok. PhoeCord Portable'ı kaldırmak için Discord'u kapat ve klasörünü sil.
-cli-upgrade-portable = Taşınabilir mod: Mugcord kendini güncellemez. Güncellemeler PhoeCord Portable başlatıcısından gelir.
+cli-autostart-portable = Otomatik başlatma taşınabilir modda kullanılamaz: Mugcord Portable bu bilgisayara hiçbir şey yazmaz, bu yüzden oturum açınca açılmaz.
+cli-uninstall-portable = Taşınabilir mod: bu bilgisayara hiçbir şey kurulmadı, bu yüzden kaldırılacak bir şey yok. Mugcord Portable'ı kaldırmak için Discord'u kapat ve klasörünü sil.
+cli-upgrade-portable = Taşınabilir mod: Mugcord kendini güncellemez. Güncellemeler Mugcord Portable başlatıcısından gelir.
 
 # The "Mugcord themes" section of the themes tab: built-in and saved Phoenix themes.
 gui-pt-title = Mugcord temaları
@@ -1797,7 +1797,7 @@ gui-theme-electron-tag = Yalnızca Electron
 gui-theme-electron-tag-tip = Mugcord'un yerel paletinde bunun için ayar yok: yalnızca Electron istemcilerinde (Vencord, BetterDiscord) ve dışa aktarılan CSS'te çalışır.
 gui-theme-identity-unsaved = Sürüm, açıklama ve yapımcı yalnızca dışa aktarılan CSS'e yazılır, Mugcord temasına yazılmaz.
 
-# Plugin list export and import (shared by the window and `phoecord plugins export|import`)
+# Plugin list export and import (shared by the window and `mugcord plugins export|import`)
 plist-line-on = { $id }: aç
 plist-line-off = { $id }: kapat
 plist-line-setting = { $id }.{ $key }: { $old } -> { $new }
@@ -2244,5 +2244,5 @@ gui-android-bad-missing = Bu telefonun ihtiyaç duyduğu bir parça eksik: { $fi
 gui-android-bad-older = Bu dosyalar Discord { $files }, ama telefonda daha yeni olan { $phone } var. Android eski bir sürümü onun üzerine kurmaz.
 gui-android-fitting = Mugcord'un bu Discord'a uyup uymadığı denetleniyor.
 gui-android-fit-new = Mugcord, Discord'un bu sürümünde henüz denenmedi. Gereken her şey var, ama bir şey çalışmazsa bize yaz.
-gui-android-fit-no-page = Mugcord'un Discord ayarlarındaki sayfası bu sürümde çalışmıyor. Eklentileri bir sohbette /phoecord ile aç ve kapat.
+gui-android-fit-no-page = Mugcord'un Discord ayarlarındaki sayfası bu sürümde çalışmıyor. Eklentileri bir sohbette /mugcord ile aç ve kapat.
 gui-android-err-does-not-fit = Mugcord henüz Discord { $version } sürümüne uymuyor. Daha yeni bir Mugcord çıkınca onu kur ve yeniden dene. (Eksik: { $why })

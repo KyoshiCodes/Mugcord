@@ -31,22 +31,22 @@ runs:
         "$py" -I scripts/package/check-android-so.py target/android/libpcl.so
         chmod 644 target/android/libpcl.so
     # A build without the engine works and only refuses .js plugins, so nothing else would tell. The
-    # programs must hold the engine built in this run, and `phoecord` must run a plugin with it.
+    # programs must hold the engine built in this run, and `mugcord` must run a plugin with it.
     - name: Check the JavaScript engine is in every program
       shell: bash
       run: |
         case "$RUNNER_OS" in
-          Windows) py=python; files="phoecord.exe phoecord-installer.exe phoecord_loader.dll" ;;
-          macOS) py=python3; files="phoecord phoecord-installer libphoecord_loader.dylib" ;;
-          *) py=python3; files="phoecord phoecord-installer libphoecord_loader.so" ;;
+          Windows) py=python; files="mugcord.exe mugcord-installer.exe phoecord_loader.dll" ;;
+          macOS) py=python3; files="mugcord mugcord-installer libphoecord_loader.dylib" ;;
+          *) py=python3; files="mugcord mugcord-installer libphoecord_loader.so" ;;
         esac
         "$py" -I scripts/package/check-js-engine.py target/js-engine/phoecord_js_engine.wasm \
           $(printf 'target/release/%s ' $files)
-        export PHOECORD_DATA="$PWD/check/js" PHOECORD_CONFIG="$PWD/check/js/config.toml"
-        mkdir -p "$PHOECORD_DATA"
-        target/release/phoecord install examples/hello-plugin-js/plugin.js --yes
-        ls "$PHOECORD_DATA"/plugins/*/plugin.js
-        rm -rf "$PHOECORD_DATA"
+        export MUGCORD_DATA="$PWD/check/js" MUGCORD_CONFIG="$PWD/check/js/config.toml"
+        mkdir -p "$MUGCORD_DATA"
+        target/release/mugcord install examples/hello-plugin-js/plugin.js --yes
+        ls "$MUGCORD_DATA"/plugins/*/plugin.js
+        rm -rf "$MUGCORD_DATA"
     - name: Packaging tools from the cache
       id: tools
       uses: actions/cache/restore@v6
@@ -112,12 +112,12 @@ runs:
         # libpcl.so beside the window, byte for byte the checked one.
         7z e -y -bso0 -ocheck/setup "$exe" libpcl.so
         cmp check/setup/libpcl.so target/android/libpcl.so
-    - name: The setup replaces a phoecord.exe that is in use
+    - name: The setup replaces a mugcord.exe that is in use
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
         $setup = (Get-ChildItem target/packages/*-setup.exe | Select-Object -First 1).FullName
-        scripts/package/setup-locked-check.ps1 -Setup $setup -Expect target/release/phoecord.exe -Loader target/release/phoecord_loader.dll
+        scripts/package/setup-locked-check.ps1 -Setup $setup -Expect target/release/mugcord.exe -Loader target/release/phoecord_loader.dll
     - name: Sign the app and refresh the .dmg
       if: runner.os == 'macOS'
       shell: bash
@@ -129,12 +129,12 @@ runs:
       if: runner.os == 'macOS'
       shell: bash
       run: |
-        codesign --verify --deep --strict --verbose=2 target/packages/PhoeCord.app
+        codesign --verify --deep --strict --verbose=2 target/packages/Mugcord.app
         dmg=$(ls target/packages/*.dmg | head -n1)
         mnt=$(mktemp -d)
         hdiutil attach "$dmg" -mountpoint "$mnt" -nobrowse -quiet
-        codesign --verify --deep --strict --verbose=2 "$mnt/PhoeCord.app"
-        cmp "$mnt/PhoeCord.app/Contents/Resources/libpcl.so" target/android/libpcl.so
+        codesign --verify --deep --strict --verbose=2 "$mnt/Mugcord.app"
+        cmp "$mnt/Mugcord.app/Contents/Resources/libpcl.so" target/android/libpcl.so
         hdiutil detach "$mnt" -quiet
     - name: Name the files
       shell: bash
@@ -143,41 +143,41 @@ runs:
       if: runner.os == 'Linux'
       shell: bash
       run: |
-        deb=$(ls target/packages/PhoeCord_*_amd64.deb)
-        rpm=$(ls target/packages/PhoeCord_*_x86_64.rpm)
+        deb=$(ls target/packages/Mugcord_*_amd64.deb)
+        rpm=$(ls target/packages/Mugcord_*_x86_64.rpm)
         sudo apt-get install -y "./$deb"
-        phoecord --version
-        test -x /usr/bin/phoecord-installer
-        test -f /usr/share/applications/phoecord-installer.desktop
-        # The loader Phoenix is started with (`LD_PRELOAD`), where `phoecord` looks for it.
-        test -f /usr/lib/phoecord-installer/libphoecord_loader.so
-        cmp /usr/lib/phoecord-installer/libpcl.so target/android/libpcl.so
+        mugcord --version
+        test -x /usr/bin/mugcord-installer
+        test -f /usr/share/applications/mugcord-installer.desktop
+        # The loader Phoenix is started with (`LD_PRELOAD`), where `mugcord` looks for it.
+        test -f /usr/lib/mugcord-installer/libphoecord_loader.so
+        cmp /usr/lib/mugcord-installer/libpcl.so target/android/libpcl.so
         # The updater tells a .deb install from an .rpm one by this file.
-        test -f /var/lib/dpkg/info/phoecord.list
-        sudo apt-get remove -y phoecord
-        test ! -e /usr/lib/phoecord-installer/libpcl.so
+        test -f /var/lib/dpkg/info/mugcord.list
+        sudo apt-get remove -y mugcord
+        test ! -e /usr/lib/mugcord-installer/libpcl.so
         docker run --rm -v "$PWD/target/packages:/p:ro" -v "$PWD/target/android:/a:ro" fedora:41 bash -euc "
           dnf install -y /p/$(basename "$rpm") >/dev/null
-          phoecord --version
-          test -x /usr/bin/phoecord-installer
-          test -f /usr/share/applications/phoecord-installer.desktop
-          test -f /usr/lib/phoecord-installer/libphoecord_loader.so
+          mugcord --version
+          test -x /usr/bin/mugcord-installer
+          test -f /usr/share/applications/mugcord-installer.desktop
+          test -f /usr/lib/mugcord-installer/libphoecord_loader.so
           # No cmp in this image; sha256sum is there.
-          test \"\$(sha256sum < /usr/lib/phoecord-installer/libpcl.so)\" = \"\$(sha256sum < /a/libpcl.so)\"
-          rpm -q --recommends phoecord | grep -q certutil
-          dnf remove -y phoecord >/dev/null
-          test ! -e /usr/lib/phoecord-installer/libpcl.so
+          test \"\$(sha256sum < /usr/lib/mugcord-installer/libpcl.so)\" = \"\$(sha256sum < /a/libpcl.so)\"
+          rpm -q --recommends mugcord | grep -q certutil
+          dnf remove -y mugcord >/dev/null
+          test ! -e /usr/lib/mugcord-installer/libpcl.so
         "
     - name: SHA256SUMS
       shell: bash
       working-directory: target/packages
       run: |
-        rm -rf PhoeCord.app
+        rm -rf Mugcord.app
         # Git Bash on Windows ships sha256sum but not shasum; macOS has shasum.
         if command -v sha256sum >/dev/null; then sum="sha256sum"; else sum="shasum -a 256"; fi
         find . -maxdepth 1 -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' \) \
           -exec $sum {} + | sed 's#\./##' | tee SHA256SUMS-${{ inputs.os }}.txt
-    # The files without an installer: the zip for PhoeCord Portable, the command-line archives.
+    # The files without an installer: the zip for Mugcord Portable, the command-line archives.
     - name: Archive
       shell: bash
       env:
@@ -186,19 +186,19 @@ runs:
         if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag="dev-${GITHUB_SHA::7}"; fi
         mkdir -p out
         if [ "$RUNNER_OS" = Windows ]; then
-          # The Windows zip is also the app\ folder of PhoeCord Portable (github.com/Nanda070/
-          # phoecord-portable): its launcher matches `^phoecord-.*-windows-x86_64\.zip$`, so the
-          # name and the layout (no top folder, loader\version.dll) are a contract. Own script.
+          # The Windows zip is also the app\ folder of Mugcord Portable: its launcher matches
+          # `^mugcord-.*-windows-x86_64\.zip$`, so the name and the layout (no top folder,
+          # loader\version.dll) are a contract. Own script.
           bash scripts/package/windows-zip.sh "$tag" out
-          7z e -y -bso0 -ocheck/zip "out/phoecord-$tag-windows-x86_64.zip" libpcl.so
+          7z e -y -bso0 -ocheck/zip "out/mugcord-$tag-windows-x86_64.zip" libpcl.so
           cmp check/zip/libpcl.so target/android/libpcl.so
           ls -l out
           exit 0
         fi
-        base="phoecord-$tag-$NAME"
+        base="mugcord-$tag-$NAME"
         mkdir -p "dist/$base"
-        cp target/release/phoecord "dist/$base/"
-        # The Linux loader `phoecord launch` preloads into Phoenix, beside the binary.
+        cp target/release/mugcord "dist/$base/"
+        # The Linux loader `mugcord launch` preloads into Phoenix, beside the binary.
         if [ "$RUNNER_OS" = Linux ]; then cp target/release/libphoecord_loader.so "dist/$base/"; fi
         for f in LICENSE NOTICE docs/TERMS.md docs/TERMS.ru.md; do
           if [ -f "$f" ]; then cp "$f" "dist/$base/"; fi
@@ -208,13 +208,13 @@ runs:
         ls -l out
     - uses: actions/upload-artifact@v7
       with:
-        name: phoecord-binaries-${{ inputs.name }}
+        name: mugcord-binaries-${{ inputs.name }}
         path: out/*
         if-no-files-found: error
         retention-days: 14
     - uses: actions/upload-artifact@v7
       with:
-        name: phoecord-installers-${{ inputs.os }}
+        name: mugcord-installers-${{ inputs.os }}
         path: |
           target/packages/*.exe
           target/packages/*.dmg

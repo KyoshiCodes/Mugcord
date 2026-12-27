@@ -27,14 +27,14 @@ cli-intro =
     Kebanyakan orang lebih cocok memakai aplikasi installer (Mugcord.app di Mac, installer Mugcord di Windows), bukan program ini.
 
     Perintah untuk command line:
-      phoecord setup     siapkan Mugcord (sertifikat, mulai otomatis)
-      phoecord launch    jalankan Discord lewat Mugcord
-      phoecord run       jalankan proxy saja, di jendela ini
-      phoecord --help    semua perintah
+      mugcord setup     siapkan Mugcord (sertifikat, mulai otomatis)
+      mugcord launch    jalankan Discord lewat Mugcord
+      mugcord run       jalankan proxy saja, di jendela ini
+      mugcord --help    semua perintah
 
-cli-setup-done = Selesai. Tutup Discord sepenuhnya, lalu jalankan dengan `phoecord launch`.
-cli-uninstall-done = Mugcord sudah dihapus. Jalankan ulang Discord tanpa `phoecord launch`.
-cli-uninstall-incomplete = beberapa langkah belum bisa dibatalkan; langkah tersebut tetap dicatat di install.log, jalankan `phoecord uninstall` lagi
+cli-setup-done = Selesai. Tutup Discord sepenuhnya, lalu jalankan dengan `mugcord launch`.
+cli-uninstall-done = Mugcord sudah dihapus. Jalankan ulang Discord tanpa `mugcord launch`.
+cli-uninstall-incomplete = beberapa langkah belum bisa dibatalkan; langkah tersebut tetap dicatat di install.log, jalankan `mugcord uninstall` lagi
 cli-setup-steps = { $count } langkah instalasi baru dicatat di install.log
 cli-uninstall-removed = dihapus  { $what }
 cli-uninstall-kept = disimpan { $what }
@@ -62,7 +62,7 @@ cmd-untrust = Hapus CA lokal dari penyimpanan sertifikat tersebut
 cmd-plugins = Daftar plugin beserta status aktifnya
 cmd-enable = Nyalakan sebuah plugin
 cmd-disable = Matikan sebuah plugin
-cmd-toggle = Alihkan status plugin (mis. `phoecord toggle game_activity_toggle`)
+cmd-toggle = Alihkan status plugin (mis. `mugcord toggle game_activity_toggle`)
 cmd-log = Tampilkan pesan terhapus dan teredit terbaru yang disimpan message_logger
 cmd-import-vencord = Nyalakan plugin Mugcord yang cocok dengan plugin Vencord / Vesktop / Equicord aktif milikmu
 cmd-selftest = Cek apakah semuanya bekerja dengan Discord asli (tidak perlu login)
@@ -91,9 +91,9 @@ cli-client-exited = Discord keluar ({ $status })
 cli-err-listen = mendengarkan di { $listen }
 cli-err-start-discord = menjalankan Discord
 cli-err-also-inject-missing = { $path } (dari --also-inject atau [phoenix] also_inject di config.toml) tidak ada; Discord Phoenix tidak dijalankan
-cli-err-no-discord-linux = Discord tidak ditemukan di PATH; berikan perintahnya: phoecord launch -- /path/to/discord
-cli-err-no-discord-windows = Discord tidak ditemukan di %LOCALAPPDATA%; berikan perintahnya: phoecord launch -- C:\path\to\Discord.exe
-cli-err-no-discord-macos = Discord tidak ditemukan di /Applications; berikan perintahnya: phoecord launch -- /path/to/Discord
+cli-err-no-discord-linux = Discord tidak ditemukan di PATH; berikan perintahnya: mugcord launch -- /path/to/discord
+cli-err-no-discord-windows = Discord tidak ditemukan di %LOCALAPPDATA%; berikan perintahnya: mugcord launch -- C:\path\to\Discord.exe
+cli-err-no-discord-macos = Discord tidak ditemukan di /Applications; berikan perintahnya: mugcord launch -- /path/to/Discord
 cli-error-prefix = error
 cli-warning-prefix = peringatan
 
@@ -101,7 +101,7 @@ cli-warning-prefix = peringatan
 cli-plugin-on = aktif
 cli-plugin-off = nonaktif
 cli-plugins-vencord = (Vencord: { $name })
-cli-no-such-plugin = tidak ada plugin bernama { $name } (lihat `phoecord plugins`)
+cli-no-such-plugin = tidak ada plugin bernama { $name } (lihat `mugcord plugins`)
 cli-plugin-state-on = { $name }: aktif
 cli-plugin-state-off = { $name }: nonaktif
 cli-gateway-note = (plugin gateway: aktif setelah Discord tersambung ulang; tekan Ctrl+R di Discord)
@@ -121,7 +121,7 @@ plugin-desc-better_upload_button = Klik "+" membuka dialog file; Shift+klik memb
 plugin-desc-silent_typing = Indikator mengetik kamu tidak pernah dikirim
 plugin-desc-clear_urls = Hapus parameter pelacak dari link yang kamu kirim
 plugin-desc-unindent = Hapus indentasi bersama dari blok kode yang kamu kirim
-plugin-desc-voice_messages = Rekam pesan suara, atau kirim file .ogg sebagai pesan suara, dengan /phoecord voicemessage
+plugin-desc-voice_messages = Rekam pesan suara, atau kirim file .ogg sebagai pesan suara, dengan /mugcord voicemessage
 plugin-desc-voice_download = Unduh pesan suara dari menu pesan
 plugin-desc-bigger_stream_preview = Membuka pratinjau stream dalam ukuran besar dari menu pengguna (Phoenix)
 plugin-desc-message_click_actions = Tahan Backspace lalu klik untuk menghapus, klik ganda untuk mengedit atau membalas (Phoenix)
@@ -137,7 +137,7 @@ plugin-desc-pin_dms = DM yang disematkan di bagian atas daftar DM (Phoenix)
 plugin-desc-account_panel_server_profile = Klik kanan panel akunmu untuk melihat profil pada server saat ini (Phoenix)
 plugin-desc-call_timer = Menampilkan sudah berapa lama kamu berada dalam panggilan suara (Phoenix)
 plugin-desc-volume_booster = Volume di atas 200% di Phoenix; akun kamu tidak pernah dikirimi lebih dari 200%
-plugin-desc-review_db = Baca ulasan yang diberikan orang lain pada pengguna dengan /phoecord reviews
+plugin-desc-review_db = Baca ulasan yang diberikan orang lain pada pengguna dengan /mugcord reviews
 plugin-desc-translate = Terjemahkan pesan, dan opsional semua pesan yang kamu kirim
 plugin-desc-dearrow = Judul dan thumbnail embed YouTube yang tidak clickbait (DeArrow)
 plugin-desc-fix_images_quality = Muat gambar lampiran dengan kualitas aslinya
@@ -155,7 +155,7 @@ plugin-desc-gif_provider_switcher = Cari GIF di Tenor atau Giphy alih-alih Klipy
 plugin-desc-gif_names = Beri nama GIF milikmu agar :nama: di pesan langsung mengirimnya
 plugin-desc-server_list_indicators = Jumlah teman online dan server di bawah Home pada daftar server
 plugin-desc-friend_invites = Buat, lihat, dan cabut link undangan teman dengan perintah
-plugin-desc-petpet = Buat GIF tepuk kepala dari avatar atau gambar dengan /phoecord petpet
+plugin-desc-petpet = Buat GIF tepuk kepala dari avatar atau gambar dengan /mugcord petpet
 plugin-desc-custom_commands = Potongan teks buatanmu sendiri dengan argumen, dikirim lewat perintah
 plugin-desc-spotify_share_commands = Bagikan lagu, album, atau artis Spotify yang sedang diputar dengan perintah
 plugin-desc-view_raw = Lihat JSON mentah dari pesan, channel, server, role, atau pengguna
@@ -239,7 +239,7 @@ plugin-desc-voice_chat_utilities = Pindahkan, bisukan, tulikan, atau keluarkan s
 plugin-desc-voice_channel_log = Lihat siapa yang masuk, keluar, pindah, atau stream di channel suara lewat menunya
 plugin-desc-voice_rejoin = Masuk kembali ke channel suara terakhir setelah Discord restart atau crash
 plugin-desc-wait_for_slot = Beri tahu kamu saat channel suara yang penuh sudah kosong lagi
-plugin-desc-voice_time_machine = Simpan beberapa menit terakhir panggilan di memori dan ekspor dengan klik, hotkey, atau /phoecord voicereplay (Phoenix, khusus Windows)
+plugin-desc-voice_time_machine = Simpan beberapa menit terakhir panggilan di memori dan ekspor dengan klik, hotkey, atau /mugcord voicereplay (Phoenix, khusus Windows)
 plugin-desc-rmcord = Hapus pesanmu sendiri secara massal
 plugin-desc-silent_delete = Ganti isi pesan lalu hapus, agar pencatat pesan hanya menyimpan teks pengganti
 plugin-desc-quest_master = Selesaikan Discord Quests secara otomatis
@@ -373,7 +373,7 @@ cli-uninstall-stopped = dihentikan proxy Mugcord (proses { $pid })
 cli-uninstall-stop-failed = tidak bisa menghentikan proxy Mugcord yang berjalan: { $why }
 cli-arg-channel = Discord mana yang dijalankan: stable, ptb, canary, atau phoenix (wajib jika lebih dari satu terpasang; Phoenix hanya dijalankan jika disebutkan)
 cli-err-channel-not-installed = Discord { $channel } belum terpasang
-cli-err-phoenix-not-installed = Discord Phoenix belum terpasang. Pasang dengan: phoecord phoenix install (atau tab Pasang di aplikasi Mugcord). Mugcord mencarinya di %LOCALAPPDATA%\DiscordPhoenix\app; jika punyamu di tempat lain: phoecord launch -- C:\path\to\Discord.exe
+cli-err-phoenix-not-installed = Discord Phoenix belum terpasang. Pasang dengan: mugcord phoenix install (atau tab Pasang di aplikasi Mugcord). Mugcord mencarinya di %LOCALAPPDATA%\DiscordPhoenix\app; jika punyamu di tempat lain: mugcord launch -- C:\path\to\Discord.exe
 cli-err-phoenix-build-missing = Build Discord Phoenix { $version } tidak ada di PC ini, jadi tidak ada yang dijalankan. Build tersedia: { $builds }. Berikan salah satunya ke --build, atau --build latest untuk rilis terbaru.
 cli-err-phoenix-client-missing = tidak ada Discord Phoenix di { $dir }, jadi tidak ada yang dijalankan. Berikan folder instalasi Phoenix atau folder build di DiscordPhoenix\phoecord-builds.
 cli-err-phoenix-build-conflict = --client adalah build Discord Phoenix { $client } tetapi --build meminta { $build }; berikan salah satu saja.
@@ -384,10 +384,10 @@ cli-err-port-taken = { $listen } sedang dipakai program lain, bukan Mugcord. Tut
 cli-start-failed-log = Detail ada di log: { $path }
 cli-arg-setup-channel = Tambahkan pintasan Start menu yang menjalankan Discord ini lewat Mugcord: stable, ptb, canary, atau phoenix (bawaan: satu-satunya yang terpasang, kecuali Phoenix)
 cli-shortcut-created = pintasan "{ $name }" ditambahkan: { $path }
-cli-shortcut-unsupported = Tidak ada pintasan di sistem ini; jalankan Discord dengan `phoecord launch --channel { $channel }`.
+cli-shortcut-unsupported = Tidak ada pintasan di sistem ini; jalankan Discord dengan `mugcord launch --channel { $channel }`.
 cli-shortcut-skipped = Tidak ada pintasan yang ditambahkan: { $why }
-cli-warn-ca-untrusted = Peringatan: CA lokal ({ $path }) tidak ada di penyimpanan tepercaya kamu, jadi Discord tidak bisa terhubung lewat Mugcord dan mungkin terus restart. Jalankan `phoecord trust` (atau `phoecord setup`) untuk memperbaikinya.
-cli-err-phoenix-ca-untrusted = Discord tidak dijalankan: peluncuran ini lewat proxy Mugcord, tapi CA lokal ({ $path }) tidak ada di penyimpanan tepercaya kamu sehingga tidak bisa terhubung. Jalankan `phoecord trust` (atau `phoecord setup`), lalu jalankan ulang.
+cli-warn-ca-untrusted = Peringatan: CA lokal ({ $path }) tidak ada di penyimpanan tepercaya kamu, jadi Discord tidak bisa terhubung lewat Mugcord dan mungkin terus restart. Jalankan `mugcord trust` (atau `mugcord setup`) untuk memperbaikinya.
+cli-err-phoenix-ca-untrusted = Discord tidak dijalankan: peluncuran ini lewat proxy Mugcord, tapi CA lokal ({ $path }) tidak ada di penyimpanan tepercaya kamu sehingga tidak bisa terhubung. Jalankan `mugcord trust` (atau `mugcord setup`), lalu jalankan ulang.
 
 # Installer window (1.4.3)
 gui-tab-install = Pasang
@@ -417,7 +417,7 @@ gui-install-action = Pasang Mugcord
 gui-open-action = Buka { $name }
 gui-add-action = Tambahkan ke { $name }
 gui-install-hint = Hanya butuh beberapa detik. Sistem mungkin memintamu mengonfirmasi sertifikat.
-gui-open-hint = Pintasan menu "(PhoeCord)" membukanya dengan cara yang sama.
+gui-open-hint = Pintasan menu "(Mugcord)" membukanya dengan cara yang sama.
 gui-repair = Perbaiki
 gui-uninstall = Hapus pemasangan
 gui-repair-banner-title = Mugcord perlu diperbaiki
@@ -472,7 +472,7 @@ gui-back = Kembali
 gui-done = Selesai
 gui-ready-title = Mugcord siap dipakai
 gui-ready-title-repair = Diperbaiki
-gui-ready-sub = Buka { $name } dari sini atau dari pintasan menu "(PhoeCord)".
+gui-ready-sub = Buka { $name } dari sini atau dari pintasan menu "(Mugcord)".
 gui-ready-sub-plain = Buka Discord dari jendela ini setelah terpasang.
 gui-removing-title = Menghapus Mugcord
 gui-removing-sub = Menghentikan proxy dan membatalkan setiap langkah yang dibuat.
@@ -636,26 +636,26 @@ gui-credits-anime = NotAnotherAnimeTheme: oleh puckzxz (Unlicense)
 cli-step-loader-wanted = opt-in loader untuk Discord { $channel }
 cli-step-loader-copy = DLL loader { $path }
 cli-kept-not-ours = diubah program lain, dibiarkan apa adanya
-cli-arg-setup-loader = Ikut pasang loader native (version.dll) ke Discord yang dipilih; khusus Windows. Setiap `phoecord launch` dan autostart mengembalikannya setelah pembaruan Discord
+cli-arg-setup-loader = Ikut pasang loader native (version.dll) ke Discord yang dipilih; khusus Windows. Setiap `mugcord launch` dan autostart mengembalikannya setelah pembaruan Discord
 cli-loader-installed = loader terpasang untuk Discord { $channel }: { $path }
 cli-loader-up-to-date = loader untuk Discord { $channel } sudah versi terbaru: { $path }
 cli-loader-foreign = loader tidak dipasang untuk Discord { $channel }: { $path } milik program lain, jadi Mugcord membiarkannya. Hapus atau ganti namanya sendiri jika ingin loader Mugcord di sana.
 cli-loader-source-missing = loader tidak dipasang untuk Discord { $channel }: { $path } tidak ada (seharusnya ada di samping program phoecord)
 cli-loader-no-build = loader tidak dipasang untuk Discord { $channel }: tidak ada build app-x.y.z di { $path }
-cli-loader-injected = Discord { $channel } tidak perlu salinan loader: `phoecord launch` menyuntikkan { $path }
-cli-loader-nothing-to-inject = loader tidak tersedia untuk Discord Phoenix: tidak ada file di { $beside } atau { $installed } (`phoecord launch` menyuntikkannya)
+cli-loader-injected = Discord { $channel } tidak perlu salinan loader: `mugcord launch` menyuntikkan { $path }
+cli-loader-nothing-to-inject = loader tidak tersedia untuk Discord Phoenix: tidak ada file di { $beside } atau { $installed } (`mugcord launch` menyuntikkannya)
 cli-loader-failed = loader untuk Discord { $channel } gagal dipasang: { $why }
 cli-loader-unsupported = Loader khusus Windows; tidak ada yang dipasang.
 cli-loader-skipped = Tidak ada loader yang dipasang: { $why }
 cli-loader-check-failed = tidak bisa memeriksa loader: { $why }
 
-# phoecord dev console (1.3.9)
+# mugcord dev console (1.3.9)
 cmd-dev = Alat untuk pembuat plugin
 cmd-dev-console = Terhubung ke proxy yang berjalan: log plugin langsung, event, keputusan, dan waktu, lengkap dengan perintah toggle, reload, dan replay
 cli-arg-dev-console-filter = Tampilkan hanya event yang nama atau rutenya mengandung teks ini (misalnya MESSAGE_CREATE atau /channels)
 cli-arg-dev-console-plugin = Tampilkan hanya baris log dan event dari plugin ini
-cli-dev-err-no-token = Tidak ada token dev di { $path }. Jalankan proxy dulu (`phoecord run`), lalu buka konsol lagi.
-cli-dev-err-connect = Tidak bisa terhubung ke proxy di { $listen }: { $why }. Apakah `phoecord run` sedang berjalan?
+cli-dev-err-no-token = Tidak ada token dev di { $path }. Jalankan proxy dulu (`mugcord run`), lalu buka konsol lagi.
+cli-dev-err-connect = Tidak bisa terhubung ke proxy di { $listen }: { $why }. Apakah `mugcord run` sedang berjalan?
 cli-dev-err-token = Proxy menolak token dev. Kemungkinan proxy baru di-restart: buka konsol lagi.
 cli-dev-err-status = Proxy menjawab { $status }.
 cli-dev-attached = Terhubung ke Mugcord { $version } di { $listen }, { $count } plugin. Ketik `help` untuk daftar perintah, `quit` untuk keluar.
@@ -686,7 +686,7 @@ cli-dev-help =
     plugin [id]                 tampilkan hanya plugin ini (kosong: semua)
     help, quit
 
-# phoecord dev watch (task 1.3.10)
+# mugcord dev watch (task 1.3.10)
 cmd-dev-watch = Build ulang plugin saat sumbernya berubah dan muat ulang otomatis di proxy yang berjalan
 cli-arg-dev-watch-source = Folder sumber plugin (berisi Cargo.toml dan plugin.toml)
 cli-arg-dev-watch-plugins_dir = Pasang ke folder ini alih-alih folder plugins di folder data
@@ -702,7 +702,7 @@ dev-build-failed = build gagal: { $why }
 dev-installed = Terpasang (build { $build } ms, salin { $copy } ms); Mugcord yang berjalan akan memuatnya ulang otomatis
 dev-install-failed = tidak bisa memasang hasil build: { $why }
 
-# phoecord dev inspect-pe (task 2.1.2)
+# mugcord dev inspect-pe (task 2.1.2)
 cmd-dev-inspect-pe = Periksa executable PE (hanya baca): DLL yang diimpor, batasan pencarian DLL, callback TLS, dan tata letak section
 cli-arg-dev-inspect-pe-file = Executable PE yang ingin diperiksa (misalnya Discord.exe)
 cli-arg-dev-inspect-pe-functions = Tampilkan nama fungsi yang diimpor dari setiap DLL, bukan hanya jumlahnya
@@ -728,7 +728,7 @@ dev-pe-tls = Direktori TLS: { $present }, callback: { $count } (RVA: { $list })
 dev-pe-sections = Section ({ $count })
 dev-pe-sections-head =   nama       virt addr  virt size  raw offset   raw size  flags
 
-# phoecord dev record-fixtures (task 2.1.10)
+# mugcord dev record-fixtures (task 2.1.10)
 cmd-dev-record-fixtures = Rekam event gateway yang didekode sebagai fixture tes: proxy tanpa plugin yang menyimpan satu file per event
 cli-arg-dev-record-fixtures-out = Folder di luar repositori mana pun; file di dalamnya berisi data pribadi sebelum dibersihkan
 cli-arg-dev-record-fixtures-channel = Jalankan klien Discord ini lewat proxy perekam (stable, ptb, canary, phoenix)
@@ -736,25 +736,25 @@ cli-arg-dev-record-fixtures-command = Atau jalankan program ini lewat proxy ters
 dev-record-listening = Merekam di { $listen } ke { $path }. Gunakan akun sementara. Tekan Ctrl+C jika sudah selesai.
 dev-record-done = Perekaman dihentikan. File di { $path } berisi data pribadi: bersihkan dulu, lalu hapus foldernya.
 dev-record-err-in-repo = folder perekaman harus di luar repositori git { $path }: file rekaman berisi data pribadi
-dev-record-err-port = { $listen } sudah dipakai; hentikan Mugcord yang berjalan dulu (`phoecord stop`)
+dev-record-err-port = { $listen } sudah dipakai; hentikan Mugcord yang berjalan dulu (`mugcord stop`)
 
-# Launcher injection (2.1.7 prototype): `phoecord dev inject <exe>`.
+# Launcher injection (2.1.7 prototype): `mugcord dev inject <exe>`.
 dev-inject-err-no-dll = DLL loader tidak ditemukan di { $path }
 dev-inject-err-no-exe = { $path } tidak ada
 dev-inject-err-spawn = tidak bisa menjalankan { $exe } dalam keadaan ditangguhkan
 dev-inject-err-queue = tidak bisa mengantrekan LoadLibraryW untuk { $dll }
 dev-inject-err-resume = tidak bisa melanjutkan thread yang ditangguhkan
-dev-inject-err-windows-only = phoecord dev inject khusus Windows
+dev-inject-err-windows-only = mugcord dev inject khusus Windows
 dev-inject-ok = disuntikkan ke pid { $pid } dalam { $ms } ms
 
-# Plugin catalog (1.3.11): `phoecord install | update | remove | catalog`, and the Catalog list in the window.
+# Plugin catalog (1.3.11): `mugcord install | update | remove | catalog`, and the Catalog list in the window.
 cmd-install = Pasang plugin dari katalog lewat id, atau dari link https:// ke .zip
 cmd-update = Perbarui plugin katalog yang punya versi lebih baru (semua, atau yang disebutkan)
 cmd-remove = Hapus paket plugin yang terpasang (`uninstall` membatalkan `setup`)
 cmd-catalog = Tampilkan katalog plugin komunitas dan yang sudah terpasang
-cli-arg-install-target = Id katalog (lihat `phoecord catalog`), link https:// ke .zip, atau path ke paket
+cli-arg-install-target = Id katalog (lihat `mugcord catalog`), link https:// ke .zip, atau path ke paket
 cli-arg-update-id = Hanya plugin ini (bawaan: semua plugin katalog yang punya pembaruan)
-cli-arg-remove-id = Id plugin (lihat `phoecord plugins`)
+cli-arg-remove-id = Id plugin (lihat `mugcord plugins`)
 cli-arg-yes = Jangan bertanya: kamu sudah membaca apa yang diminta plugin dan menyetujuinya
 cli-cat-reading = Membaca katalog…
 cli-cat-failed = Tidak bisa membaca katalog: { $why }
@@ -763,7 +763,7 @@ cli-cat-state-installed = terpasang
 cli-cat-state-update = pembaruan { $from } -> { $to }
 cli-cat-state-new = belum terpasang
 cli-cat-line = { $id }  { $version }  { $name } oleh { $author }  [{ $state }]
-cli-cat-not-found = Tidak ada plugin "{ $id }" di katalog (lihat `phoecord catalog`).
+cli-cat-not-found = Tidak ada plugin "{ $id }" di katalog (lihat `mugcord catalog`).
 cli-cat-err-hash = Unduhan tidak cocok dengan hash di katalog dan ditolak. Tidak ada yang dipasang.
 cli-cat-err-mismatch = Paket tidak sesuai dengan yang tercantum di katalog: { $why }. Tidak ada yang dipasang.
 cli-cat-err-index = Katalog tidak valid: { $why }.
@@ -782,7 +782,7 @@ cli-update-done = Memperbarui { $name } ke { $version }; data dan sakelarnya tet
 cli-update-none = Semua yang terpasang dari katalog sudah versi terbaru.
 cli-update-available = { $id }: { $from } -> { $to }
 cli-remove-done = Menghapus { $id }.
-cli-remove-missing = Tidak ada paket plugin terpasang bernama { $id } (lihat `phoecord plugins`).
+cli-remove-missing = Tidak ada paket plugin terpasang bernama { $id } (lihat `mugcord plugins`).
 gui-plugins-browse = Telusuri katalog
 gui-plugins-vencord = Impor dari Vencord
 gui-vencord-title = Impor plugin dari Vencord
@@ -813,7 +813,7 @@ gui-pkg-err-catalog-mismatch = Paket tidak sesuai dengan yang tercantum di katal
 gui-pkg-err-index = Katalog tidak valid: { $why }.
 gui-pkg-err-not-in-catalog = Plugin itu sudah tidak ada di katalog.
 
-# phoecord check (task 2.2.6)
+# mugcord check (task 2.2.6)
 cmd-check = Periksa signature build klien mana saja yang ditemukan di exe-nya (hanya baca)
 cli-arg-check-exe = Executable klien yang ingin diperiksa (misalnya Discord.exe)
 cli-arg-check-signatures = Folder tabel signature, *.toml (bawaan: signatures)
@@ -851,7 +851,7 @@ cli-sigs-runtime = Target plugin, nama tabel, render tampilan, dan cek startup y
 cli-sigs-optional = Opsional (build tetap jalan tanpanya; tidak menggagalkan apa pun): { $found } dari { $total }
 cli-sigs-total = Total: { $found } dari { $total } dibutuhkan
 
-# phoecord signatures (task 2.2.10)
+# mugcord signatures (task 2.2.10)
 cmd-signatures = Perbarui file signature yang dibaca loader (hot-fix, Windows)
 cmd-signatures-install = Periksa file signature (*.toml) dan taruh di tempat yang dibaca loader
 cli-arg-signatures-install-source = File signature, atau folder berisi file *.toml
@@ -888,16 +888,16 @@ cmd-theme-icons-use = Pakai sebuah paket
 cli-arg-theme-icons-use-id = Id paket dari daftar, atau `none` untuk ikon asli Discord
 cmd-theme-icons-remove = Hapus sebuah paket
 cli-arg-theme-icons-remove-id = Id paket dari daftar
-cli-icons-installed = Paket ikon { $id } terpasang, ikon: { $count }. Pakai dengan `phoecord theme icons use { $id }`.
+cli-icons-installed = Paket ikon { $id } terpasang, ikon: { $count }. Pakai dengan `mugcord theme icons use { $id }`.
 cli-icons-refused = Dilewati: { $name } ({ $why })
 cmd-theme-elements = Rekam ID elemen yang ditata Discord untuk memporting aturan elemen tema CSS: `on`, `off`, `dump`, `reset`, atau `tree` (Phoenix dengan loader Mugcord berjalan)
 cli-arg-theme-elements-action = on: mulai merekam; off: berhenti dan simpan rekaman; dump: tulis dan tampilkan; reset: lupakan rekaman; tree: tulis dan tampilkan sebagai pohon berisi batas, posisi, dan gaya tiap wadah
 cli-arg-theme-elements-out = Salin hasil dump ke file ini juga
 cli-arg-theme-elements-under = Dengan `tree`: hanya tampilkan di bawah ID elemen ini (`app-body`)
-cli-elements-no-answer = Loader Discord tidak menjawab: apakah Discord Phoenix berjalan lewat Mugcord (`phoecord launch --channel phoenix`)?
-cli-elements-no-answer-on = Loader Discord tidak menjawab. Perekaman mulai saat Discord Phoenix berjalan lewat Mugcord (`phoecord launch --channel phoenix`); `phoecord theme elements off` menghentikannya.
+cli-elements-no-answer = Loader Discord tidak menjawab: apakah Discord Phoenix berjalan lewat Mugcord (`mugcord launch --channel phoenix`)?
+cli-elements-no-answer-on = Loader Discord tidak menjawab. Perekaman mulai saat Discord Phoenix berjalan lewat Mugcord (`mugcord launch --channel phoenix`); `mugcord theme elements off` menghentikannya.
 cli-elements-off = Perekam ID elemen nonaktif di Discord ini: { $why }
-cli-elements-on = Merekam. Buka layar yang kamu mau (Home, server, DM, pengaturan), lalu jalankan `phoecord theme elements dump`.
+cli-elements-on = Merekam. Buka layar yang kamu mau (Home, server, DM, pengaturan), lalu jalankan `mugcord theme elements dump`.
 cli-elements-stopped = Perekaman berhenti; hasil rekaman disimpan sampai `reset`.
 cli-elements-reset = Rekaman sudah dihapus.
 cli-elements-recording = Perekaman aktif. Jumlah penataan, lalu jalur dari akar jendela (`div` adalah wadah tanpa ID):
@@ -921,7 +921,7 @@ cli-signatures-builtin-replaced = bawaan: build { $build }, { $count } signature
 cli-signatures-hotfix = hot-fix { $file }: { $builds }
 cli-signatures-broken = { $file }: dilewati loader: { $why }
 
-# phoecord upgrade / stop (task 2.4.5)
+# mugcord upgrade / stop (task 2.4.5)
 cmd-stop = Hentikan proxy Mugcord yang berjalan pada instalasi ini
 cmd-upgrade = Cek rilis Mugcord baru sekarang lalu unduh (dipasang saat mulai berikutnya)
 cli-stop-none = Tidak ada proxy Mugcord yang berjalan
@@ -933,7 +933,7 @@ cli-resume-launch-none = Tidak ada yang dijalankan: tidak ada peluncuran yang me
 cli-upgrade-failed = Pembaruan gagal dipasang: { $why }
 cli-upgrade-use-window = Mugcord { $version } sudah diunduh. Buka jendela Mugcord untuk memasangnya (meminta kata sandimu)
 cli-upgrade-up-to-date = Mugcord { $version } sudah versi terbaru
-cli-upgrade-ready = Mugcord { $version } sudah diunduh dan diperiksa terhadap SHA256SUMS. Dipasang lain kali kamu membuka Discord lewat Mugcord saat tidak ada Discord berjalan, atau saat jendela Mugcord atau `phoecord run` dibuka
+cli-upgrade-ready = Mugcord { $version } sudah diunduh dan diperiksa terhadap SHA256SUMS. Dipasang lain kali kamu membuka Discord lewat Mugcord saat tidak ada Discord berjalan, atau saat jendela Mugcord atau `mugcord run` dibuka
 cli-upgrade-auto-off = Pembaruan otomatis mati (`[update] auto = false` di config.toml), jadi menunggu sampai kamu menyalakannya atau memasangnya sendiri
 cli-upgrade-manual = Mugcord { $version } sudah rilis. Salinan ini tidak diperbarui otomatis; unduh dari { $page }
 cli-upgrade-refused = pembaruan ditolak: { $why }
@@ -947,8 +947,8 @@ gui-settings-update-checking = Memeriksa…
 gui-settings-update-uptodate = Mugcord sudah terbaru ({ $version }).
 gui-settings-update-available = Mugcord { $version } tersedia.
 gui-settings-update-now = Perbarui sekarang
-gui-settings-update-portable = PhoeCord Portable diperbarui oleh launcher-nya, bukan dari jendela ini.
-gui-portable-note = Mode portabel: Mugcord tidak menulis apa pun ke PC ini, jadi fitur ini mati. Buka Discord dari jendela ini atau dari launcher PhoeCord Portable.
+gui-settings-update-portable = Mugcord Portable diperbarui oleh launcher-nya, bukan dari jendela ini.
+gui-portable-note = Mode portabel: Mugcord tidak menulis apa pun ke PC ini, jadi fitur ini mati. Buka Discord dari jendela ini atau dari launcher Mugcord Portable.
 gui-settings-update-check-failed = Pengecekan gagal: { $why }
 gui-settings-update-switch = Pasang pembaruan otomatis
 gui-settings-update-version = Ini Mugcord { $version }.
@@ -963,7 +963,7 @@ gui-splash-failed = Pembaruan gagal dipasang. Tetap membuka Discord.
 
 ## The supported Discord build (2.4.22)
 gui-dbuild-here-title = Build di PC ini
-gui-dbuild-here-hint = Build dari satu rilis berbagi satu folder data, jadi build baru membuatmu tetap login. "Buka Discord" dan phoecord launch mengikuti rilis di atas kecuali satu build dijadikan bawaan; Mulai membuka salah satunya (tutup yang sedang berjalan dulu).
+gui-dbuild-here-hint = Build dari satu rilis berbagi satu folder data, jadi build baru membuatmu tetap login. "Buka Discord" dan mugcord launch mengikuti rilis di atas kecuali satu build dijadikan bawaan; Mulai membuka salah satunya (tutup yang sedang berjalan dulu).
 gui-dbuild-here-installed = Terpasang: { $version }
 gui-dbuild-here-beside = Disimpan di sampingnya: { $version }
 gui-dbuild-here-start = Mulai
@@ -977,7 +977,7 @@ gui-dbuild-latest-failed = { $channel }: tidak terbaca ({ $why })
 gui-dbuild-channel-stable = Stable
 gui-dbuild-channel-canary = Canary
 gui-phoenix-early-title = Punya akses awal Phoenix?
-gui-phoenix-early-hint = Buka Discord, lalu Pengaturan Pengguna, Phoenix, Beralih ke Phoenix. Discord restart ke Phoenix. Kemudian jalankan Discord lewat pintasan Discord Phoenix (PhoeCord), atau tekan Cek lagi di sini dan Buka.
+gui-phoenix-early-hint = Buka Discord, lalu Pengaturan Pengguna, Phoenix, Beralih ke Phoenix. Discord restart ke Phoenix. Kemudian jalankan Discord lewat pintasan Discord Phoenix (Mugcord), atau tekan Cek lagi di sini dan Buka.
 gui-client-phoenix-elsewhere = Discord Phoenix (terpasang di tempat lain)
 gui-phoenix-install-title = Tidak ada halaman Phoenix di pengaturanmu? Pasang lewat Mugcord
 gui-phoenix-install-hint = Discord Phoenix tidak ada di PC ini. Mugcord mengunduh paket asli Discord, mengecek SHA-256-nya, memasangnya di tempat biasa Discord berada, dan menambahkan pintasan untuk membukanya lewat Mugcord.
@@ -1008,7 +1008,7 @@ gui-dbuild-err-server = Server Discord mengirim jawaban tak terduga. Coba lagi n
 gui-dbuild-err-refused = Daftar build yang didukung menyebut paket yang tidak diterima Mugcord. Perbarui Mugcord.
 gui-dbuild-err-other = Unduhan gagal disiapkan: { $why }
 
-# Phoenix transport choice (task 2.2.8): `phoecord launch --channel phoenix [--transport ...]`
+# Phoenix transport choice (task 2.2.8): `mugcord launch --channel phoenix [--transport ...]`
 cli-arg-transport = Cara Discord Phoenix membawa trafiknya: auto (bawaan: in-process saat cek menemukan semua hook, selain itu lewat proxy), proxy, atau in-process; menimpa [phoenix] transport di config.toml
 cli-arg-build = Build Discord Phoenix mana yang dijalankan: latest (unduh build terbaru rilis tersebut lalu jalankan), installed, atau versi yang disimpan di samping versi terpasang (menimpa [phoenix] build di config.toml)
 cmd-phoenix = Discord Phoenix di PC ini
@@ -1016,7 +1016,7 @@ cmd-phoenix-install = Pasang Discord Phoenix di PC yang belum memilikinya, lengk
 cli-arg-phoenix-install-release = stable (bawaan) atau canary
 cli-arg-phoenix-install-accept_terms = Setujui ketentuan Mugcord tanpa bertanya
 cli-phoenix-install-there = Discord Phoenix sudah terpasang di { $path }
-cli-phoenix-installed = Discord Phoenix { $version } terpasang di { $path }. Buka dengan pintasan "Discord Phoenix (PhoeCord)" atau: phoecord launch --channel phoenix
+cli-phoenix-installed = Discord Phoenix { $version } terpasang di { $path }. Buka dengan pintasan "Discord Phoenix (Mugcord)" atau: mugcord launch --channel phoenix
 cli-arg-release = Rilis Discord Phoenix mana yang diikuti: stable (bawaan) atau canary; menimpa [phoenix] release di config.toml
 cmd-phoenix-update = Unduh build terbaru rilis Discord Phoenix untuk mulai berikutnya
 cmd-resume-launch = Jalankan Discord seperti yang diminta peluncuran yang sempat menyerahkan ke pembaruan Mugcord (dijalankan oleh setup)
@@ -1028,7 +1028,7 @@ cli-phoenix-update-busy = Discord Phoenix: unduhan lain sedang berjalan
 cli-phoenix-update-failed = Peringatan: build Discord Phoenix { $release } terbaru gagal diunduh: { $why }
 cli-phoenix-none-of-release = Discord Phoenix: tidak ada build { $release } di PC ini; menjalankan build terpasang
 cli-phoenix-release-not-followed = Discord Phoenix: --release { $release } tidak diikuti. Discord sendiri yang memasang Phoenix di sini dan memilih build-nya, jadi { $has } { $version } yang dijalankan. Untuk { $release }, sebutkan foldernya: --client <folder>
-cli-phoenix-release-phoenix-only = --release { $release } untuk Discord Phoenix; Discord biasa yang dijalankan. Untuk Phoenix: phoecord launch --channel phoenix --release { $release }
+cli-phoenix-release-phoenix-only = --release { $release } untuk Discord Phoenix; Discord biasa yang dijalankan. Untuk Phoenix: mugcord launch --channel phoenix --release { $release }
 cli-phoenix-held-back = Discord Phoenix: build { $new } belum lulus pemeriksaan Mugcord, tetap di { $version }
 cli-phoenix-newest-gate-only = Discord Phoenix: build { $version } belum lulus pemeriksaan Mugcord dan tidak ada build sebelumnya yang lulus, jadi dimulai secara gate-only
 cli-phoenix-development = Discord Phoenix Development tidak lagi didukung: Mugcord sekarang mengikuti Stable. Login sekali di sana; build Development dan datanya tetap di PC ini
@@ -1067,7 +1067,7 @@ cli-phoenix-mac-in-process = Discord Phoenix (macOS): in-process diminta, tapi l
 cli-phoenix-mac-no-loader = Discord Phoenix (macOS): tidak ada loader di { $path }; dijalankan lewat proxy tanpanya
 cli-phoenix-mac-copy = Discord Phoenix (macOS): menjalankan salinan Mugcord yang ditandatangani ulang { $path } (aplikasi asli Discord tidak diubah; salinan ini mungkin memintamu login sekali)
 cli-phoenix-mac-copy-failed = Discord Phoenix (macOS): tidak bisa membuat salinan yang ditandatangani ulang ({ $why }); dijalankan lewat proxy tanpa loader. Jika macOS menampilkan "Operation not permitted", izinkan Mugcord di System Settings → Privacy & Security → Full Disk Access
-cli-err-phoenix-mac-ca-untrusted = Discord tidak dijalankan: peluncuran ini lewat proxy Mugcord, tapi macOS tidak mempercayai CA lokal Mugcord ({ $path }), jadi tidak bisa terhubung. Jalankan `phoecord trust` di Terminal dan masukkan kata sandi Mac saat diminta macOS, lalu jalankan ulang.
+cli-err-phoenix-mac-ca-untrusted = Discord tidak dijalankan: peluncuran ini lewat proxy Mugcord, tapi macOS tidak mempercayai CA lokal Mugcord ({ $path }), jadi tidak bisa terhubung. Jalankan `mugcord trust` di Terminal dan masukkan kata sandi Mac saat diminta macOS, lalu jalankan ulang.
 cli-err-transport-phoenix-only = --transport in-process hanya bekerja dengan --channel phoenix
 cli-err-in-process-windows-only = Discord Phoenix berjalan in-process hanya di Windows; pakai --transport auto atau proxy
 cli-err-in-process-no-loader = Discord Phoenix tidak bisa berjalan in-process: tidak ada loader di { $path } (salin `phoecord_loader.dll` dari `cargo build -p phoecord-loader --release` ke sana sebagai `version.dll`, atau jalankan Mugcord yang terpasang)
@@ -1737,11 +1737,11 @@ gui-theme-electron-only-custom-css = CSS kustom milikmu
 gui-theme-electron-only-background = Latar belakang (pilih "Gambar" agar terbawa)
 
 # early-access Phoenix
-cli-phoenix-install-early-access = Discord kamu sudah punya Phoenix (akses awal, { $path }): tidak ada yang perlu dipasang. Buka lewat pintasan "Discord Phoenix (PhoeCord)"
+cli-phoenix-install-early-access = Discord kamu sudah punya Phoenix (akses awal, { $path }): tidak ada yang perlu dipasang. Buka lewat pintasan "Discord Phoenix (Mugcord)"
 cli-phoenix-update-early-access = Discord Phoenix: hanya instalasi milik Mugcord yang diperbarui Mugcord; Discord memperbarui Phoenix akses awalnya sendiri
 cli-phoenix-install-adopted = Discord Phoenix yang dipasang Mugcord ({ $path }) sekarang tercatat sebagai terpasang di tempat lain: tetap bekerja seperti biasa
 cli-stable-is-phoenix = Discord di { $path } sudah beralih ke Phoenix di pengaturannya: menjalankan Discord Phoenix { $version } alih-alih Discord lama
-cli-early-access-setup = Discord Phoenix (akses awal) sudah disiapkan: buka lewat pintasan "Discord Phoenix (PhoeCord)"
+cli-early-access-setup = Discord Phoenix (akses awal) sudah disiapkan: buka lewat pintasan "Discord Phoenix (Mugcord)"
 
 # CLI: open Discord with Mugcord at sign-in (Windows)
 cmd-autostart = Entri mulai otomatis yang dikelola Mugcord
@@ -1749,10 +1749,10 @@ cmd-autostart-discord = Buka Discord lewat Mugcord saat login menggantikan entri
 cli-arg-autostart-discord-state = on: tambah entri mulai otomatis Mugcord dan cabut entri asli Discord (dikembalikan oleh `off` dan `uninstall`); off: kembalikan
 cli-arg-autostart-discord-channel = Discord mana yang dibuka saat login: stable, ptb, canary, atau phoenix (bawaan: satu-satunya yang terpasang)
 cli-arg-setup-no-discord-autostart = Jangan buka Discord lewat Mugcord saat login (Windows; bawaannya iya)
-cli-discord-autostart-enabled = Discord akan terbuka lewat Mugcord saat login. Matikan dengan `phoecord autostart discord off`.
-cli-discord-autostart-enabled-removed = Discord akan terbuka lewat Mugcord saat login. Entri mulai otomatis asli Discord yang dicabut: { $removed }. `phoecord autostart discord off` (dan `uninstall`) mengembalikannya.
+cli-discord-autostart-enabled = Discord akan terbuka lewat Mugcord saat login. Matikan dengan `mugcord autostart discord off`.
+cli-discord-autostart-enabled-removed = Discord akan terbuka lewat Mugcord saat login. Entri mulai otomatis asli Discord yang dicabut: { $removed }. `mugcord autostart discord off` (dan `uninstall`) mengembalikannya.
 cli-discord-autostart-off = Entri mulai otomatis asli Discord sudah dikembalikan; Mugcord tidak lagi membuka Discord saat login.
-cli-discord-autostart-opted-out = "Buka Discord dengan Mugcord saat login" mati; nyalakan dengan `phoecord autostart discord on`.
+cli-discord-autostart-opted-out = "Buka Discord dengan Mugcord saat login" mati; nyalakan dengan `mugcord autostart discord on`.
 cli-discord-autostart-unsupported = Membuka Discord lewat Mugcord saat login baru bekerja di Windows untuk sekarang.
 cli-step-discord-run-key = nilai kunci Run { $name } (Discord lewat Mugcord)
 cli-step-discord-run-key-removed = nilai kunci Run asli Discord { $name } (dikembalikan)
@@ -1768,12 +1768,12 @@ gui-settings-discord-autostart = Discord saat login
 gui-settings-discord-autostart-hint = Saat login Discord dibuka lewat Mugcord sehingga plugin langsung bekerja sejak detik pertama. Entri mulai otomatis asli Discord dicabut (dan dikembalikan saat dimatikan atau dihapus). Berlaku untuk Discord yang dipilih di tab Pasang.
 gui-settings-discord-autostart-switch = Buka Discord dengan Mugcord saat login
 gui-settings-desktop-shortcut = Pintasan desktop
-gui-settings-desktop-shortcut-hint = Menjaga pintasan "Discord Phoenix (PhoeCord)" tetap ada di desktop selain di Start menu. Matikan dulu sebelum menghapusnya dari desktop, agar tidak dibuat ulang saat mulai berikutnya.
+gui-settings-desktop-shortcut-hint = Menjaga pintasan "Discord Phoenix (Mugcord)" tetap ada di desktop selain di Start menu. Matikan dulu sebelum menghapusnya dari desktop, agar tidak dibuat ulang saat mulai berikutnya.
 gui-settings-desktop-shortcut-switch = Simpan pintasan di desktop
 
-cli-autostart-portable = Mulai otomatis tidak tersedia di mode portabel: PhoeCord Portable tidak menulis apa pun ke PC ini, jadi tidak terbuka saat login.
-cli-uninstall-portable = Mode portabel: tidak ada yang dipasang di PC ini, jadi tidak ada yang dihapus. Untuk menghapus PhoeCord Portable, tutup Discord lalu hapus foldernya.
-cli-upgrade-portable = Mode portabel: Mugcord tidak memperbarui dirinya sendiri. Pembaruan datang dari launcher PhoeCord Portable.
+cli-autostart-portable = Mulai otomatis tidak tersedia di mode portabel: Mugcord Portable tidak menulis apa pun ke PC ini, jadi tidak terbuka saat login.
+cli-uninstall-portable = Mode portabel: tidak ada yang dipasang di PC ini, jadi tidak ada yang dihapus. Untuk menghapus Mugcord Portable, tutup Discord lalu hapus foldernya.
+cli-upgrade-portable = Mode portabel: Mugcord tidak memperbarui dirinya sendiri. Pembaruan datang dari launcher Mugcord Portable.
 
 # The "Mugcord themes" section of the themes tab: built-in and saved Phoenix themes.
 gui-pt-title = Tema Mugcord
@@ -1801,7 +1801,7 @@ gui-theme-electron-tag = Khusus Electron
 gui-theme-electron-tag-tip = Palet native Mugcord tidak punya pengaturan untuk ini: hanya bekerja di klien Electron (Vencord, BetterDiscord) dan di CSS hasil ekspor.
 gui-theme-identity-unsaved = Versi, deskripsi, dan pembuat hanya masuk ke CSS hasil ekspor, bukan ke tema Mugcord.
 
-# Plugin list export and import (shared by the window and `phoecord plugins export|import`)
+# Plugin list export and import (shared by the window and `mugcord plugins export|import`)
 plist-line-on = { $id }: nyalakan
 plist-line-off = { $id }: matikan
 plist-line-setting = { $id }.{ $key }: { $old } -> { $new }
@@ -2250,5 +2250,5 @@ gui-android-bad-missing = Bagian yang dibutuhkan ponsel ini tidak ada: { $file }
 gui-android-bad-older = File ini adalah Discord { $files }, sedangkan ponsel memakai versi lebih baru { $phone }. Android tidak bisa menimpa dengan versi yang lebih lama.
 gui-android-fitting = Memeriksa apakah Mugcord cocok dengan Discord ini.
 gui-android-fit-new = Mugcord belum diuji di versi Discord ini. Semua yang dibutuhkan sudah ada, tapi jika ada yang tidak bekerja, beri tahu kami.
-gui-android-fit-no-page = Halaman Mugcord di pengaturan Discord tidak bekerja di versi ini. Alihkan plugin lewat /phoecord di chat.
+gui-android-fit-no-page = Halaman Mugcord di pengaturan Discord tidak bekerja di versi ini. Alihkan plugin lewat /mugcord di chat.
 gui-android-err-does-not-fit = Mugcord belum cocok dengan Discord { $version }. Pasang Mugcord versi lebih baru jika sudah tersedia, lalu coba lagi. (Bagian yang hilang: { $why })

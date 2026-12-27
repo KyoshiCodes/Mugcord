@@ -320,12 +320,12 @@ mod tests {
     }
 
     #[test]
-    fn store_lives_in_the_phoecord_data_folder() {
+    fn store_lives_in_the_mugcord_data_folder() {
         assert_eq!(
             store_path(Path::new("R")),
             Path::new("R")
                 .join("data")
-                .join("phoecord")
+                .join("mugcord")
                 .join("credentials.bin")
         );
     }

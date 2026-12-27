@@ -89,7 +89,7 @@ mod package_tests {
     #[test]
     fn deb_and_rpm_ship_the_same_menu_entry_and_icon() {
         let manifest = include_str!("../Cargo.toml");
-        let entry = "assets/linux/phoecord-installer.desktop";
+        let entry = "assets/linux/mugcord-installer.desktop";
         assert!(
             manifest.contains(&format!("desktop-template = \"{entry}\"")),
             "the .deb must use the shared menu entry"
@@ -100,10 +100,10 @@ mod package_tests {
             .find(|l| l.starts_with("icons = "))
             .expect("icons line");
         assert!(icons.contains("icon-256.png") && !icons.contains("icon-1024.png"));
-        let desktop = include_str!("../assets/linux/phoecord-installer.desktop");
+        let desktop = include_str!("../assets/linux/mugcord-installer.desktop");
         for line in desktop.lines() {
             assert_eq!(line, line.trim_end(), "trailing space in {line:?}");
         }
-        assert!(desktop.contains("\nExec=phoecord-installer\n"));
+        assert!(desktop.contains("\nExec=mugcord-installer\n"));
     }
 }

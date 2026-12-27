@@ -5,12 +5,12 @@
 //! folders, with its data in `Discord\phoenix`. That Phoenix resolves its static imports from
 //! System32 only, so a `version.dll` beside it is never loaded: Mugcord gets in only through
 //! `phoecord launch --channel phoenix`, which starts the newest `phoenix-<version>` in place and
-//! injects the loader (the "Discord Phoenix (PhoeCord)" shortcut runs exactly that). Nothing of
+//! injects the loader (the "Discord Phoenix (Mugcord)" shortcut runs exactly that). Nothing of
 //! Mugcord's goes into Discord's folder.
 //!
 //! - [`adopt_phoecord_install`] moves Mugcord's own install (`%LOCALAPPDATA%\DiscordPhoenix\app`,
 //!   no longer discovered by default) into the config's `clients`, once.
-//! - [`ensure_shortcuts`] keeps the "Discord Phoenix (PhoeCord)" shortcuts for the early-access
+//! - [`ensure_shortcuts`] keeps the "Discord Phoenix (Mugcord)" shortcuts for the early-access
 //!   Phoenix (and, when both exist, a second one for Mugcord's own install).
 //! - [`remove_all`]: an earlier build (0.10.x, #532) placed `version.dll` and `phoecord-loader.txt`
 //!   into the `phoenix-*` folders; uninstall still sweeps them.
@@ -130,7 +130,7 @@ pub fn remove_markers(data_dir: &Path) -> Vec<PathBuf> {
     removed
 }
 
-/// Whether the "Discord Phoenix (PhoeCord)" shortcut is kept on the desktop too, not just the
+/// Whether the "Discord Phoenix (Mugcord)" shortcut is kept on the desktop too, not just the
 /// Start menu: `[shortcuts] desktop` in `config.toml`, default on. #845: deleting the desktop one
 /// by hand did not stick, because `ensure_shortcuts` treats a missing wanted file as "an earlier
 /// build removed it" and puts it back on the next `run`, `launch` or `setup`. This switch (the
@@ -201,7 +201,7 @@ pub fn list_phoecord_install(app: &Path, clients: &mut Vec<PathBuf>) -> bool {
     true
 }
 
-/// The arguments of the "Discord Phoenix (PhoeCord)" shortcut that starts Mugcord's own install
+/// The arguments of the "Discord Phoenix (Mugcord)" shortcut that starts Mugcord's own install
 /// in `app` by its folder.
 #[must_use]
 pub fn install_shortcut_arguments(app: &Path) -> String {
@@ -216,10 +216,10 @@ pub fn install_shortcut_arguments(app: &Path) -> String {
 /// has the plain name.
 #[must_use]
 pub fn install_shortcut_name() -> String {
-    "Discord Phoenix (PhoeCord, other install)".to_string()
+    "Discord Phoenix (Mugcord, other install)".to_string()
 }
 
-/// Makes sure the "Discord Phoenix (PhoeCord)" shortcuts exist (Start menu, and `desktop`'s) for
+/// Makes sure the "Discord Phoenix (Mugcord)" shortcuts exist (Start menu, and `desktop`'s) for
 /// the early-access Phoenix: `phoecord launch --channel phoenix`, which starts the newest
 /// `phoenix-x.y.z` in place and injects the loader. When Mugcord's own install is also there
 /// (`phoecord_install`), it gets a second shortcut with [`install_shortcut_name`] that starts it
@@ -412,7 +412,7 @@ fn taskbar_pins(env: &Env) -> Vec<PathBuf> {
     pins
 }
 
-/// The `.desktop` entries "Discord Phoenix (PhoeCord)" on Linux, in `applications_dir`: the plain
+/// The `.desktop` entries "Discord Phoenix (Mugcord)" on Linux, in `applications_dir`: the plain
 /// name starts the first Phoenix of `clients` through `phoecord launch --channel phoenix` (Discord's
 /// early-access one first, as `launch` picks it), and when Mugcord's own install is also there,
 /// a second entry with [`install_shortcut_name`] starts it by its folder (`--client`). Each
@@ -591,7 +591,7 @@ mod tests {
         let desktop = t.path().join("Desktop");
         std::fs::create_dir_all(&desktop).unwrap();
         let start = crate::shortcut::path(&e, crate::Channel::Phoenix).unwrap();
-        let on_desktop = desktop.join("Discord Phoenix (PhoeCord).lnk");
+        let on_desktop = desktop.join("Discord Phoenix (Mugcord).lnk");
         // Early access alone: the plain name, `launch --channel phoenix`.
         let made = ensure_shortcuts(&e, &sys, Some(&desktop), None).unwrap();
         assert_eq!(made, vec![start.clone(), on_desktop.clone()]);
@@ -641,7 +641,7 @@ mod tests {
         let app = t.path().join("Local/DiscordPhoenix/app");
         let both = ensure_shortcuts(&e, &sys, Some(&desktop), Some(&app)).unwrap();
         assert_eq!(both.len(), 4, "{both:?}");
-        let other = desktop.join("Discord Phoenix (PhoeCord, other install).lnk");
+        let other = desktop.join("Discord Phoenix (Mugcord, other install).lnk");
         assert!(both.contains(&other) && other.exists());
         assert!(
             sys.calls()
@@ -666,7 +666,7 @@ mod tests {
         let sys = FakeSystem::default();
         let desktop = t.path().join("Desktop");
         std::fs::create_dir_all(&desktop).unwrap();
-        let on_desktop = desktop.join("Discord Phoenix (PhoeCord).lnk");
+        let on_desktop = desktop.join("Discord Phoenix (Mugcord).lnk");
         // First on, as the switch defaults: the desktop file is made like the Start menu one.
         ensure_shortcuts(&e, &sys, Some(&desktop), None).unwrap();
         assert!(on_desktop.exists());
@@ -691,7 +691,7 @@ mod tests {
         let plain = crate::shortcut::path(&e, crate::Channel::Phoenix).unwrap();
         std::fs::create_dir_all(plain.parent().unwrap()).unwrap();
         std::fs::write(&plain, b"old").unwrap();
-        let on_desktop = desktop.join("Discord Phoenix (PhoeCord).lnk");
+        let on_desktop = desktop.join("Discord Phoenix (Mugcord).lnk");
         std::fs::write(&on_desktop, b"old").unwrap();
         let client = discover::Client {
             channel: crate::Channel::Phoenix,
@@ -720,7 +720,7 @@ mod tests {
         assert!(
             calls
                 .iter()
-                .all(|c| c.contains("Discord.exe PhoeCord.DiscordPhoenix")),
+                .all(|c| c.contains("Discord.exe Mugcord.DiscordPhoenix")),
             "{calls:?}"
         );
         // The next start leaves them alone; a missing file is not made.
@@ -744,7 +744,7 @@ mod tests {
         std::fs::create_dir_all(&pins).unwrap();
         let sys = FakeSystem::default();
         let start = crate::shortcut::path(&e, crate::Channel::Phoenix).unwrap();
-        let pin = pins.join("Discord Phoenix (PhoeCord).lnk");
+        let pin = pins.join("Discord Phoenix (Mugcord).lnk");
         let foreign = pins.join("Discord.lnk");
         std::fs::write(&start, b"old").unwrap();
         std::fs::write(&foreign, b"Discord's own").unwrap();
@@ -784,7 +784,7 @@ mod tests {
         assert_eq!(run(Some("C:/red.ico")).0, both);
         let (done, call) = run(None);
         assert_eq!(done, both, "the client's icon is back");
-        assert!(call.contains("Discord.exe PhoeCord"), "{call}");
+        assert!(call.contains("Discord.exe Mugcord"), "{call}");
         assert!(run(None).0.is_empty());
         // Pinned while the window had the icon, then switched off: no start has seen that pin.
         assert_eq!(run(Some("C:/red.ico")).0, both);
@@ -793,7 +793,7 @@ mod tests {
         let (done, call) = run(None);
         assert_eq!(done, [start.clone(), pin.clone(), later.clone()]);
         assert!(call.contains("Phoenix.lnk"), "{call}");
-        assert!(call.contains("Discord.exe PhoeCord"), "{call}");
+        assert!(call.contains("Discord.exe Mugcord"), "{call}");
         assert!(run(None).0.is_empty(), "once");
         assert!(applied.is_empty());
         assert_eq!(std::fs::read(&foreign).unwrap(), b"Discord's own");
@@ -876,12 +876,10 @@ mod linux_tests {
         let clients = clients_of(&config, None);
         assert_eq!(clients.len(), 1, "{clients:?}");
         let made = linux_shortcuts(&e, &clients).unwrap();
-        let file = e
-            .applications_dir
-            .join("Discord Phoenix (PhoeCord).desktop");
+        let file = e.applications_dir.join("Discord Phoenix (Mugcord).desktop");
         assert_eq!(made, vec![file.clone()]);
         let text = std::fs::read_to_string(&file).unwrap();
-        assert!(text.contains("Name=Discord Phoenix (PhoeCord)\n"), "{text}");
+        assert!(text.contains("Name=Discord Phoenix (Mugcord)\n"), "{text}");
         assert!(
             text.contains("Exec=\"/usr/bin/phoecord\" launch --channel phoenix\n"),
             "{text}"
@@ -938,7 +936,7 @@ mod linux_tests {
         assert_eq!(made.len(), 2, "{made:?}");
         let other = std::fs::read_to_string(
             e.applications_dir
-                .join("Discord Phoenix (PhoeCord, other install).desktop"),
+                .join("Discord Phoenix (Mugcord, other install).desktop"),
         )
         .unwrap();
         assert!(

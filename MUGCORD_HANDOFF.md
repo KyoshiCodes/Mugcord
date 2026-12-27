@@ -7,6 +7,16 @@
 
 This document lets any AI agent or human pick up Mugcord immediately with zero lost context. Update this file locally and push to GitHub after every meaningful task.
 
+**2026-12-27 — Phase 2: physical rename with install migration (`feat/phase2-mugcord-physical-rename`):**
+- **Names:** `crates/phoecord-core/src/names.rs` is the one source of the physical names (`Mugcord`, `mugcord`, binaries `mugcord`/`mugcord-installer`, app id `Mugcord.DiscordPhoenix`, Run value `Mugcord`, Discord autostart `Mugcord Discord`, LaunchAgent `dev.mugcord.proxy`, systemd unit `mugcord.service`, desktop file `mugcord-installer.desktop`, package `mugcord`) with the old `LEGACY_*` PhoeCord names; `env(name)` reads `MUGCORD_<name>` then `PHOECORD_<name>`, `is_ours(prefix)` matches both, `migrate_legacy_dir` renames a folder once.
+- **Folders:** config/data folder is `mugcord` on every OS; `phoecord_proxy::config::migrate_legacy_os_dirs()` renames `%APPDATA%\phoecord` (and `$XDG_CONFIG_HOME/phoecord`, macOS Application Support) to `mugcord` once and prints a notice. Portable data is `<portable>/data/mugcord`, env root `MUGCORD_PORTABLE_ROOT` (old `PHOECORD_PORTABLE_ROOT` read too).
+- **Installer migration:** `crates/phoecord-installer/src/migrate.rs` runs at the start of `install_with_progress` (skipped in portable mode): moves the OS config folders, removes legacy Run values (`PhoeCord`, `PhoeCord Discord`) and their StartupApproved entries, Start-menu `.lnk` files ending `(PhoeCord)` / `(PhoeCord, ...)`, the legacy LaunchAgent plist and `.app` folders on macOS, and the legacy systemd unit and `.desktop` files on Linux. Failures never stop the install; idempotent.
+- **Binaries/packaging:** CLI bin is `mugcord`, installer GUI bin `mugcord-installer`, package metadata `product-name = "Mugcord"`, `identifier = "dev.mugcord.installer"`, deb/rpm package `mugcord`; ship to `/usr/bin/mugcord`, `/usr/bin/mugcord-installer`, `/usr/share/applications/mugcord-installer.desktop`, `/usr/lib/mugcord-installer/`. NSIS template uses `mugcord.exe`, `mugcord-installer.exe`, `warm-mugcord.exe`, `MugcordSetup`, `$APPDATA\mugcord\updates\relaunch.json`. Artifacts/zips are `mugcord-<tag>-<os>` / `mugcord-<tag>-windows-x86_64.zip`, installed files `Mugcord_<version>_*` (`scripts/package/name-files.sh`).
+- **Updater:** package `mugcord`, assets `Mugcord_*`, signature comment `mugcord <version>` (old `phoecord <version>` accepted), repository `KyoshiCodes/Mugcord` (`Cargo.toml` workspace repository). Flow zip stays `phoecord-flow-<version>.zip`; its artifact is `mugcord-flow`.
+- **Kept internal:** crate package names (`phoecord-*`), loader library filenames (`phoecord_loader.dll`, `libphoecord_loader.so/dylib`), Flow (`phoecord-flow`) binary name, build-time `PHOECORD_*` compile env.
+- **Locales/docs:** command examples in all six `main.ftl` say `mugcord`, shortcut names `(Mugcord)`, `mugcord.log`, `Mugcord Portable`; plugin `mugcord disable` example; README/CHANGELOG updated; CODE_MAP rows for `names.rs` and `migrate.rs`.
+- **Checks:** installer 362 tests, CLI + loader check, `site` npm test 72, i18n (159 files), CODE_MAP, decisions, fmt. `phoecord-installer-gui` could not be compiled on the cloud machine (missing ALSA dev library); covered by CI.
+
 **2026-12-27 — Rebrand, CLI art, Jarvis HUD (`feat/mugcord-rebrand-and-cli-art`):**
 - **Rebrand (brand layer):** all six locale bundles (`crates/phoecord-i18n/i18n/*/main.ftl`) and the per-plugin i18n bundles say Mugcord; the Discord slash command is now `/mugcord` (`COMMAND_NAME` in `crates/phoecord-plugins/src/commands.rs`; hardcoded name checks in `rmcord`, `silent_delete`, `voice_chat_utilities` use the constant). Physical names stay `phoecord` until Phase 2 of `PLAN.md`: `phoecord.exe`, `%LOCALAPPDATA%\PhoeCord`, `%APPDATA%\phoecord`, crate names, `product-name` in the installer GUI (it drives artifact filenames and the NSIS install dir), `PhoeCord.app`, `PhoeCord Flow`.
 - **CLI banner:** `crates/phoecord-cli/src/banner.rs` — ASCII Mugcord wordmark + root beer mug (fizz, foam head, handle) in the Mug palette (root beer brown 52, caramel gold 178, cream 223, 256-color). `phoecord banner` prints it; `--help` shows it on a terminal and the plain tag line when piped. `cmd-banner` added to all six locales.
@@ -24,8 +34,8 @@ This document lets any AI agent or human pick up Mugcord immediately with zero l
 | :--- | :--- |
 | **Project / Repo** | `C:\Projects\Mugcord` |
 | **Discord Phoenix binary (active)** | `C:\Users\Kyosh\AppData\Local\Discord\phoenix-2.0.101989\Discord.exe` |
-| **PhoeCord installed binaries & loader (v1.5.1)** | `C:\Users\Kyosh\AppData\Local\PhoeCord` |
-| **PhoeCord live config, themes & plugin data** | `C:\Users\Kyosh\AppData\Roaming\phoecord` |
+| **Mugcord installed binaries & loader (was `PhoeCord` before Phase 2)** | `C:\Users\Kyosh\AppData\Local\Mugcord` |
+| **Mugcord live config, themes & plugin data (migrated from `phoecord`)** | `C:\Users\Kyosh\AppData\Roaming\mugcord` |
 | **Previous Vencord settings (reference)** | `C:\Users\Kyosh\AppData\Roaming\Vencord\settings\settings.json` |
 | **Winlibs `dlltool.exe` (required for GNU target builds)** | `C:\Users\Kyosh\Documents\Codex\2026-12-22\i-r\work\gcc\mingw64\bin` |
 

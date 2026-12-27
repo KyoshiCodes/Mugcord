@@ -73,7 +73,7 @@ ${StrLoc}
 !define UNINSTALLERSIGNCOMMAND "{{uninstaller_sign_cmd}}"
 !define ESTIMATEDSIZE "{{estimated_size}}"
 ; PhoeCord: the loader is built as phoecord_loader.dll next to the window binary.
-!searchreplace PHOECORDLOADERSRC "${MAINBINARYSRCPATH}" "phoecord-installer.exe" "phoecord_loader.dll"
+!searchreplace PHOECORDLOADERSRC "${MAINBINARYSRCPATH}" "mugcord-installer.exe" "phoecord_loader.dll"
 
 Name "${PRODUCTNAME}"
 BrandingText "${COPYRIGHT}"
@@ -423,14 +423,14 @@ LangString phoecordSetupRunning ${LANG_ENGLISH} "${PRODUCTNAME} is being install
   ${IfNot} ${Errors}
     StrCpy $R1 1
   ${ElseIf} ${Silent}
-  ${AndIf} ${FileExists} "$APPDATA\phoecord\updates\relaunch.json"
+  ${AndIf} ${FileExists} "$APPDATA\mugcord\updates\relaunch.json"
     StrCpy $R1 1
   ${EndIf}
   ${If} $R1 = 1
-  ${AndIf} ${FileExists} "$INSTDIR\phoecord.exe"
+  ${AndIf} ${FileExists} "$INSTDIR\mugcord.exe"
     ; Hidden: phoecord.exe is a console program and a plain `Exec` opens a console window that
     ; the user then sees through the whole start (owner, 2026-12-13).
-    ExecShell "open" '$INSTDIR\phoecord.exe' 'resume-launch' SW_HIDE
+    ExecShell "open" '$INSTDIR\mugcord.exe' 'resume-launch' SW_HIDE
   ${EndIf}
 !macroend
 
@@ -446,7 +446,7 @@ LangString phoecordSetupRunning ${LANG_ENGLISH} "${PRODUCTNAME} is being install
     {{#each binaries}}
       File /a "/oname=$PLUGINSDIR\warm-{{this}}" "{{@key}}"
     {{/each}}
-    nsExec::Exec '"$PLUGINSDIR\warm-phoecord.exe" warm-client'
+    nsExec::Exec '"$PLUGINSDIR\warm-mugcord.exe" warm-client'
     Pop $R0
     Quit
   ${EndIf}
@@ -458,7 +458,7 @@ LangString phoecordSetupRunning ${LANG_ENGLISH} "${PRODUCTNAME} is being install
 ; process, so a setup that crashed blocks nobody. A silent second setup waits for the first and
 ; then only does what its caller expects after it: the window, Discord. It installs nothing.
 !macro PhoeCordOneSetup
-  System::Call 'kernel32::CreateMutex(p 0, i 1, t "PhoeCordSetup") p .r1 ?e'
+  System::Call 'kernel32::CreateMutex(p 0, i 1, t "MugcordSetup") p .r1 ?e'
   Pop $0
   ${If} $0 = 183 ; ERROR_ALREADY_EXISTS
     ${If} ${Silent}
@@ -577,14 +577,14 @@ SectionEnd
 ; (ruling Q7). `phoecord stop` stops the proxies of this install; a phoecord.exe older than 0.6
 ; has no `stop`, so whatever still runs under that name is ended after it.
 !macro PhoeCordStopProxies
-  ${If} ${FileExists} "$INSTDIR\phoecord.exe"
-    nsExec::Exec '"$INSTDIR\phoecord.exe" stop'
+  ${If} ${FileExists} "$INSTDIR\mugcord.exe"
+    nsExec::Exec '"$INSTDIR\mugcord.exe" stop'
     Pop $R0
   ${EndIf}
-  nsis_tauri_utils::FindProcess "phoecord.exe"
+  nsis_tauri_utils::FindProcess "mugcord.exe"
   Pop $R0
   ${If} $R0 = 0
-    nsis_tauri_utils::KillProcess "phoecord.exe"
+    nsis_tauri_utils::KillProcess "mugcord.exe"
     Pop $R0
     Sleep 500
   ${EndIf}
@@ -617,7 +617,7 @@ Section Install
   ; PhoeCord: one started again since (a second click, sign-in) must not keep the old phoecord.exe
   ; beside the new loader.
   CreateDirectory "$INSTDIR\loader"
-  !insertmacro PhoeCordMoveAside "$INSTDIR\phoecord.exe"
+  !insertmacro PhoeCordMoveAside "$INSTDIR\mugcord.exe"
   !insertmacro PhoeCordMoveAside "$INSTDIR\${MAINBINARYNAME}.exe"
 
   ; Copy main executable
@@ -768,7 +768,7 @@ Function .onInstSuccess
   ClearErrors
   ${GetOptions} $CMDLINE "/LAUNCHPROXY" $R0
   IfErrors proxy_done 0
-    ExecShell "open" '$INSTDIR\phoecord.exe' 'run' SW_HIDE
+    ExecShell "open" '$INSTDIR\mugcord.exe' 'run' SW_HIDE
     ; The client's launch below finds this proxy instead of starting its own.
     Sleep 1500
   proxy_done:
@@ -780,8 +780,8 @@ Function .onInstSuccess
   ; PhoeCord: read Discord Phoenix now, in the background, so its first start does not have to. A
   ; client that was started just now ($R1, set above) does it itself.
   ${If} $R1 <> 1
-  ${AndIf} ${FileExists} "$INSTDIR\phoecord.exe"
-    ExecShell "open" '$INSTDIR\phoecord.exe' 'warm-client' SW_HIDE
+  ${AndIf} ${FileExists} "$INSTDIR\mugcord.exe"
+    ExecShell "open" '$INSTDIR\mugcord.exe' 'warm-client' SW_HIDE
   ${EndIf}
 FunctionEnd
 
@@ -810,10 +810,10 @@ Section Uninstall
   ClearErrors
   ${GetOptions} $CMDLINE "/UPDATE" $R0
   ${If} ${Errors}
-  ${If} ${FileExists} "$INSTDIR\phoecord.exe"
+  ${If} ${FileExists} "$INSTDIR\mugcord.exe"
     ; It also takes off the flow service with its driver, if the user switched that on (one
     ; administrator question).
-    nsExec::ExecToLog '"$INSTDIR\phoecord.exe" uninstall'
+    nsExec::ExecToLog '"$INSTDIR\mugcord.exe" uninstall'
     Pop $R0
   ${ElseIf} ${FileExists} "$PROGRAMFILES64\PhoeCord Flow\bin\phoecord-flow.exe"
     ; phoecord.exe is gone: the flow service must not stay behind.
@@ -824,11 +824,11 @@ Section Uninstall
 
   ; PhoeCord: `uninstall` stops the proxies it finds. One that still runs keeps its file, and the
   ; folder with it. Ended by name only then: another copy (PhoeCord Portable) has the same name.
-  ${If} ${FileExists} "$INSTDIR\phoecord.exe"
+  ${If} ${FileExists} "$INSTDIR\mugcord.exe"
     ClearErrors
-    FileOpen $R1 "$INSTDIR\phoecord.exe" a
+    FileOpen $R1 "$INSTDIR\mugcord.exe" a
     ${If} ${Errors}
-      nsis_tauri_utils::KillProcess "phoecord.exe"
+      nsis_tauri_utils::KillProcess "mugcord.exe"
       Pop $R0
       Sleep 500
     ${Else}

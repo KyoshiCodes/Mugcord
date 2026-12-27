@@ -10,9 +10,9 @@ use crate::system::{Env, Os, System};
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 
-pub const RUN_KEY_NAME: &str = "PhoeCord";
-pub const LAUNCH_AGENT_LABEL: &str = "dev.phoecord.proxy";
-pub const SYSTEMD_UNIT: &str = "phoecord.service";
+pub const RUN_KEY_NAME: &str = phoecord_core::names::RUN_KEY;
+pub const LAUNCH_AGENT_LABEL: &str = phoecord_core::names::LAUNCH_AGENT;
+pub const SYSTEMD_UNIT: &str = phoecord_core::names::SYSTEMD_UNIT;
 
 /// Where the LaunchAgent plist goes.
 pub fn plist_path(env: &Env) -> PathBuf {

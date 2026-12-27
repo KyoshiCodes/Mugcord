@@ -32,7 +32,7 @@ confirm-body = Melupakan semua pesan terhapus dan riwayat edit yang disimpan Mes
 confirm-clear = Bersihkan
 confirm-cancel = Batal
 cleared = Log pesan dibersihkan.
-log-not-cleared = { $file } tidak dapat dihapus. Alasannya ada di phoecord.log.
+log-not-cleared = { $file } tidak dapat dihapus. Alasannya ada di mugcord.log.
 none-to-clear = Tidak ada pesan terhapus dari pengguna ini untuk dibersihkan.
 
 # Lines under a message, written into its text where the row cannot draw them

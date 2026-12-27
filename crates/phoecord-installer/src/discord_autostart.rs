@@ -32,7 +32,9 @@ use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 
 /// Mugcord's Run value.
-pub const VALUE_NAME: &str = "PhoeCord Discord";
+pub const VALUE_NAME: &str = phoecord_core::names::DISCORD_AUTOSTART;
+/// The value an install from before the rebrand left in Discord's sign-in entry.
+pub const LEGACY_VALUE_NAME: &str = phoecord_core::names::LEGACY_DISCORD_AUTOSTART;
 /// The Run values Discord's own clients write.
 pub const DISCORD_VALUES: [&str; 4] = [
     "Discord",
@@ -634,7 +636,7 @@ mod tests {
                 removed: vec!["Discord".into(), "DiscordCanary".into()]
             }
         );
-        assert_eq!(names(&sys), ["PhoeCord Discord", "Steam"]);
+        assert_eq!(names(&sys), ["Mugcord Discord", "Steam"]);
         assert!(is_on(&e));
         assert_eq!(restore_list(&log.read().unwrap()).len(), 2);
 
@@ -870,7 +872,7 @@ mod tests {
         .unwrap();
         assert!(matches!(r.discord_autostart, Some(Outcome::Enabled { .. })));
         assert!(seen.contains(&(Phase::DiscordAutostart, PhaseState::Done)));
-        assert_eq!(names(&sys), ["PhoeCord", "PhoeCord Discord", "Steam"]);
+        assert_eq!(names(&sys), ["Mugcord", "Mugcord Discord", "Steam"]);
         crate::uninstall::uninstall_all(&e, &sys).unwrap();
         let mut now = sys.run_values.borrow().clone();
         let mut want = before;

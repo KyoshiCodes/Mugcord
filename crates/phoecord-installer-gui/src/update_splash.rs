@@ -495,7 +495,7 @@ mod tests {
         // Missing `--data`: not the splash (and not run here, which would open a window).
         assert!(a(&[proto::FLAG, "1.0.3"]).iter().all(|x| x != "--data"));
         assert!(
-            maybe_run(&a(&["phoecord-installer"])).is_none(),
+            maybe_run(&a(&["mugcord-installer"])).is_none(),
             "no flag: the normal window"
         );
         assert!(maybe_run(&a(&[proto::FLAG, "1.0.3"])).is_none());

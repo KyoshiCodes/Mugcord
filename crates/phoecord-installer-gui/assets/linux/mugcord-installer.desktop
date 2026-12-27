@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mugcord
+Comment=Install, repair and remove Mugcord and its plugins
+Comment[ru]=Установка, починка и удаление Mugcord и его плагинов
+Exec=mugcord-installer
+Icon=mugcord-installer
+Terminal=false
+Categories=Utility;
+StartupWMClass=dev.mugcord.installer

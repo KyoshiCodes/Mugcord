@@ -32,7 +32,7 @@ confirm-body = Message Logger'ın sakladığı tüm silinen mesajları ve düzen
 confirm-clear = Temizle
 confirm-cancel = İptal
 cleared = Mesaj günlükleri temizlendi.
-log-not-cleared = { $file } silinemedi. Nedeni phoecord.log dosyasında.
+log-not-cleared = { $file } silinemedi. Nedeni mugcord.log dosyasında.
 none-to-clear = Bu kullanıcının temizlenecek silinmiş mesajı yok.
 
 # Lines under a message, written into its text where the row cannot draw them

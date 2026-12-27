@@ -1,30 +1,30 @@
 #!/usr/bin/env bash
-# Builds phoecord-<tag>-windows-x86_64.zip: the Windows binaries without an installer.
-# Used by package.yml (windows runner) and by PhoeCord Portable's launcher, which unpacks the zip
-# into its `app\` folder and matches the asset name `^phoecord-.*-windows-x86_64\.zip$`.
+# Builds mugcord-<tag>-windows-x86_64.zip: the Windows binaries without an installer.
+# Used by package.yml (windows runner) and by Mugcord Portable's launcher, which unpacks the zip
+# into its `app\` folder and matches the asset name `^mugcord-.*-windows-x86_64\.zip$`.
 #
 # Usage: scripts/package/windows-zip.sh <tag> <out-dir> [<release-dir>]
 #   <tag>          the release tag, e.g. v1.0.3 (a dev build uses dev-<sha>)
 #   <out-dir>      where the .zip is written
-#   <release-dir>  where phoecord.exe, phoecord-installer.exe and phoecord_loader.dll are (default: target/release)
+#   <release-dir>  where mugcord.exe, mugcord-installer.exe and phoecord_loader.dll are (default: target/release)
 #
 # The zip has NO top-level folder (unpack it straight into the target folder) and the same layout
-# as an installed PhoeCord, so `phoecord.exe` finds the loader the same way (`loader::default_source`):
-#   phoecord.exe
-#   phoecord-installer.exe the settings window; beside phoecord.exe it finds it and, with a
+# as an installed Mugcord, so `mugcord.exe` finds the loader the same way (`loader::default_source`):
+#   mugcord.exe
+#   mugcord-installer.exe  the settings window; beside mugcord.exe it finds it and, with a
 #                          portable.txt next to or above it, runs on the portable folders only
-#   libpcl.so              PhoeCord's library for an Android phone, beside the window that installs
+#   libpcl.so              Mugcord's library for an Android phone, beside the window that installs
 #                          it; from target/android, and left out when that file is not there
 #                          (package.yml checks that a release has it)
-#   loader\version.dll     the loader, built as phoecord_loader.dll; never beside phoecord.exe,
-#                          where the DLL search order would load it into PhoeCord's own programs
+#   loader\version.dll     the loader, built as phoecord_loader.dll; never beside mugcord.exe,
+#                          where the DLL search order would load it into Mugcord's own programs
 #   LICENSE, NOTICE, TERMS.md, TERMS.ru.md, LICENSES\...
 set -euo pipefail
 
 tag=${1:?usage: windows-zip.sh <tag> <out-dir> [<release-dir>]}
 out=${2:?usage: windows-zip.sh <tag> <out-dir> [<release-dir>]}
 rel=${3:-target/release}
-name="phoecord-$tag-windows-x86_64.zip"
+name="mugcord-$tag-windows-x86_64.zip"
 
 # A working Python (on Windows `python3` can be the Microsoft Store stub, which fails).
 py=
@@ -35,8 +35,8 @@ done
 
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-cp "$rel/phoecord.exe" "$stage/"
-cp "$rel/phoecord-installer.exe" "$stage/"
+cp "$rel/mugcord.exe" "$stage/"
+cp "$rel/mugcord-installer.exe" "$stage/"
 mkdir "$stage/loader"
 cp "$rel/phoecord_loader.dll" "$stage/loader/version.dll"
 if [ -f target/android/libpcl.so ]; then cp target/android/libpcl.so "$stage/"; fi
@@ -66,11 +66,11 @@ fi
 "$py" - "$out/$name" <<'PY'
 import sys, zipfile
 names = zipfile.ZipFile(sys.argv[1]).namelist()
-for need in ("phoecord.exe", "phoecord-installer.exe", "loader/version.dll"):
+for need in ("mugcord.exe", "mugcord-installer.exe", "loader/version.dll"):
     if need not in names:
         sys.exit(f"::error::{need} is not in {sys.argv[1]}")
 if "version.dll" in names:
-    sys.exit("::error::version.dll beside phoecord.exe")
+    sys.exit("::error::version.dll beside mugcord.exe")
 print("\n".join(sorted(names)))
 PY
 echo "wrote $out/$name"

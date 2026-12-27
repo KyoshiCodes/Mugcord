@@ -14,7 +14,7 @@ out="$root/target/packages"
 
 clean() {
   # Volumes left mounted by a failed run, then the unfinished image.
-  for vol in /Volumes/PhoeCord*; do
+  for vol in /Volumes/Mugcord*; do
     [ -d "$vol" ] && hdiutil detach "$vol" -force -quiet || true
   done
   rm -f "$out"/rw.*.dmg

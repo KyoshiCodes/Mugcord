@@ -64,9 +64,9 @@ art; the client can enable the Jarvis theme and preset; checks/CI green.
 
 ## Phase 2: Physical rename with install migration
 Goal: binary, dirs, crates, env vars all say mugcord; old installs migrate.
-- [ ] Centralize name constants, rename exe/dirs/env vars, migrate `%APPDATA%\phoecord`
-- [ ] Installer migration path for existing PhoeCord installs
-Acceptance: fresh install + migrated install both run; CI green.
+- [x] Centralize name constants, rename exe/dirs/env vars, migrate `%APPDATA%\phoecord`
+- [x] Installer migration path for existing PhoeCord installs
+Acceptance: fresh install + migrated install both run; CI green. (Internal crate package names, loader library filenames and Flow stay unchanged; see `MUGCORD_HANDOFF.md`.)
 
 ## Phase 3: QoL/utility roadmap
 Goal: ship the best candidates from the scan (new plugins, borrowed features).
