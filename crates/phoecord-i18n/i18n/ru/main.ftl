@@ -210,6 +210,7 @@ plugin-desc-full_user_in_chatbox = Быстрый просмотр пользо�
 plugin-desc-mugcord_name_style = Локальные цвета, градиенты, узоры и значки для имени пользователя
 plugin-desc-mugcord_effects = Лёгкие сезонные и праздничные фоновые эффекты (до 40 частиц)
 plugin-desc-mugcord_hud = Тема и эффекты Джарвис HUD, включаемые командой /mugcord hud
+plugin-desc-mugcord_theme = Список установленных тем и переключение командой /mugcord theme <name>
 plugin-desc-direct_file_download = Сохранение вложений сообщения в папку «Загрузки» из его меню
 plugin-desc-media_playback_speed = Скорость видео и голосовых сообщений от 0.25x до 3x (Phoenix, нужен перезапуск)
 plugin-desc-always_animate = Анимированные аватары, баннеры и иконки групп без наведения (нужен перезапуск)

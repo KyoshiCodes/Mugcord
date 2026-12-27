@@ -22,14 +22,14 @@ const KV_PRESET: &str = "preset_before";
 
 /// Where Mugcord keeps its config and data on this run.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct HudPaths {
+pub struct MugcordPaths {
     /// `<config>/mugcord/config.toml`.
     pub config: PathBuf,
     /// `<data>/mugcord`.
     pub data: PathBuf,
 }
 
-impl HudPaths {
+impl MugcordPaths {
     /// `MUGCORD_CONFIG` / `MUGCORD_DATA` (or their `PHOECORD_*` names), else the portable
     /// folders, else the OS config and data folders; the same order as the loader's `Paths`.
     pub fn resolve() -> Self {
@@ -113,7 +113,7 @@ fn data_base() -> PathBuf {
 }
 
 /// Whether the active theme already is the shipped `jarvis` one.
-pub fn hud_is_on(paths: &HudPaths) -> bool {
+pub fn hud_is_on(paths: &MugcordPaths) -> bool {
     match (
         std::fs::read_to_string(paths.shipped_theme()),
         std::fs::read_to_string(paths.active_theme()),
@@ -130,7 +130,7 @@ fn write_file(path: &Path, text: &str) -> std::io::Result<()> {
     std::fs::write(path, text)
 }
 
-pub fn hud_on(paths: &HudPaths, host: &mut dyn Host) -> Result<(), String> {
+pub fn hud_on(paths: &MugcordPaths, host: &mut dyn Host) -> Result<(), String> {
     let theme = std::fs::read_to_string(paths.shipped_theme()).map_err(|_| {
         host.t(
             "mugcord_hud-no-theme",
@@ -160,7 +160,7 @@ pub fn hud_on(paths: &HudPaths, host: &mut dyn Host) -> Result<(), String> {
     Ok(())
 }
 
-pub fn hud_off(paths: &HudPaths, host: &mut dyn Host) -> Result<(), String> {
+pub fn hud_off(paths: &MugcordPaths, host: &mut dyn Host) -> Result<(), String> {
     let active = paths.active_theme();
     let restore = matches!(host.kv_get(KV_ACTIVE), Some(Val::Bool(true)));
     if restore {
@@ -193,10 +193,10 @@ pub fn hud_off(paths: &HudPaths, host: &mut dyn Host) -> Result<(), String> {
 }
 
 fn run(host: &mut dyn Host, args: &Args) -> String {
-    run_with(&HudPaths::resolve(), host, args)
+    run_with(&MugcordPaths::resolve(), host, args)
 }
 
-fn run_with(paths: &HudPaths, host: &mut dyn Host, args: &Args) -> String {
+fn run_with(paths: &MugcordPaths, host: &mut dyn Host, args: &Args) -> String {
     let want = match args
         .get("state")
         .map(|s| s.trim().to_ascii_lowercase())
@@ -287,7 +287,7 @@ mod tests {
         }
     }
 
-    fn setup(theme: Option<&str>, preset: Option<&str>) -> (TempDir, HudPaths) {
+    fn setup(theme: Option<&str>, preset: Option<&str>) -> (TempDir, MugcordPaths) {
         static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let root = std::env::temp_dir().join(format!(
             "mugcord-hud-test-{}-{}",
@@ -296,7 +296,7 @@ mod tests {
         ));
         let _ = std::fs::remove_dir_all(&root);
         let dir = TempDir(root.clone());
-        let paths = HudPaths {
+        let paths = MugcordPaths {
             config: root.join("config").join("config.toml"),
             data: root.join("data"),
         };
