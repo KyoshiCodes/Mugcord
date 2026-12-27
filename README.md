@@ -115,19 +115,20 @@ Branches, commits and PRs: [`CONTRIBUTING.md`](CONTRIBUTING.md). Rules for peopl
   <a href="https://github.com/Kennurken" title="Kennurken"><img src="https://github.com/Kennurken.png?size=96" width="64" height="64" alt="Kennurken" /></a>
   <a href="https://github.com/ctyzc" title="ctyzc"><img src="https://github.com/ctyzc.png?size=96" width="64" height="64" alt="ctyzc" /></a>
   <a href="https://github.com/meeeooooowwwwwww" title="meeeooooowwwwwww"><img src="https://github.com/meeeooooowwwwwww.png?size=96" width="64" height="64" alt="meeeooooowwwwwww" /></a>
-  <a href="https://github.com/matveee" title="matveee"><img src="https://github.com/matveee.png?size=96" width="64" height="64" alt="matveee" /></a>
   <a href="https://github.com/buslan07" title="buslan07"><img src="https://github.com/buslan07.png?size=96" width="64" height="64" alt="buslan07" /></a>
+  <a href="https://github.com/matveee" title="matveee"><img src="https://github.com/matveee.png?size=96" width="64" height="64" alt="matveee" /></a>
   <a href="https://github.com/Jinjer07" title="Jinjer07"><img src="https://github.com/Jinjer07.png?size=96" width="64" height="64" alt="Jinjer07" /></a>
   <a href="https://github.com/ibryew" title="ibryew"><img src="https://github.com/ibryew.png?size=96" width="64" height="64" alt="ibryew" /></a>
   <a href="https://github.com/mKonic" title="mKonic"><img src="https://github.com/mKonic.png?size=96" width="64" height="64" alt="mKonic" /></a>
+  <a href="https://github.com/geetcr4ck" title="geetcr4ck"><img src="https://github.com/geetcr4ck.png?size=96" width="64" height="64" alt="geetcr4ck" /></a>
   <a href="https://github.com/ElPistoleroDev" title="ElPistoleroDev"><img src="https://github.com/ElPistoleroDev.png?size=96" width="64" height="64" alt="ElPistoleroDev" /></a>
   <a href="https://github.com/Tymon3310" title="Tymon3310"><img src="https://github.com/Tymon3310.png?size=96" width="64" height="64" alt="Tymon3310" /></a>
-  <a href="https://github.com/geetcr4ck" title="geetcr4ck"><img src="https://github.com/geetcr4ck.png?size=96" width="64" height="64" alt="geetcr4ck" /></a>
   <a href="https://github.com/trincaxt" title="trincaxt"><img src="https://github.com/trincaxt.png?size=96" width="64" height="64" alt="trincaxt" /></a>
   <a href="https://github.com/Nescabir" title="Nescabir"><img src="https://github.com/Nescabir.png?size=96" width="64" height="64" alt="Nescabir" /></a>
   <a href="https://github.com/claude" title="claude"><img src="https://github.com/claude.png?size=96" width="64" height="64" alt="claude" /></a>
   <a href="https://github.com/u0f" title="u0f"><img src="https://github.com/u0f.png?size=96" width="64" height="64" alt="u0f" /></a>
   <a href="https://github.com/KAVALDi" title="KAVALDi"><img src="https://github.com/KAVALDi.png?size=96" width="64" height="64" alt="KAVALDi" /></a>
+  <a href="https://github.com/C4ptainF0xy" title="C4ptainF0xy"><img src="https://github.com/C4ptainF0xy.png?size=96" width="64" height="64" alt="C4ptainF0xy" /></a>
   <a href="https://github.com/ItsSKYT" title="ItsSKYT"><img src="https://github.com/ItsSKYT.png?size=96" width="64" height="64" alt="ItsSKYT" /></a>
   <a href="https://github.com/VitzS7" title="VitzS7"><img src="https://github.com/VitzS7.png?size=96" width="64" height="64" alt="VitzS7" /></a>
 </p>
