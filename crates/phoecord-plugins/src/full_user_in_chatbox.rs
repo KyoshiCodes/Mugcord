@@ -37,7 +37,10 @@ impl SeenUser {
     fn formatted(&self) -> String {
         match self.global_name.as_deref() {
             Some(gn) if !gn.is_empty() && gn != self.username => {
-                format!("{gn} (@{} · `{}`) — `<@{}>`", self.username, self.id, self.id)
+                format!(
+                    "{gn} (@{} · `{}`) — `<@{}>`",
+                    self.username, self.id, self.id
+                )
             }
             _ => format!("@{} (`{}`) — `<@{}>`", self.username, self.id, self.id),
         }
@@ -218,6 +221,10 @@ impl Plugin for FullUserInChatbox {
         &self.manifest
     }
 
+    fn wants_gateway(&self) -> bool {
+        true
+    }
+
     fn wants(&self, kind: &EventKind) -> bool {
         matches!(
             kind,
@@ -324,7 +331,10 @@ mod tests {
         for i in 0..(MAX_USERS_PER_CHANNEL as u64 + 10) {
             store.remember(999, user(i + 1, "u", None));
         }
-        assert_eq!(store.channels.get(&999).unwrap().len(), MAX_USERS_PER_CHANNEL);
+        assert_eq!(
+            store.channels.get(&999).unwrap().len(),
+            MAX_USERS_PER_CHANNEL
+        );
 
         for i in 0..(MAX_GLOBAL_USERS as u64 + 20) {
             store.remember(1000, user(i + 10_000, "u", None));

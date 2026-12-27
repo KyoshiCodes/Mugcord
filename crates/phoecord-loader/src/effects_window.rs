@@ -10,7 +10,7 @@
 //!   `celebration`, `off`.
 //! - Hard 30 FPS cap and automatic hide/sleep (`200 ms`) when minimized or unfocused.
 
-pub const ID: &str = phoecord_plugins::mugcord_effects::PLUGIN_ID;
+pub const ID: &str = "mugcord_effects";
 
 /// Starts the effects overlay on its own thread.
 #[cfg(all(windows, feature = "dll"))]
@@ -36,7 +36,7 @@ mod win {
     use crate::log::Logger;
     use phoecord_plugins::mugcord_effects::{
         DEFAULT_PARTICLES, EffectsState, FPS_CAP, MAX_PARTICLES_CAP, SNOW_BINS, Season,
-        preset_sync_path, read_synced_preset, shared_effects,
+        current_month, preset_sync_path, read_synced_preset, shared_effects,
     };
     use std::time::{Duration, Instant};
     use windows_sys::Win32::Foundation::{
@@ -219,7 +219,18 @@ mod win {
     }
 
     #[inline]
-    fn draw_circle(buf: &mut [u8], w: i32, h: i32, cx: i32, cy: i32, rad: i32, r: u8, g: u8, b: u8, a: u8) {
+    fn draw_circle(
+        buf: &mut [u8],
+        w: i32,
+        h: i32,
+        cx: i32,
+        cy: i32,
+        rad: i32,
+        r: u8,
+        g: u8,
+        b: u8,
+        a: u8,
+    ) {
         let rad2 = rad * rad;
         for dy in -rad..=rad {
             for dx in -rad..=rad {
@@ -231,7 +242,19 @@ mod win {
     }
 
     #[inline]
-    fn draw_rect(buf: &mut [u8], w: i32, h: i32, x0: i32, y0: i32, rw: i32, rh: i32, r: u8, g: u8, b: u8, a: u8) {
+    fn draw_rect(
+        buf: &mut [u8],
+        w: i32,
+        h: i32,
+        x0: i32,
+        y0: i32,
+        rw: i32,
+        rh: i32,
+        r: u8,
+        g: u8,
+        b: u8,
+        a: u8,
+    ) {
         for dy in 0..rh {
             for dx in 0..rw {
                 blend_pixel(buf, w, h, x0 + dx, y0 + dy, r, g, b, a);
@@ -260,15 +283,47 @@ mod win {
                 draw_rect(buf, w, h, cx, base_y - 25, 5, 2, 249, 115, 22, 245);
                 // Stick arms
                 for k in 0..7 {
-                    blend_pixel(buf, w, h, cx - 10 - k, base_y - 12 - k / 2, 120, 82, 50, 220);
-                    blend_pixel(buf, w, h, cx + 10 + k, base_y - 12 - k / 2, 120, 82, 50, 220);
+                    blend_pixel(
+                        buf,
+                        w,
+                        h,
+                        cx - 10 - k,
+                        base_y - 12 - k / 2,
+                        120,
+                        82,
+                        50,
+                        220,
+                    );
+                    blend_pixel(
+                        buf,
+                        w,
+                        h,
+                        cx + 10 + k,
+                        base_y - 12 - k / 2,
+                        120,
+                        82,
+                        50,
+                        220,
+                    );
                 }
                 // Extra festive gold star/tree accent in Christmas mode
                 if state.season == Season::Christmas {
                     let tx = cx - 26;
                     for row in 0..14 {
                         let half = (row / 2) + 1;
-                        draw_rect(buf, w, h, tx - half, base_y - 18 + row, half * 2, 1, 38, 130, 82, 215);
+                        draw_rect(
+                            buf,
+                            w,
+                            h,
+                            tx - half,
+                            base_y - 18 + row,
+                            half * 2,
+                            1,
+                            38,
+                            130,
+                            82,
+                            215,
+                        );
                     }
                     draw_circle(buf, w, h, tx, base_y - 20, 2, 245, 215, 110, 245);
                 }
@@ -394,7 +449,14 @@ mod win {
             };
             let mut bits: *mut std::ffi::c_void = std::ptr::null_mut();
             let hbmp = unsafe {
-                CreateDIBSection(hdc, &bmi, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0)
+                CreateDIBSection(
+                    hdc,
+                    &bmi,
+                    DIB_RGB_COLORS,
+                    &mut bits,
+                    std::ptr::null_mut(),
+                    0,
+                )
             };
             if hbmp.is_null() || bits.is_null() {
                 unsafe { DeleteDC(hdc) };
@@ -442,7 +504,7 @@ mod win {
                     .unwrap_or("auto")
                     .to_string()
             });
-            s.season = Season::from_preset(&preset, 12);
+            s.season = Season::from_preset(&preset, current_month());
             s.max_particles = table
                 .get("maxParticles")
                 .and_then(|v| v.as_integer())
@@ -515,7 +577,7 @@ mod win {
                     last_sync_mtime = Some(mtime);
                     if let Some(preset) = read_synced_preset() {
                         model.with_mut(|st| {
-                            let next_season = Season::from_preset(&preset, 12);
+                            let next_season = Season::from_preset(&preset, current_month());
                             if st.season != next_season {
                                 st.season = next_season;
                                 st.seed_particles();
@@ -595,14 +657,7 @@ mod win {
                             };
                             unsafe {
                                 UpdateLayeredWindow(
-                                    hwnd,
-                                    screen_dc,
-                                    &pt,
-                                    &size,
-                                    surf.hdc,
-                                    &src_pt,
-                                    0,
-                                    &blend,
+                                    hwnd, screen_dc, &pt, &size, surf.hdc, &src_pt, 0, &blend,
                                     ULW_ALPHA,
                                 );
                             }

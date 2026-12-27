@@ -32,6 +32,8 @@ pub mod aob;
 pub mod check;
 pub mod choice;
 pub mod div_layout;
+/// Seasonal & event ambient effects overlay (`mugcord_effects`).
+pub mod effects_window;
 pub mod element_ids;
 /// The typed locators of the in-process hook targets (`hooks::found` is this module). Built without
 /// the `dll` feature too: `phoecord launch` runs the same locators on `Discord.exe` on disk to pick
@@ -54,8 +56,6 @@ pub mod macos;
 /// The servers, roles and names of the logins the observer missed, asked of the proxy.
 #[cfg(feature = "dll")]
 pub mod names_fetch;
-/// Seasonal & event ambient effects overlay (`mugcord_effects`).
-pub mod effects_window;
 /// The next build Discord installs, searched before its first start.
 #[cfg(windows)]
 pub mod next_build;

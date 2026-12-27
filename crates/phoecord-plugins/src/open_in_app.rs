@@ -21,7 +21,9 @@
 
 use crate::outside;
 use phoecord_core::plugin::HostResponse;
-use phoecord_core::{Event, EventKind, Host, Manifest, MenuEntry, Plugin, UiEvent, Val, Verdict};
+use phoecord_core::{
+    Event, EventKind, Host, Layer, Manifest, MenuEntry, Plugin, UiEvent, Val, Verdict,
+};
 use regex::Regex;
 use std::sync::OnceLock;
 
@@ -207,6 +209,7 @@ impl OpenInApp {
         m.vencord = Some("OpenInApp".into());
         m.menu = vec![MenuEntry::new(MENU_OPEN, "menu-open-in-app").with_icon("WindowLaunch")];
         m.fetch = vec!["spotify.link".into(), "s.team".into()];
+        m.layers = vec![Layer::Network, Layer::Ui];
         OpenInApp { manifest: m }
     }
 

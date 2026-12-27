@@ -200,10 +200,10 @@ impl Summaries {
         m.layers = vec![Layer::Network, Layer::Ui];
         m.menu = vec![
             MenuEntry::new(BUTTON, "summaries-button")
-                .with_icon("PaperPlus")
+                .with_icon("ImageSparkle")
                 .in_menu(MenuKind::ChatBar),
             MenuEntry::new(MENU, "summaries-button")
-                .with_icon("PaperPlus")
+                .with_icon("ImageSparkle")
                 .in_menu(MenuKind::Channel),
         ];
         Summaries {
@@ -251,7 +251,10 @@ impl Summaries {
         let header = host.t("summaries-header", &[("count", &topics.len().to_string())]);
         let mut lines = vec![format!("**{header}**")];
         for (idx, t) in topics.iter().enumerate() {
-            let link = format!("https://discord.com/channels/{place}/{channel}/{}", t.first_id);
+            let link = format!(
+                "https://discord.com/channels/{place}/{channel}/{}",
+                t.first_id
+            );
             let kw = if t.keywords.is_empty() {
                 "—".to_string()
             } else {
@@ -285,6 +288,10 @@ impl Plugin for Summaries {
         &self.manifest
     }
 
+    fn wants_gateway(&self) -> bool {
+        true
+    }
+
     fn wants(&self, kind: &EventKind) -> bool {
         matches!(
             kind,
@@ -311,14 +318,8 @@ impl Plugin for Summaries {
                 ..
             } => {
                 let d = state::dispatch_data(payload);
-                if let (Some(channel), Some(id)) =
-                    (d.id_at(&["channel_id"]), d.id_at(&["id"]))
-                {
-                    let content = d
-                        .get("content")
-                        .and_then(Val::as_str)
-                        .unwrap_or("")
-                        .trim();
+                if let (Some(channel), Some(id)) = (d.id_at(&["channel_id"]), d.id_at(&["id"])) {
+                    let content = d.get("content").and_then(Val::as_str).unwrap_or("").trim();
                     if !content.is_empty() {
                         let author = d
                             .at(&["author", "username"])

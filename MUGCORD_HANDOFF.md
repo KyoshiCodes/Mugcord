@@ -1,11 +1,13 @@
 # Mugcord — Project Handoff & Continuity Guide
 
-> **Last updated:** 2026-12-25
+> **Last updated:** 2026-12-27
 > **Repo:** `https://github.com/KyoshiCodes/Mugcord` (**Private**)
 > **Active branch:** `mugcord/restore-deleted-plugins`
 > **Upstream remote:** `https://github.com/Nanda070/phoecord.git` (v1.5.10, GPL-3.0)
 
 This document lets any AI agent or human pick up Mugcord immediately with zero lost context. Update this file locally and push to GitHub after every meaningful task.
+
+**2026-12-27 — CI green-up:** `cargo fmt --all`; clippy clean (dropped the duplicate `better_role_context` setting arm left by the v1.5.10 merge, `season_for_month` ranges, `TAU`, test struct update). Removed the duplicate `better_role_context` builtin registration; added gateway flags to `summaries`, `full_user_in_chatbox`, `mugcord_name_style`, `mugcord_effects`; `summaries` menu icon is now `ImageSparkle`. `open_in_app` layers are `Network + Ui`; added `setting-open-links-in-app` and the missing Studio option strings to en/ru; added `SHIPPED` 1.5.10 marks and `docs/PLUGINS.md` rows for the six restored/new plugins. `mugcord_effects` uses `current_month()` instead of a hard-coded 12 (plugin and overlay) and the overlay `ID` is a literal so non-`dll` loader builds work; two new preset/month tests.
 
 ---
 

@@ -499,7 +499,9 @@ mod install {
     use crate::hook::{HookError, HookSet};
     use crate::hooks::early;
     use crate::signatures::Signature;
-    use crate::ui::lists::{DmCache, MAX_ENTRIES, On, RAIL_ITEM, dm_order, dm_section_order, rail_order};
+    use crate::ui::lists::{
+        DmCache, MAX_ENTRIES, On, RAIL_ITEM, dm_order, dm_section_order, rail_order,
+    };
     use phoecord_plugins::pin_dms::shared_pins;
     use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
     use std::sync::{Mutex, OnceLock, PoisonError};

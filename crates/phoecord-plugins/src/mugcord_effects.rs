@@ -157,13 +157,21 @@ impl Season {
     }
 }
 
+/// Current calendar month (1..=12) in the local timezone, falling back to UTC.
+pub fn current_month() -> u8 {
+    time::OffsetDateTime::now_local()
+        .unwrap_or_else(|_| time::OffsetDateTime::now_utc())
+        .month()
+        .into()
+}
+
 /// Maps calendar month (1..=12) to its default ambient season.
 pub fn season_for_month(month: u8) -> Season {
     match month {
         12 => Season::Christmas,
-        1 | 2 => Season::Winter,
-        3 | 4 | 5 => Season::Spring,
-        6 | 7 | 8 => Season::Summer,
+        1..=2 => Season::Winter,
+        3..=5 => Season::Spring,
+        6..=8 => Season::Summer,
         9 => Season::Autumn,
         10 => Season::Halloween,
         11 => Season::Autumn,
@@ -252,13 +260,18 @@ impl EffectsState {
                 vy: base_vy * (0.7 + 0.6 * fi),
                 size: 2.0 + 3.0 * jitter,
                 alpha: 0.28 + 0.38 * (1.0 - jitter),
-                phase: jitter * 6.283,
+                phase: jitter * std::f32::consts::TAU,
             });
         }
     }
 
     /// Advances simulation by `dt_secs` with optional normalized cursor `(mx, my)` in `0..=1`.
-    pub fn step_with_cursor(&mut self, dt_secs: f32, focused: bool, cursor: Option<(f32, f32)>) -> bool {
+    pub fn step_with_cursor(
+        &mut self,
+        dt_secs: f32,
+        focused: bool,
+        cursor: Option<(f32, f32)>,
+    ) -> bool {
         if self.season == Season::Off || (self.pause_when_unfocused && !focused) {
             return false;
         }
@@ -292,7 +305,8 @@ impl EffectsState {
                     // Swirling vortex funnel
                     let dy = p.y - 0.5;
                     let radius = 0.03 + 0.14 * (1.0 - p.y).clamp(0.0, 1.0);
-                    p.phase = (p.phase + dt * (5.5 + 3.0 * (1.0 - p.y))).rem_euclid(6.283);
+                    p.phase = (p.phase + dt * (5.5 + 3.0 * (1.0 - p.y)))
+                        .rem_euclid(std::f32::consts::TAU);
                     p.x = (funnel_cx + radius * p.phase.cos()).rem_euclid(1.0);
                     p.y = (p.y + p.vy * dt + dy * 0.02 * dt).rem_euclid(1.0);
                 }
@@ -327,7 +341,11 @@ impl EffectsState {
             // Accumulate snow when a flake wraps past the bottom edge
             if self.season.accumulates_on_panels() && prev_y > 0.85 && p.y < 0.15 {
                 let bin = ((p.x * SNOW_BINS as f32) as usize).min(SNOW_BINS - 1);
-                let add = if self.season == Season::Blizzard { 0.85 } else { 0.55 };
+                let add = if self.season == Season::Blizzard {
+                    0.85
+                } else {
+                    0.55
+                };
                 for offset in [-1isize, 0, 1] {
                     let idx = (bin as isize + offset).clamp(0, (SNOW_BINS - 1) as isize) as usize;
                     let weight = if offset == 0 { 1.0 } else { 0.55 };
@@ -375,7 +393,10 @@ pub struct EffectsModel(Arc<Mutex<EffectsState>>);
 
 impl EffectsModel {
     pub fn state(&self) -> EffectsState {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).clone()
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     pub fn with_mut<R>(&self, f: impl FnOnce(&mut EffectsState) -> R) -> R {
@@ -428,17 +449,25 @@ impl Plugin for MugcordEffects {
         &self.manifest
     }
 
+    fn wants_gateway(&self) -> bool {
+        true
+    }
+
     fn wants(&self, kind: &EventKind) -> bool {
-        matches!(kind, EventKind::Ui { .. } | EventKind::Dispatch { name: "READY" })
+        matches!(
+            kind,
+            EventKind::Ui { .. } | EventKind::Dispatch { name: "READY" }
+        )
     }
 
     fn on_event(&self, host: &mut dyn Host, event: Event<'_>) -> Verdict {
         match event {
             Event::Dispatch { name: "READY", .. } => {
                 self.model.with_mut(|s| {
-                    s.apply_host(host, 12);
+                    let month = current_month();
+                    s.apply_host(host, month);
                     if let Some(saved) = read_synced_preset() {
-                        s.season = Season::from_preset(&saved, 12);
+                        s.season = Season::from_preset(&saved, month);
                         s.seed_particles();
                     }
                 });
@@ -470,10 +499,7 @@ impl MugcordEffects {
         let title = host.t("mfx-title", &[]);
         let body = host.t(
             "mfx-switched",
-            &[
-                ("preset", season.as_str()),
-                ("count", &count.to_string()),
-            ],
+            &[("preset", season.as_str()), ("count", &count.to_string())],
         );
         if let Some(ch) = channel {
             let msg = format!("**{title}:** {body}");
@@ -531,5 +557,25 @@ mod tests {
 
         let off = EffectsState::new(Season::Off, 30);
         assert!(off.particles.is_empty());
+    }
+
+    #[test]
+    fn presets_parse_and_round_trip() {
+        for name in PRESETS {
+            if *name == "auto" {
+                continue;
+            }
+            let season = Season::from_preset(name, 6);
+            assert_eq!(season.as_str(), *name, "preset {name} should round-trip");
+        }
+        for month in 1..=12 {
+            assert_eq!(Season::from_preset("auto", month), season_for_month(month));
+            assert_eq!(Season::from_preset("bogus", month), season_for_month(month));
+        }
+    }
+
+    #[test]
+    fn current_month_is_calendar_month() {
+        assert!((1..=12).contains(&current_month()));
     }
 }

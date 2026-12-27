@@ -497,7 +497,10 @@ mod tests {
         let mut h = Rec::default();
         let mut d = j(r#"{"tag":"other_plugin_timer"}"#);
         chain.dispatch(&mut h, TIMER_EVENT, &mut d, &mut Vec::new());
-        assert!(h.rest_calls.is_empty(), "must not call REST on foreign timer");
+        assert!(
+            h.rest_calls.is_empty(),
+            "must not call REST on foreign timer"
+        );
     }
 
     fn shown(plugin: &MemberCount, guild: u64) -> Option<Counts> {

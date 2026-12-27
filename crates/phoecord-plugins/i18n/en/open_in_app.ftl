@@ -6,3 +6,4 @@ setting-open-in-app-steam = Open Steam links in the Steam app
 setting-open-in-app-epic = Open Epic Games links in the Epic Games Launcher
 setting-open-in-app-tidal = Open Tidal links in the Tidal app
 setting-open-in-app-itunes = Open Apple Music links in the iTunes app
+setting-open-links-in-app = Open Spotify, Steam, Epic, Tidal and Apple Music links in their apps

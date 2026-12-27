@@ -177,12 +177,12 @@ pub mod spoiler_mode;
 pub mod spotify_controls;
 pub mod spotify_share_commands;
 pub mod spotify_tweaks;
-pub mod summaries;
 pub mod state;
 pub mod status_presets;
 pub mod sticker_paste;
 pub mod stream_codec_selector;
 pub mod streamer_mode_on_stream;
+pub mod summaries;
 pub mod super_reaction_tweaks;
 pub mod text_replace;
 pub mod timezone_db;
@@ -1236,16 +1236,8 @@ pub const I18N: &[(&str, &str, &str)] = &[
         "ru",
         include_str!("../i18n/ru/open_in_app.ftl"),
     ),
-    (
-        "summaries",
-        "en",
-        include_str!("../i18n/en/summaries.ftl"),
-    ),
-    (
-        "summaries",
-        "ru",
-        include_str!("../i18n/ru/summaries.ftl"),
-    ),
+    ("summaries", "en", include_str!("../i18n/en/summaries.ftl")),
+    ("summaries", "ru", include_str!("../i18n/ru/summaries.ftl")),
     (
         "full_user_in_chatbox",
         "en",
@@ -3874,7 +3866,6 @@ fn build(observer: bool) -> Vec<Box<dyn Plugin>> {
         Box::new(image_zoom::ImageZoom::new()),
         Box::new(account_panel_server_profile::AccountPanelServerProfile::new()),
         Box::new(picture_in_picture::PictureInPicture::new()),
-        Box::new(better_role_context::BetterRoleContext::new()),
         Box::new(open_in_app::OpenInApp::new()),
         Box::new(summaries::Summaries::new()),
         Box::new(full_user_in_chatbox::FullUserInChatbox::new()),

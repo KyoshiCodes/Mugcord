@@ -6,3 +6,4 @@ setting-open-in-app-steam = Открывать ссылки Steam в прило�
 setting-open-in-app-epic = Открывать ссылки Epic Games в Epic Games Launcher
 setting-open-in-app-tidal = Открывать ссылки Tidal в приложении Tidal
 setting-open-in-app-itunes = Открывать ссылки Apple Music в iTunes
+setting-open-links-in-app = Открывать ссылки Spotify, Steam, Epic, Tidal и Apple Music в их приложениях

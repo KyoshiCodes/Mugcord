@@ -84,7 +84,9 @@ pub fn lerp_rgb(a: u32, b: u32, t: f32) -> u32 {
 impl NameStyleConfig {
     pub fn from_host(host: &dyn Host) -> Self {
         let mut cfg = Self::default();
-        if let Some(p) = host.setting("preset").and_then(|v| v.as_str().map(str::to_string))
+        if let Some(p) = host
+            .setting("preset")
+            .and_then(|v| v.as_str().map(str::to_string))
             && PRESETS.contains(&p.as_str())
         {
             cfg.preset = p;
@@ -96,7 +98,9 @@ impl NameStyleConfig {
         {
             cfg.pattern = pat;
         }
-        if let Some(ic) = host.setting("icon").and_then(|v| v.as_str().map(str::to_string))
+        if let Some(ic) = host
+            .setting("icon")
+            .and_then(|v| v.as_str().map(str::to_string))
             && ICONS.contains(&ic.as_str())
         {
             cfg.icon = ic;
@@ -157,7 +161,10 @@ pub struct StyleModel(Arc<Mutex<NameStyleConfig>>);
 
 impl StyleModel {
     pub fn get(&self) -> NameStyleConfig {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).clone()
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     pub fn set(&self, cfg: NameStyleConfig) {
@@ -213,8 +220,15 @@ impl Plugin for MugcordNameStyle {
         &self.manifest
     }
 
+    fn wants_gateway(&self) -> bool {
+        true
+    }
+
     fn wants(&self, kind: &EventKind) -> bool {
-        matches!(kind, EventKind::Ui { .. } | EventKind::Dispatch { name: "READY" })
+        matches!(
+            kind,
+            EventKind::Ui { .. } | EventKind::Dispatch { name: "READY" }
+        )
     }
 
     fn on_event(&self, host: &mut dyn Host, event: Event<'_>) -> Verdict {
@@ -272,8 +286,10 @@ mod tests {
 
     #[test]
     fn pattern_modes_produce_expected_colors() {
-        let mut cfg = NameStyleConfig::default();
-        cfg.pattern = "solid".into();
+        let mut cfg = NameStyleConfig {
+            pattern: "solid".into(),
+            ..Default::default()
+        };
         assert_eq!(cfg.color_at(0.75), cfg.primary_rgb);
 
         cfg.pattern = "gradient".into();
