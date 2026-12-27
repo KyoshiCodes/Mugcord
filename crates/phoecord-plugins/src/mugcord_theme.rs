@@ -7,7 +7,7 @@
 
 use crate::commands::{Args, FnCmd, Subcommand};
 use crate::mugcord_hud::MugcordPaths;
-use phoecord_core::{Event, EventKind, Host, Manifest, Plugin, Verdict};
+use phoecord_core::{Event, EventKind, Host, Layer, Manifest, Plugin, Verdict};
 use std::path::PathBuf;
 
 const PLUGIN_ID: &str = "mugcord_theme";
@@ -115,6 +115,7 @@ impl MugcordTheme {
             "Switch the active theme from Discord with /mugcord theme <name>",
         );
         m.authors = vec!["KyoshiCodes".into()];
+        m.layers = vec![Layer::Ui];
         Self { manifest: m }
     }
 }

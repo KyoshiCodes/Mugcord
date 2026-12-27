@@ -80,6 +80,7 @@ pub const SHIPPED: &[(&str, &str)] = &[
     ("show_hidden_channels", "1.6.3"),
     ("channel_tabs", "1.6.3"),
     ("mugcord_hud", "1.6.5"),
+    ("mugcord_theme", "1.6.5"),
 ];
 
 /// The releases the "New" filter looks back over: the running one and the two before it.
