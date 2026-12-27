@@ -1,4 +1,4 @@
-# ViewRaw: answers of `/phoecord viewraw` (titles are Vencord's modal titles).
+# ViewRaw: answers of `/mugcord viewraw` (titles are Vencord's modal titles).
 view_raw-title-message = Ham mesaj verileri
 view_raw-title-channel = Ham kanal verileri
 view_raw-title-guild = Ham sunucu verileri

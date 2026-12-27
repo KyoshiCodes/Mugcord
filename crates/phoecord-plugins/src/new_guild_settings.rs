@@ -18,7 +18,7 @@
 //! mute the server), `messages` (0 all, 1 only mentions, 2 nothing, 3 server default = default),
 //! `everyone` (true), `role` (true), `highlights` (true), `events` (true).
 //!
-//! `/phoecord newguildsettings <guild_id>` applies the same settings to a server you are already
+//! `/mugcord newguildsettings <guild_id>` applies the same settings to a server you are already
 //! in (Vencord's "Apply NewGuildSettings" menu item).
 //!
 //! Not ported: `showAllChannels` (the "show all channels" toggle of community servers goes through
@@ -69,7 +69,7 @@ impl NewGuildSettings {
         }
     }
 
-    /// `/phoecord newguildsettings <guild_id>`. Register it with `Commands::with`.
+    /// `/mugcord newguildsettings <guild_id>`. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,
@@ -166,10 +166,10 @@ fn handle_join(host: &mut dyn Host, guild: u64) {
     }
 }
 
-/// `/phoecord newguildsettings`.
+/// `/mugcord newguildsettings`.
 fn run_command(host: &mut dyn Host, args: &Args) -> String {
     let Some(id) = args.get("guild").and_then(|g| g.trim().parse::<u64>().ok()) else {
-        return "Give the server id: `/phoecord newguildsettings guild:<id>`.".into();
+        return "Give the server id: `/mugcord newguildsettings guild:<id>`.".into();
     };
     match apply(host, id) {
         Ok(()) => format!("Applied your new-server settings to {id}."),

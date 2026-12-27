@@ -1,4 +1,4 @@
-//! AnsiColors: coloured text in `ansi` code blocks works in the messages you send (PhoeCord's
+//! AnsiColors: coloured text in `ansi` code blocks works in the messages you send (Mugcord's
 //! own, not a Vencord plugin).
 //!
 //! Discord colours a ```` ```ansi ```` block by its SGR codes: the ESC character (U+001B), then

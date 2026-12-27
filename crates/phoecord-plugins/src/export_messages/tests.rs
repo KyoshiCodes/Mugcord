@@ -136,7 +136,7 @@ fn command(p: &ExportMessages, h: &mut Rec, options: &[(&str, &str)]) -> String 
         .map(|(k, v)| format!(r#"{{"type":3,"name":"{k}","value":"{v}"}}"#))
         .collect();
     let mut body = j(&format!(
-        r#"{{"type":2,"channel_id":"9","data":{{"name":"phoecord","options":[{{"type":1,"name":"export","options":[{}]}}]}}}}"#,
+        r#"{{"type":2,"channel_id":"9","data":{{"name": "mugcord","options":[{{"type":1,"name":"export","options":[{}]}}]}}}}"#,
         options.join(",")
     ));
     p.on_event(
@@ -461,7 +461,7 @@ fn untouched_it_does_nothing_and_leaves_requests_alone() {
     }
     let mut h = host(1);
     let mut other = j(
-        r#"{"channel_id":"9","data":{"name":"phoecord","options":[{"type":1,"name":"rmcord","options":[]}]}}"#,
+        r#"{"channel_id":"9","data":{"name": "mugcord","options":[{"type":1,"name":"rmcord","options":[]}]}}"#,
     );
     p.on_event(
         &mut h,

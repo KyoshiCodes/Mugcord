@@ -1,6 +1,6 @@
 //! BlockKeywords: hide messages that contain words or patterns you choose.
 //!
-//! No Vencord original in its official list; PhoeCord's own plugin, written for 2.4.23. Messages
+//! No Vencord original in its official list; Mugcord's own plugin, written for 2.4.23. Messages
 //! are taken out on the way in:
 //! - a matching `MESSAGE_CREATE` is dropped, so the client never sees it;
 //! - a matching `MESSAGE_UPDATE` is turned into a `MESSAGE_DELETE` for the same id instead of
@@ -27,7 +27,7 @@
 //! - `notifyInvalidRegex` (`true`): a notification names how many lines do not compile, once per
 //!   change of the list; the other lines still work.
 //!
-//! Where settings cannot be typed (Android) `/phoecord blockword action:add|remove|list word:…`
+//! Where settings cannot be typed (Android) `/mugcord blockword action:add|remove|list word:…`
 //! keeps the list ([`BlockKeywords::command`]); the desktop does not have it.
 //!
 //! Traffic to Discord is never changed; only what the client receives.
@@ -318,7 +318,7 @@ impl BlockKeywords {
         }
     }
 
-    /// `/phoecord blockword`, for where `blockedWords` cannot be typed into settings (Android).
+    /// `/mugcord blockword`, for where `blockedWords` cannot be typed into settings (Android).
     /// Without a call of this the plugin does not look at commands.
     pub fn command(&self) -> Box<dyn Subcommand> {
         self.has_command.store(true, Ordering::Relaxed);
@@ -361,7 +361,7 @@ impl BlockKeywords {
     }
 }
 
-/// What `/phoecord blockword` does and says.
+/// What `/mugcord blockword` does and says.
 fn manage(host: &mut dyn Host, inv: &Invocation) -> String {
     let options = Options::read(host);
     let mut words: Vec<String> = options.entries().into_iter().map(Into::into).collect();
@@ -526,7 +526,7 @@ mod tests {
         let mut h = Rec::default();
         let mut run = |action: &str, word: &str| {
             let mut body = j(&format!(
-                r#"{{"type":2,"data":{{"name":"phoecord","options":[{{"type":1,"name":"blockword","options":[
+                r#"{{"type":2,"data":{{"name":"mugcord","options":[{{"type":1,"name":"blockword","options":[
                 {{"type":3,"name":"action","value":"{action}"}},{{"type":3,"name":"word","value":"{word}"}}]}}]}}}}"#
             ));
             let event = Event::RestRequest {

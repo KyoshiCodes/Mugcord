@@ -1,6 +1,6 @@
 [package]
 name = "phoecord-android-check"
-description = "Phase 5, 5.4.6: whether PhoeCord fits a build of Discord for Android, told from its APKs"
+description = "Phase 5, 5.4.6: whether Mugcord fits a build of Discord for Android, told from its APKs"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

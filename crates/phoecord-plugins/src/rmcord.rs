@@ -3,9 +3,9 @@
 //!
 //! Ported from the owner's userplugin `rmcord`
 //! (https://github.com/Nanda070/vencord-plugins/tree/main/plugins/rmcord, GPL-3.0-or-later,
-//! Copyright (c) 2024 Vendicated and contributors), modified for PhoeCord 2026-11-25. The
+//! Copyright (c) 2024 Vendicated and contributors), modified for Mugcord 2026-11-25. The
 //! script's README and LEGAL.md (GPL-3.0 licence text included there) travel with this port in
-//! spirit: the warning below is shown by `/phoecord rmcord` (`action: help`, and on start).
+//! spirit: the warning below is shown by `/mugcord rmcord` (`action: help`, and on start).
 //!
 //! WARNING (from the script's README and LEGAL.md): automating actions on a user account can
 //! violate Discord's Terms of Service. Your account can be rate limited, suspended or banned,
@@ -20,7 +20,7 @@
 //! [`TITLE_BUTTON`], #541): it shows the run's status with Stop while one runs, else asks before
 //! deleting in the channel shown, else shows the status and how to start. The channel menu has
 //! "Delete My Messages", which asks before it starts (this channel, no filters) and shows the
-//! run's status with Stop while one runs. The panel's other controls are the `/phoecord rmcord`
+//! run's status with Stop while one runs. The panel's other controls are the `/mugcord rmcord`
 //! command (`action` picks the control):
 //! - `start`: delete in `channels` (ids, comma or space separated) with the filters `from` and `to`
 //!   (a date, `YYYY-MM-DDTHH:MM` in your local time or `YYYY-MM-DD`), `types` (a list of text,
@@ -633,7 +633,7 @@ struct State {
     dms: HashMap<u64, Option<u64>>,
     job: Option<Job>,
     sched: Option<Sched>,
-    /// What the `/phoecord rmcord` command should show for the interaction just handled.
+    /// What the `/mugcord rmcord` command should show for the interaction just handled.
     reply: Option<String>,
     /// The channel the confirmation window asks about.
     confirm: Option<u64>,
@@ -1709,10 +1709,10 @@ fn text_of(v: &Val) -> Option<String> {
     }
 }
 
-/// `(subcommand, options)` of a `/phoecord <sub>` interaction.
+/// `(subcommand, options)` of a `/mugcord <sub>` interaction.
 pub(crate) fn parse_interaction(body: &Val) -> Option<(String, Vec<(String, String)>)> {
     let data = body.get("data")?;
-    if data.get("name").and_then(text_of).as_deref() != Some("phoecord") {
+    if data.get("name").and_then(text_of).as_deref() != Some(crate::commands::COMMAND_NAME) {
         return None;
     }
     let sub = data
@@ -2052,7 +2052,7 @@ impl Rmcord {
         }
     }
 
-    /// `/phoecord rmcord <action> ...`. Register it with `Commands::with`.
+    /// `/mugcord rmcord <action> ...`. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         let state = self.state.clone();
         FnCmd::new(
@@ -2242,14 +2242,14 @@ mod tests {
         }
     }
 
-    /// Run `/phoecord rmcord` with these options and return the reply text.
+    /// Run `/mugcord rmcord` with these options and return the reply text.
     fn run(p: &Rmcord, h: &mut Rec, opts: &[(&str, &str)]) -> String {
         let options: Vec<String> = opts
             .iter()
             .map(|(k, v)| format!(r#"{{"type":3,"name":"{k}","value":"{v}"}}"#))
             .collect();
         let mut body = j(&format!(
-            r#"{{"type":2,"channel_id":"9","data":{{"name":"phoecord","options":[{{"type":1,"name":"rmcord","options":[{}]}}]}}}}"#,
+            r#"{{"type":2,"channel_id":"9","data":{{"name": "mugcord","options":[{{"type":1,"name":"rmcord","options":[{}]}}]}}}}"#,
             options.join(",")
         ));
         let v = p.on_event(

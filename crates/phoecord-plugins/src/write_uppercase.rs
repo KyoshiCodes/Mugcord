@@ -16,7 +16,7 @@
 //! is not clear that a sentence ended (`"What?" he asked`), nothing changes.
 //!
 //! Settings: `everyLine` (off): each new line starts with a capital too; `skipWords`: a list of
-//! words never changed. In Turkish (PhoeCord's language) "i" becomes "İ".
+//! words never changed. In Turkish (Mugcord's language) "i" becomes "İ".
 
 use crate::text_replace::is_message_send;
 use phoecord_core::{Event, EventKind, Host, Manifest, Plugin, Val, Verdict};

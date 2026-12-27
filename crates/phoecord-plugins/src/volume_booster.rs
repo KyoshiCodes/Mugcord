@@ -18,8 +18,8 @@
 //! numbers as published in dolfies/discord-protos (MIT). Everything else is copied byte for byte,
 //! and settings that do not parse are left as they are.
 //!
-//! PhoeCord's own addition is [`exact`] (`exactVolume`): a volume typed as a number. It is the only
-//! part that talks to Discord by itself, and only after a click or `/phoecord volume`.
+//! Mugcord's own addition is [`exact`] (`exactVolume`): a volume typed as a number. It is the only
+//! part that talks to Discord by itself, and only after a click or `/mugcord volume`.
 
 pub mod exact;
 
@@ -81,7 +81,7 @@ impl VolumeBooster {
         }
     }
 
-    /// `/phoecord volume`, for the systems with no menu entries.
+    /// `/mugcord volume`, for the systems with no menu entries.
     pub fn command(&self) -> Box<dyn Subcommand> {
         exact::command(&self.kept)
     }

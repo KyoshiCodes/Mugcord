@@ -7,7 +7,7 @@
 //! - your own right-click menu has "Status presets…": a window with the presets (a click sets
 //!   one), "Keep my current status", which keeps what Discord's own dialog set last, and a mode
 //!   that deletes what is clicked;
-//! - `/phoecord status action:list | set | save | delete`; `save` with only a name keeps the
+//! - `/mugcord status action:list | set | save | delete`; `save` with only a name keeps the
 //!   current status, with `text`, `emoji`, `clear` or `state` it makes one from those.
 //!
 //! The client itself keeps no old statuses (2.0.101989, 2.0.102113): its settings hold one
@@ -670,7 +670,7 @@ impl StatusPresets {
         }
     }
 
-    /// `/phoecord status`.
+    /// `/mugcord status`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,

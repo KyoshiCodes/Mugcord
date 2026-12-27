@@ -1,4 +1,4 @@
-# StatusPresets: the window and the answers of `/phoecord status`.
+# StatusPresets: the window and the answers of `/mugcord status`.
 status_presets-menu = Preset status…
 status_presets-title = Preset status
 status_presets-window-hint = Klik preset untuk menerapkannya. Untuk menambahkan, atur status di Discord terlebih dahulu, lalu simpan di sini.
@@ -9,9 +9,9 @@ status_presets-keep = Simpan status saat ini
 status_presets-delete = Hapus preset…
 status_presets-back = Kembali
 status_presets-close = Tutup
-status_presets-no-window = Jendela tidak dapat ditampilkan di sini. Gunakan /phoecord status.
+status_presets-no-window = Jendela tidak dapat ditampilkan di sini. Gunakan /mugcord status.
 status_presets-other-account = Ini akun kamu yang lain. Beralihlah ke akun tersebut untuk mengubah statusnya.
-status_presets-none = Belum ada preset. Atur status di Discord, lalu gunakan `/phoecord status action:save name:…`.
+status_presets-none = Belum ada preset. Atur status di Discord, lalu gunakan `/mugcord status action:save name:…`.
 status_presets-missing = Tidak ada preset bernama **{ $name }**.
 status_presets-deleted = Preset { $name } dihapus.
 status_presets-kept = Disimpan sebagai { $name }.

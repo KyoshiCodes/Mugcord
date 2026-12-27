@@ -1,4 +1,4 @@
-# rmcord: answers of `/phoecord rmcord` and the progress lines of the script.
+# rmcord: answers of `/mugcord rmcord` and the progress lines of the script.
 rmcord-warning = Aviso: automatizar acciones en una cuenta de usuario puede infringir los Términos de servicio de Discord. Tu cuenta puede sufrir limitaciones de velocidad, suspensión o baneo, y los mensajes eliminados se pierden para siempre. Lo usas bajo tu propio riesgo; los autores no tienen afiliación con Discord y no aceptan ninguna responsabilidad.
 rmcord-help = **rmcord**: elimina tus propios mensajes en bloque. Elige el control con `action`:
     `start` elimina en `channels` (ids, separados por comas o espacios). Filtros: `from` y `to` (YYYY-MM-DDTHH:MM en tu hora local, o YYYY-MM-DD), `types` (text, image, video, link, embed, sound, file, sticker; por defecto todos), `regex` con `mode` (`include` elimina las coincidencias, `exclude` elimina el resto).
@@ -7,8 +7,8 @@ rmcord-help = **rmcord**: elimina tus propios mensajes en bloque. Elige el contr
     Los mensajes van uno a uno: una página de búsqueda cada 10 s, una eliminación cada 0.6 s, más lento tras los límites de velocidad de Discord.
 rmcord-not-signed-in = Aún no has iniciado sesión: espera a que se conecte el gateway y vuelve a intentarlo.
 rmcord-no-channels = Indica al menos un id de canal en `channels`.
-rmcord-already-running = Ya hay una eliminación en marcha. Detenla primero con `/phoecord rmcord stop`.
-rmcord-started = Iniciada la eliminación de tus mensajes en { $count } canal(es). Síguela con `/phoecord rmcord status`.
+rmcord-already-running = Ya hay una eliminación en marcha. Detenla primero con `/mugcord rmcord stop`.
+rmcord-started = Iniciada la eliminación de tus mensajes en { $count } canal(es). Síguela con `/mugcord rmcord status`.
 rmcord-schedule-failed = No se pudo establecer el temporizador: { $error }
 rmcord-need-at = Indica `at` (YYYY-MM-DDTHH:MM, tu hora local).
 rmcord-schedule-past = Esa hora ya ha pasado.
@@ -86,7 +86,7 @@ rmcord-report-filtered = { $count } omitidos por tus filtros.
 
 # The title bar's button (#541)
 rmcord-title-button = 🗑 rmcord
-rmcord-title-idle = Abre un canal y haz clic de nuevo en este botón para eliminar tus mensajes allí, o haz clic derecho en un canal: Eliminar mis mensajes. `/phoecord rmcord` tiene los filtros y la programación.
+rmcord-title-idle = Abre un canal y haz clic de nuevo en este botón para eliminar tus mensajes allí, o haz clic derecho en un canal: Eliminar mis mensajes. `/mugcord rmcord` tiene los filtros y la programación.
 rmcord-title-running = 🗑 rmcord: eliminando (pausar / detener)
 rmcord-title-paused = 🗑 rmcord: en pausa (reanudar / detener)
 menu-rmcord-running = Eliminar mis mensajes: pausar / detener

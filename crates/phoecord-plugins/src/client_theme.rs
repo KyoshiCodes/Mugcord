@@ -17,7 +17,7 @@
 //! own reset does that here.
 //!
 //! On Android (5.4.3) `phoecord-loader-android` does it to what Discord draws, `color` may also be
-//! the id of one of our themes, and `/phoecord clienttheme color:…` sets it
+//! the id of one of our themes, and `/mugcord clienttheme color:…` sets it
 //! ([`ClientTheme::command`]); the desktop does not have the command.
 
 use crate::commands::{Kept, Subcommand, invocation, is_interaction, kept_answer};
@@ -56,7 +56,7 @@ impl ClientTheme {
         }
     }
 
-    /// `/phoecord clienttheme`, for where `color` cannot be typed into settings (Android).
+    /// `/mugcord clienttheme`, for where `color` cannot be typed into settings (Android).
     /// `themes`: the ids it may be there. Without a call of this the plugin sees no traffic.
     pub fn command(&self, themes: Vec<&'static str>) -> Box<dyn Subcommand> {
         let _ = self.themes.set(themes);
@@ -80,7 +80,7 @@ fn is_light(hex: &str) -> bool {
     r * 299 + g * 587 + b * 114 > 110 * 1000
 }
 
-/// What `/phoecord clienttheme` does and says.
+/// What `/mugcord clienttheme` does and says.
 fn manage(host: &mut dyn Host, color: Option<&str>, themes: &[&str]) -> String {
     let theme = |text: &str| themes.contains(&text).then(|| text.to_string());
     let Some(typed) = color else {
@@ -186,7 +186,7 @@ mod tests {
         let mut run = |color: &str| {
             let mut body = Val::from_json(serde_json::json!({
                 "type": 2, "channel_id": "10",
-                "data": {"name": "phoecord", "options": [{
+                "data": {"name": "mugcord", "options": [{
                     "type": 1, "name": SUB,
                     "options": [{"type": 3, "name": "color", "value": color}],
                 }]},

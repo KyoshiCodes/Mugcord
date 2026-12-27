@@ -520,7 +520,7 @@ fn show_me_your_names_line_is_not_taken_for_the_nickname() {
 fn it_is_off_by_default_runs_last_and_the_observer_changes_nothing() {
     let all = crate::builtin();
     let at = |id: &str| all.iter().position(|p| p.manifest().id == id).unwrap();
-    // Only PhoeCord's own commands come after it.
+    // Only Mugcord's own commands come after it.
     assert_eq!(at(PLUGIN_ID) + 2, all.len());
     assert!(at("show_me_your_name") < at(PLUGIN_ID));
     let chain = phoecord_plugin_runtime::Chain::new(vec![Box::new(plugin())]);

@@ -1,6 +1,6 @@
-# CustomCommands: answers of `/phoecord tags` and `/phoecord tag` (Vencord's wording where it
+# CustomCommands: answers of `/mugcord tags` and `/mugcord tag` (Vencord's wording where it
 # has one).
-custom_commands-none = Ups! Belum ada tag, pakai `/phoecord tags action:create` untuk membuatnya!
+custom_commands-none = Ups! Belum ada tag, pakai `/mugcord tags action:create` untuk membuatnya!
 custom_commands-missing = Tag bernama **{ $name }** tidak ada!
 custom_commands-deleted = Tag **{ $name }** berhasil dihapus!
 custom_commands-created = Tag **{ $name }** dibuat.

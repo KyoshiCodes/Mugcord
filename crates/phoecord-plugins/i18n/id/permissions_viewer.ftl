@@ -12,7 +12,7 @@ window-unknown = Tidak dikenal ({ $id })
 window-close = Tutup
 perm-no-server = Buka menu pengguna di server untuk melihat izinnya di sana.
 perm-not-known = Belum diketahui: buka server atau profil anggota sekali, lalu coba lagi.
-perm-no-window = Jendela izin memerlukan PhoeCord di dalam Phoenix.
+perm-no-window = Jendela izin memerlukan Mugcord di dalam Phoenix.
 
 window-member-roles = Izin { $name }
 

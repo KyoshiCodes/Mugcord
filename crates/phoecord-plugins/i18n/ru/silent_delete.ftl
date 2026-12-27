@@ -1,4 +1,4 @@
-# SilentDelete: ответы `/phoecord silentdelete` и `/phoecord silentpurge`.
+# SilentDelete: ответы `/mugcord silentdelete` и `/mugcord silentpurge`.
 silent_delete-started = Тихое удаление начато.
 silent_delete-purge-started = Тихая очистка сообщений начата: { $count }.
 silent_delete-purged = Тихо удалено сообщений: { $count }.

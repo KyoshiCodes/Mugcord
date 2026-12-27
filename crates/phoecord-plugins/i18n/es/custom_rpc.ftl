@@ -1,4 +1,4 @@
-# CustomRPC: answers of `/phoecord rpc`.
+# CustomRPC: answers of `/mugcord rpc`.
 custom_rpc-shown = Presencia enriquecida personalizada actualizada.
 custom_rpc-cleared = La presencia enriquecida personalizada está desactivada (no hay `appName` o `enablePresence = false`), eliminada de tu estado.
 custom_rpc-no-presence = Aún no se ha visto ninguna presencia. Cambia tu estado o pulsa Ctrl+R y vuelve a intentarlo.
@@ -53,6 +53,6 @@ custom_rpc-preview-left = quedan { $time }
 custom_rpc-preview-large-tooltip = Texto emergente de la imagen grande: { $text }
 custom_rpc-preview-small-tooltip = Texto emergente de la imagen pequeña: { $text }
 custom_rpc-preview-button = Botón "{ $label }": { $url }
-custom_rpc-preview-hint = Cámbialo en la pestaña de ajustes de PhoeCord y pulsa Mostrar ahora.
+custom_rpc-preview-hint = Cámbialo en la pestaña de ajustes de Mugcord y pulsa Mostrar ahora.
 custom_rpc-preview-show = Mostrar ahora
 custom_rpc-preview-close = Cerrar

@@ -50,11 +50,11 @@ fn fire(p: &QuestMaster, h: &mut Rec, tag: &str) {
     );
 }
 
-/// Run `/phoecord quests <action> [quest]` the way the chain does: this plugin sees the
+/// Run `/mugcord quests <action> [quest]` the way the chain does: this plugin sees the
 /// interaction first, the command answers, then the `cmd` timer runs the work.
 fn command(p: &QuestMaster, h: &mut Rec, action: &str, quest: Option<&str>) -> String {
     let mut body =
-        j(r#"{"type":2,"data":{"name":"phoecord","options":[{"name":"quests","type":1}]}}"#);
+        j(r#"{"type":2,"data":{"name": "mugcord","options":[{"name":"quests","type":1}]}}"#);
     p.on_event(
         h,
         Event::RestRequest {
@@ -1482,7 +1482,7 @@ fn the_open_window_follows_the_engine_and_stays_closed_once_closed() {
             r#"{"progress":{"WATCH_VIDEO":{"value":7}},"completed_at":null}"#,
         );
     h.draws_modals = true;
-    // `/phoecord quests open` opens it too.
+    // `/mugcord quests open` opens it too.
     assert_eq!(
         command(&p, &mut h, "open", None),
         h.t("quest_master-opening", &[])

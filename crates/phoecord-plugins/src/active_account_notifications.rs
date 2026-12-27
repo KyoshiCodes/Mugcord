@@ -1,5 +1,5 @@
 //! ActiveAccountNotifications: with several accounts signed in, only the one on screen notifies.
-//! PhoeCord's own plugin.
+//! Mugcord's own plugin.
 //!
 //! Phoenix keeps a gateway connection for every account of its account switcher, and each of them
 //! pops up and plays the message sound. Here a new message of an account that no client window

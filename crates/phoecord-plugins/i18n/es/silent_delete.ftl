@@ -1,4 +1,4 @@
-# SilentDelete: answers of `/phoecord silentdelete` and `/phoecord silentpurge`.
+# SilentDelete: answers of `/mugcord silentdelete` and `/mugcord silentpurge`.
 silent_delete-started = Eliminación silenciosa iniciada.
 silent_delete-purge-started = Iniciada la purga silenciosa de { $count } mensaje(s).
 silent_delete-purged = Se eliminaron silenciosamente { $count } mensaje(s) correctamente.

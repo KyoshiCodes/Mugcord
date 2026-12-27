@@ -2,7 +2,7 @@
 //!
 //! Ported from the owner's userplugin `QuestMaster`
 //! (https://github.com/Nanda070/vencord-plugins/tree/main/plugins/QuestMaster, GPL-3.0-or-later,
-//! Copyright (c) 2026 Nandak070), modified for PhoeCord 2026-11-25.
+//! Copyright (c) 2026 Nandak070), modified for Mugcord 2026-11-25.
 //!
 //! **Risk, stated plainly.** This plugin fakes quest progress: it tells Discord you watched a
 //! video, played a game, streamed or used an activity when you did not. That is inauthentic
@@ -13,17 +13,17 @@
 //! Switching it on: `[plugins.quest_master] enabled = true` (off by default; it is one of the
 //! owner's userplugins, not a default plugin). Its window (`ui.rs`: the picker, the dashboard
 //! and the consent prompt) opens from a title bar button, its settings page and
-//! `/phoecord quests open`; the commands below do the same without it:
-//! - `/phoecord quests list`: the quest picker (incomplete quests, type and reward),
-//! - `/phoecord quests start` (picker's START with every quest checked) or
-//!   `/phoecord quests start <quest id>` (only that quest),
-//! - `/phoecord quests stop` (STOP), `/phoecord quests retry` (Retry: stop, reopen after 1.1 s),
-//! - `/phoecord quests status` (the task cards), `/phoecord quests claim <quest id>` (CLAIM REWARD),
-//! - `/phoecord quests consent <app id>` / `consent-always <app id>` / `deny`: the bypass's
+//! `/mugcord quests open`; the commands below do the same without it:
+//! - `/mugcord quests list`: the quest picker (incomplete quests, type and reward),
+//! - `/mugcord quests start` (picker's START with every quest checked) or
+//!   `/mugcord quests start <quest id>` (only that quest),
+//! - `/mugcord quests stop` (STOP), `/mugcord quests retry` (Retry: stop, reopen after 1.1 s),
+//! - `/mugcord quests status` (the task cards), `/mugcord quests claim <quest id>` (CLAIM REWARD),
+//! - `/mugcord quests consent <app id>` / `consent-always <app id>` / `deny`: the bypass's
 //!   "Authorize application?" dialog (Authorize, "don't ask again this session", Cancel; 60 s).
 //!
-//! Progress and the script's log lines go to the PhoeCord log; with `fileLogging` every line,
-//! debug included, is also appended to `plugins/quest_master/questmaster.log` in PhoeCord's data
+//! Progress and the script's log lines go to the Mugcord log; with `fileLogging` every line,
+//! debug included, is also appended to `plugins/quest_master/questmaster.log` in Mugcord's data
 //! folder (`%APPDATA%\phoecord` on Windows; the script's
 //! `Documents/QuestMaster/questmaster.log`). A completed quest raises a desktop notification, as
 //! the script's `Notification` does; its toasts are notifications too.
@@ -36,7 +36,7 @@
 //!   was queued, 2.5–4.5 s between cycles or 1–30 min with `randomDelay`;
 //! - the request queue (`Traffic`): every quest POST goes through one FIFO, 1.2–1.8 s apart;
 //!   429/5xx/408 are retried up to 3 times after `retry_after` (or 2^n s) plus 200–800 ms jitter,
-//!   in place for a global limit, re-queued later otherwise. A local PhoeCord limiter refusal
+//!   in place for a global limit, re-queued later otherwise. A local Mugcord limiter refusal
 //!   (`retry in X.Xs`) is handled as a 429 with `retry_after` X. Calls the script makes outside
 //!   the queue (`GET /quests/@me`, `GET /applications/public`, `POST .../claim-reward`) wait
 //!   `retry_after` and try again on a 429, as Discord's own API client does for the script;
@@ -80,7 +80,7 @@
 //! Not ported: the completion sound (`playSound`: the Host API plays no sound), the Shift+.
 //! hide key (`MenuKind::Shortcut` keys are only arrows), GO TO QUESTS (no navigation API), the
 //! picker's reward filter and the cosmetic 1 s video ticker; the bypass's local relay
-//! (127.0.0.1:43210) and DiscordNative fallbacks (PhoeCord sends the native.ts request itself).
+//! (127.0.0.1:43210) and DiscordNative fallbacks (Mugcord sends the native.ts request itself).
 //!
 //! Unverified against a live account (shapes taken from the script and the client's known
 //! formats, checked only with synthetic payloads): the desktop heartbeat body
@@ -117,9 +117,9 @@ const MAX_TIME_MS: u64 = 25 * 60 * 1000;
 const MAX_TASK_FAILURES: u32 = 5;
 const MAX_RETRIES: u32 = 3;
 const LOG_FILE: &str = "questmaster.log";
-/// Where [`LOG_FILE`] is, in PhoeCord's data folder (`Paths::plugin_dir`).
+/// Where [`LOG_FILE`] is, in Mugcord's data folder (`Paths::plugin_dir`).
 const LOG_PATH: &str = "plugins/quest_master/questmaster.log";
-/// Timer that runs what a `/phoecord quests` command asked for, in this plugin's own scope.
+/// Timer that runs what a `/mugcord quests` command asked for, in this plugin's own scope.
 const CMD_TAG: &str = "cmd";
 const RETRYABLE: [u16; 6] = [429, 500, 502, 503, 504, 408];
 const CLIENT_ERRORS: [u16; 5] = [400, 403, 404, 409, 410];
@@ -243,7 +243,7 @@ enum Phase {
     Idle,
     /// Reading the quests before the picker.
     Loading,
-    /// The picker is open: waiting for `/phoecord quests start`.
+    /// The picker is open: waiting for `/mugcord quests start`.
     Picker,
     /// The main loop runs.
     Running,
@@ -433,7 +433,7 @@ enum Cmd {
     Retry,
     Claim(String),
     Refresh,
-    /// `/phoecord quests open`: the window, as the title bar button shows it.
+    /// `/mugcord quests open`: the window, as the title bar button shows it.
     Open,
     /// The consent prompt's Authorize (`remember`: "don't ask again this session") or Cancel.
     Consent {
@@ -443,7 +443,7 @@ enum Cmd {
     },
 }
 
-/// Everything QuestMaster knows, shared with its `/phoecord quests` command.
+/// Everything QuestMaster knows, shared with its `/mugcord quests` command.
 struct Engine {
     rng: Rng,
     /// Test clock; `None` = the system clock.
@@ -2294,7 +2294,7 @@ fn is_interaction(method: &str, route: &str) -> bool {
     method == "POST" && route.trim_end_matches('/') == "/interactions"
 }
 
-/// `/phoecord quests ...`.
+/// `/mugcord quests ...`.
 fn is_our_command(body: &Val) -> bool {
     body.str_at(&["data", "name"]) == Some(crate::commands::COMMAND_NAME)
         && body.at(&["data", "options"]).is_some_and(|o| {
@@ -2348,7 +2348,7 @@ impl QuestMaster {
         }
     }
 
-    /// `/phoecord quests <action> [quest]`: the dashboard's buttons.
+    /// `/mugcord quests <action> [quest]`: the dashboard's buttons.
     pub fn command(&self) -> Box<dyn Subcommand> {
         let state = self.state.clone();
         FnCmd::new(

@@ -6,8 +6,8 @@
 //! and shows the file in its folder (`openFileAfterExport`, on by default). Not ported:
 //! `exportContacts`, the friends list to the clipboard.
 //!
-//! PhoeCord adds the whole chat: "Export Messages" in a channel's menu and in a DM's, and
-//! `/phoecord export`. A window asks how much (the last N messages, since a date, or everything
+//! Mugcord adds the whole chat: "Export Messages" in a channel's menu and in a DM's, and
+//! `/mugcord export`. A window asks how much (the last N messages, since a date, or everything
 //! the account can see) and saves as HTML, text or JSON.
 //!
 //! **How it runs.** `GET /channels/{id}/messages?limit=100&before=…` from the newest message back,
@@ -286,7 +286,7 @@ impl ExportMessages {
         }
     }
 
-    /// `/phoecord export`. The work is done when its request passes this plugin, so that it runs
+    /// `/mugcord export`. The work is done when its request passes this plugin, so that it runs
     /// as the plugin; the command hands back the answer.
     pub fn command(&self) -> Box<dyn Subcommand> {
         let state = self.state.clone();
@@ -811,7 +811,7 @@ impl ExportMessages {
         }
     }
 
-    /// `/phoecord export`, typed in `here`.
+    /// `/mugcord export`, typed in `here`.
     fn commanded(
         &self,
         host: &mut dyn Host,

@@ -1,6 +1,6 @@
 //! FormattingBar: a code block button in the bar over selected text, and which buttons it has.
 //!
-//! PhoeCord's own code. Phoenix shows a small bar over text you select in the message box: bold,
+//! Mugcord's own code. Phoenix shows a small bar over text you select in the message box: bold,
 //! italic, underline, strikethrough, quote, code and spoiler. It puts the marks on and takes them
 //! off, and keeps the selection and undo right. What it lacks is the code block, which this
 //! plugin adds, and a way to leave out buttons you do not use, which its settings give. The
@@ -16,7 +16,7 @@ const FENCE: &str = "```";
 /// A button of the bar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Button {
-    /// The client's number of the button; the code block's is PhoeCord's.
+    /// The client's number of the button; the code block's is Mugcord's.
     pub tag: u8,
     /// The setting that shows it, on by default.
     pub key: &'static str,

@@ -1,6 +1,6 @@
 //! SpoilerMode: everything you send goes out behind a spoiler.
 //!
-//! No Vencord original in its official list; PhoeCord's own plugin, written for 2.4.23. While it
+//! No Vencord original in its official list; Mugcord's own plugin, written for 2.4.23. While it
 //! is armed, `POST /channels/{id}/messages` is changed on its way to Discord:
 //! - `content` is wrapped in `||…||`, unless it is empty, already has a `||` spoiler, or would
 //!   pass Discord's 2000 characters (then it is sent as it is, and a notification says so);
@@ -15,7 +15,7 @@
 //!   alone only turns the plugin on (`setting("enabled")` is every plugin's own master switch,
 //!   always true once it is running, so it cannot double as this one too; follow-up of PR #295,
 //!   ruling 2026-12-05); `always` is the separate key for "every message".
-//! - `/phoecord spoiler [on|off]` (no argument flips it): the toggle the original's chat bar
+//! - `/mugcord spoiler [on|off]` (no argument flips it): the toggle the original's chat bar
 //!   button is. It lives in memory and starts off.
 //!
 //! The chat bar button (2.3.15, entry [`BUTTON`] in `MenuKind::ChatBar`) flips the same flag; the
@@ -76,7 +76,7 @@ impl SpoilerMode {
         }
     }
 
-    /// `/phoecord spoiler`, sharing this plugin's toggle. Register it with `Commands::with`.
+    /// `/mugcord spoiler`, sharing this plugin's toggle. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         Box::new(SpoilerCmd {
             armed: self.armed.clone(),
@@ -187,7 +187,7 @@ impl Plugin for SpoilerMode {
     }
 }
 
-/// `/phoecord spoiler [state]`.
+/// `/mugcord spoiler [state]`.
 struct SpoilerCmd {
     armed: Arc<AtomicBool>,
 }
@@ -209,7 +209,7 @@ impl Subcommand for SpoilerCmd {
     fn run(&self, host: &mut dyn Host, args: &Args) -> String {
         if host.plugin_enabled(PLUGIN_ID) == Some(false) {
             return format!(
-                "The `{PLUGIN_ID}` plugin is off. Switch it on with `/phoecord toggle {PLUGIN_ID}`."
+                "The `{PLUGIN_ID}` plugin is off. Switch it on with `/mugcord toggle {PLUGIN_ID}`."
             );
         }
         let now = self.armed.load(Ordering::Relaxed);

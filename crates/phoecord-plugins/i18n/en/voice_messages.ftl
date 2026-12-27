@@ -1,4 +1,4 @@
-# VoiceMessages: answers of `/phoecord voicemessage`.
+# VoiceMessages: answers of `/mugcord voicemessage`.
 voice_messages-bad-url = Give a link to an .ogg file on cdn.discordapp.com or media.discordapp.net.
 voice_messages-not-opus = Only Ogg Opus files (.ogg) can be voice messages: { $error }.
 voice_messages-failed = Failed to send voice message: { $error }
@@ -19,7 +19,7 @@ voice_messages-again = Record again
 voice_messages-cancel = Cancel
 voice_messages-recorded-there = Recorded { $time }. Send it to the channel it was started in?
 voice_messages-place = Goes to: { $place }
-voice_messages-no-channel = It is not known which channel is open. Use /phoecord voicemessage in it instead.
+voice_messages-no-channel = It is not known which channel is open. Use /mugcord voicemessage in it instead.
 voice_messages-microphone = Microphone:
 voice_messages-default-microphone = System default
 voice_messages-limit = The recording stopped at the limit of { $limit }.

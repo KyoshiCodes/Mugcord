@@ -1,4 +1,4 @@
-# UnsuppressEmbeds: answers of `/phoecord unsuppress`.
+# UnsuppressEmbeds: answers of `/mugcord unsuppress`.
 unsuppress_embeds-shown = Las inserciones vuelven a mostrarse.
 unsuppress_embeds-hidden = Las inserciones están ocultas.
 unsuppress_embeds-not-found = Mensaje no encontrado en ese canal.

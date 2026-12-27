@@ -12,7 +12,7 @@ window-unknown = Bilinmeyen ({ $id })
 window-close = Kapat
 perm-no-server = Kullanıcının bir sunucudaki izinlerini görmek için kullanıcı menüsünü o sunucuda aç.
 perm-not-known = Henüz bilinmiyor: sunucuyu veya üyenin profilini bir kez aç, sonra yeniden dene.
-perm-no-window = İzinler penceresi için PhoeCord'un Phoenix içinde çalışması gerekir.
+perm-no-window = İzinler penceresi için Mugcord'un Phoenix içinde çalışması gerekir.
 
 window-member-roles = { $name } için izinler
 

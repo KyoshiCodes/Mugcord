@@ -1,4 +1,4 @@
-# StatusPresets: the window and the answers of `/phoecord status`.
+# StatusPresets: the window and the answers of `/mugcord status`.
 status_presets-menu = Zapisane statusy…
 status_presets-title = Zapisane statusy
 status_presets-window-hint = Kliknij status, aby go ustawić. Aby dodać nowy, ustaw go najpierw w Discordzie, a potem zapisz tutaj.
@@ -9,9 +9,9 @@ status_presets-keep = Zapisz obecny status
 status_presets-delete = Usuń…
 status_presets-back = Wróć
 status_presets-close = Zamknij
-status_presets-no-window = Nie można tu pokazać okna. Użyj /phoecord status.
+status_presets-no-window = Nie można tu pokazać okna. Użyj /mugcord status.
 status_presets-other-account = To twoje drugie konto. Przełącz się na nie, aby zmienić jego status.
-status_presets-none = Nie ma jeszcze zapisanych statusów. Ustaw status w Discordzie i użyj `/phoecord status action:save name:…`.
+status_presets-none = Nie ma jeszcze zapisanych statusów. Ustaw status w Discordzie i użyj `/mugcord status action:save name:…`.
 status_presets-missing = Nie ma statusu o nazwie **{ $name }**.
 status_presets-deleted = Usunięto status { $name }.
 status_presets-kept = Zapisano jako { $name }.

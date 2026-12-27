@@ -78,7 +78,7 @@ pub fn tr(lang: &str, key: &str, args: &[(&str, &str)]) -> String {
     key.to_string()
 }
 
-/// The `POST /interactions` body of `/phoecord <sub>`.
+/// The `POST /interactions` body of `/mugcord <sub>`.
 pub fn interaction(sub: &str, args: &Args) -> Val {
     let options: Vec<_> = args
         .options
@@ -87,11 +87,11 @@ pub fn interaction(sub: &str, args: &Args) -> Val {
         .collect();
     Val::from_json(serde_json::json!({
         "type": 2,
-        "data": {"name": "phoecord", "options": [{"type": 1, "name": sub, "options": options}]},
+        "data": {"name": "mugcord", "options": [{"type": 1, "name": sub, "options": options}]},
     }))
 }
 
-/// `/phoecord <cmd>` as the client runs it: `plugin` reads `POST /interactions` and does the work
+/// `/mugcord <cmd>` as the client runs it: `plugin` reads `POST /interactions` and does the work
 /// as itself (unless it is off), then the command shows its answer.
 pub fn slash(
     plugin: &dyn Plugin,

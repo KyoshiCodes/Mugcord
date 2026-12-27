@@ -1,6 +1,6 @@
 # Settings tab labels (2.4.2)
 setting-sort-by-affinity = Yakınlığa göre sırala
-# ImplicitRelationships (P.4): its page in PhoeCord's settings section.
+# ImplicitRelationships (P.4): its page in Mugcord's settings section.
 implicit-friends = Örtük arkadaşlar
 implicit-heading = Örtük — { $count }
 implicit-affinity = yakınlık { $score }

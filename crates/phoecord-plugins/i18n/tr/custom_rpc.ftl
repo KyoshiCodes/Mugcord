@@ -1,4 +1,4 @@
-# CustomRPC: answers of `/phoecord rpc`.
+# CustomRPC: answers of `/mugcord rpc`.
 custom_rpc-shown = Özel Rich Presence güncellendi.
 custom_rpc-cleared = Özel Rich Presence kapalı (`appName` yok veya `enablePresence = false`), durumundan kaldırıldı.
 custom_rpc-no-presence = Henüz durum bilgisi görülmedi. Durumunu değiştir veya Ctrl+R'ye bas, sonra tekrar dene.
@@ -53,6 +53,6 @@ custom_rpc-preview-left = { $time } kaldı
 custom_rpc-preview-large-tooltip = Büyük görselin ipucu metni: { $text }
 custom_rpc-preview-small-tooltip = Küçük görselin ipucu metni: { $text }
 custom_rpc-preview-button = "{ $label }" düğmesi: { $url }
-custom_rpc-preview-hint = PhoeCord'un ayarlar sekmesinde değiştir, sonra Şimdi göster düğmesine bas.
+custom_rpc-preview-hint = Mugcord'un ayarlar sekmesinde değiştir, sonra Şimdi göster düğmesine bas.
 custom_rpc-preview-show = Şimdi göster
 custom_rpc-preview-close = Kapat

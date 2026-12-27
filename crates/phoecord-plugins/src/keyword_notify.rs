@@ -1,9 +1,9 @@
 //! KeywordNotify: a notification when someone says one of your keywords in a server you watch.
 //!
-//! No Vencord original in its official list; PhoeCord's own plugin, written for 2.4.23. Every
+//! No Vencord original in its official list; Mugcord's own plugin, written for 2.4.23. Every
 //! `MESSAGE_CREATE` in a watched server is matched against your keywords; the first hit gives a
 //! desktop notification ("keyword" in Server · #channel, author: text) and goes into a list of the
-//! last 50 matches, kept across restarts in the plugin's store. `/phoecord keywords` shows that
+//! last 50 matches, kept across restarts in the plugin's store. `/mugcord keywords` shows that
 //! list with a link to each message. Your own messages, bots' messages, DMs and a message seen
 //! before are skipped. Traffic is never changed.
 //!
@@ -19,7 +19,7 @@
 //! - `scope` (`picked` or `all`; default `picked`): only the servers in `servers`, or every one.
 //! - `servers` (list of server ids, `[]`).
 //!
-//! Where settings cannot be typed (Android) `/phoecord keyword action:add|remove|list word:…` keeps
+//! Where settings cannot be typed (Android) `/mugcord keyword action:add|remove|list word:…` keeps
 //! the keywords and `action:watch|unwatch` the servers ([`KeywordNotify::list_command`]); the
 //! desktop does not list it.
 //!
@@ -221,7 +221,7 @@ fn watched(host: &dyn Host, guild: u64) -> bool {
     watches_all(host) || servers(host).contains(&guild)
 }
 
-/// What `/phoecord keyword` does and says.
+/// What `/mugcord keyword` does and says.
 fn manage(host: &mut dyn Host, inv: &Invocation) -> String {
     let mut words: Vec<String> = list_setting(host, "keywords", &['\n'])
         .iter()
@@ -425,7 +425,7 @@ impl KeywordNotify {
         }
     }
 
-    /// `/phoecord keywords`. Register it with `Commands::with`.
+    /// `/mugcord keywords`. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,
@@ -436,7 +436,7 @@ impl KeywordNotify {
         .boxed()
     }
 
-    /// `/phoecord keyword`, for where `keywords` and `servers` cannot be typed into settings
+    /// `/mugcord keyword`, for where `keywords` and `servers` cannot be typed into settings
     /// (Android).
     pub fn list_command(&self) -> Box<dyn Subcommand> {
         let about = "The keywords KeywordNotify looks for, and where";
@@ -564,7 +564,7 @@ mod tests {
     #[test]
     fn notifies_once_per_match_in_watched_servers() {
         let p = KeywordNotify::new();
-        let mut h = host(&["phoecord\n# a comment", "/nix(os)?-rebuild/i"]);
+        let mut h = host(&["mugcord\n# a comment", "/nix(os)?-rebuild/i"]);
         send(
             &p,
             &mut h,
@@ -575,14 +575,14 @@ mod tests {
             &p,
             &mut h,
             "MESSAGE_CREATE",
-            &msg(5, 1, 2, "I love PhoeCord!"),
+            &msg(5, 1, 2, "I love Mugcord!"),
         );
         assert_eq!(h.notes.len(), 1);
-        assert!(h.notes[0].0.contains("PhoeCord"), "{:?}", h.notes);
+        assert!(h.notes[0].0.contains("Mugcord"), "{:?}", h.notes);
         assert!(h.notes[0].0.contains("Home · #general"), "{:?}", h.notes);
-        assert_eq!(h.notes[0].1, "ann: I love PhoeCord!");
+        assert_eq!(h.notes[0].1, "ann: I love Mugcord!");
         // The same message again, another server, your own, a bot, a part of a word, a comment.
-        send(&p, &mut h, "MESSAGE_CREATE", &msg(5, 1, 2, "PhoeCord"));
+        send(&p, &mut h, "MESSAGE_CREATE", &msg(5, 1, 2, "Mugcord"));
         send(&p, &mut h, "MESSAGE_CREATE", &msg(6, 2, 2, "phoecord"));
         send(&p, &mut h, "MESSAGE_CREATE", &msg(7, 1, 99, "phoecord"));
         send(
@@ -645,7 +645,7 @@ mod tests {
         };
         let run = |h: &mut Rec, action: &str, word: &str, guild: &str| {
             let mut body = j(&format!(
-                r#"{{"type":2,"channel_id":"10"{guild},"data":{{"name":"phoecord","options":[{{"type":1,"name":"keyword","options":[
+                r#"{{"type":2,"channel_id":"10"{guild},"data":{{"name": "mugcord","options":[{{"type":1,"name":"keyword","options":[
                 {{"type":3,"name":"action","value":"{action}"}},{{"type":3,"name":"word","value":"{word}"}}]}}]}}}}"#
             ));
             let event = Event::RestRequest {

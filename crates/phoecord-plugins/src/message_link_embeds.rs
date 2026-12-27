@@ -2,14 +2,14 @@
 //!
 //! Ported from Vencord `src/plugins/messageLinkEmbeds/index.tsx` (GPL-3.0-or-later, Copyright (c)
 //! 2022 Vendicated and contributors; authors TheSun, Ven, RyanCaoDev). Vencord renders the linked
-//! message inside the client with its own message component. PhoeCord has no message component to
+//! message inside the client with its own message component. Mugcord has no message component to
 //! borrow yet, so the data part attaches an ordinary rich **embed** to the message that contains
 //! the link: author name and avatar, the text (cut to 600 characters, or "[no content, N
 //! attachments]"), the first image attachment, the original timestamp, and a footer with the
 //! channel and message ids. Every client draws that without changes. It is the same thing Vencord's
 //! "automod embed" mode shows.
 //!
-//! **Under the message (P.6).** Where PhoeCord draws the message rows in this process (the
+//! **Under the message (P.6).** Where Mugcord draws the message rows in this process (the
 //! loader's row UI, [`Previews::show_in_rows`]), no embed is added: the plugin keeps a
 //! [`Preview`] per link ([`Previews::of_message`]) and the row draws it under the message the
 //! way Vencord's accessory does: a panel with the place ("Server · #channel", "Direct Message"),
@@ -32,7 +32,7 @@
 //! default, or `whitelist`) and `idList` (comma-separated guild, channel or author ids);
 //! `messageBackgroundColor` and `automodEmbeds` for the previews under the message.
 //!
-//! `/phoecord linkembeds [clear]` shows how many linked messages are cached; `clear` empties the
+//! `/mugcord linkembeds [clear]` shows how many linked messages are cached; `clear` empties the
 //! cache (Vencord's "Clear the linked message cache" button).
 
 use crate::commands::{FnCmd, Subcommand};
@@ -239,7 +239,7 @@ impl MessageLinkEmbeds {
         }
     }
 
-    /// `/phoecord linkembeds [clear]`. Register it with `Commands::with`.
+    /// `/mugcord linkembeds [clear]`. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         let state = self.state.clone();
         FnCmd::new(

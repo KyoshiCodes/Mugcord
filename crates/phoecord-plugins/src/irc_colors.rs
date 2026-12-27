@@ -12,7 +12,7 @@
 //!
 //! Settings, as Vencord's: `lightness` (25 to 75, default 70),
 //! `applyColorOnlyToUsersWithoutColor` and `applyColorOnlyInDms` (both off by default). Not ported:
-//! `memberListColors` (the member list's names on Phoenix are not coloured by PhoeCord yet).
+//! `memberListColors` (the member list's names on Phoenix are not coloured by Mugcord yet).
 
 use crate::names::{Names, shared_names};
 use crate::role_colors;

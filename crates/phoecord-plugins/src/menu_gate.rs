@@ -17,7 +17,7 @@
 //!   list: channels waited for;
 //! * any entry that declares a condition ([`MenuEntry::when`](phoecord_core::MenuEntry), a
 //!   [`MenuWhen`]): "Silent Delete" on your own messages, "Image File Names" on messages with an
-//!   image, and so on. Those are decided from the flags PhoeCord keeps of every message it saw
+//!   image, and so on. Those are decided from the flags Mugcord keeps of every message it saw
 //!   ([`phoecord_core::message_facts`]).
 //!
 //! The data is in the plugins' statics, so it is read in the process that runs the plugins:

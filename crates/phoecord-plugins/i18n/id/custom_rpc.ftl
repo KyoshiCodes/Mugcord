@@ -1,4 +1,4 @@
-# CustomRPC: answers of `/phoecord rpc`.
+# CustomRPC: answers of `/mugcord rpc`.
 custom_rpc-shown = Rich Presence kustom diperbarui.
 custom_rpc-cleared = Rich Presence kustom mati (`appName` kosong atau `enablePresence = false`), dihapus dari statusmu.
 custom_rpc-no-presence = Belum ada presence yang terlihat. Ubah statusmu atau tekan Ctrl+R, lalu coba lagi.
@@ -53,6 +53,6 @@ custom_rpc-preview-left = { $time } tersisa
 custom_rpc-preview-large-tooltip = Tooltip gambar besar: { $text }
 custom_rpc-preview-small-tooltip = Tooltip gambar kecil: { $text }
 custom_rpc-preview-button = Tombol "{ $label }": { $url }
-custom_rpc-preview-hint = Ubah di tab pengaturan PhoeCord, lalu tekan Tampilkan sekarang.
+custom_rpc-preview-hint = Ubah di tab pengaturan Mugcord, lalu tekan Tampilkan sekarang.
 custom_rpc-preview-show = Tampilkan sekarang
 custom_rpc-preview-close = Tutup

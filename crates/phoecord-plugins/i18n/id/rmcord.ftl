@@ -1,4 +1,4 @@
-# rmcord: answers of `/phoecord rmcord` and the progress lines of the script.
+# rmcord: answers of `/mugcord rmcord` and the progress lines of the script.
 rmcord-warning = Peringatan: mengotomatiskan tindakan di akun pengguna dapat melanggar Ketentuan Layanan Discord. Akun kamu dapat terkena batas laju, ditangguhkan, atau di-ban, dan pesan yang terhapus hilang selamanya. Kamu menggunakannya dengan risiko sendiri; penulis tidak berafiliasi dengan Discord dan tidak bertanggung jawab.
 rmcord-help = **rmcord**: hapus pesan kamu sendiri secara massal. Pilih kontrol dengan `action`:
     `start` menghapus di `channels` (ID, dipisahkan koma atau spasi). Filter: `from` dan `to` (YYYY-MM-DDTHH:MM dalam waktu lokal kamu, atau YYYY-MM-DD), `types` (text, image, video, link, embed, sound, file, sticker; bawaan semua), `regex` dengan `mode` (`include` menghapus yang cocok, `exclude` menghapus sisanya).
@@ -7,8 +7,8 @@ rmcord-help = **rmcord**: hapus pesan kamu sendiri secara massal. Pilih kontrol 
     Pesan dihapus satu per satu: satu halaman pencarian setiap 10 d, satu penghapusan setiap 0.6 d, lebih lambat setelah batas laju Discord.
 rmcord-not-signed-in = Belum masuk: tunggu gateway terhubung, lalu coba lagi.
 rmcord-no-channels = Berikan setidaknya satu ID channel di `channels`.
-rmcord-already-running = Penghapusan sedang berjalan. Hentikan dulu dengan `/phoecord rmcord stop`.
-rmcord-started = Mulai menghapus pesan kamu di { $count } channel. Pantau dengan `/phoecord rmcord status`.
+rmcord-already-running = Penghapusan sedang berjalan. Hentikan dulu dengan `/mugcord rmcord stop`.
+rmcord-started = Mulai menghapus pesan kamu di { $count } channel. Pantau dengan `/mugcord rmcord status`.
 rmcord-schedule-failed = Tidak dapat menyetel timer: { $error }
 rmcord-need-at = Berikan `at` (YYYY-MM-DDTHH:MM, waktu lokal kamu).
 rmcord-schedule-past = Waktu tersebut sudah lewat.
@@ -86,7 +86,7 @@ rmcord-report-filtered = { $count } dilewati oleh filter kamu.
 
 # The title bar's button (#541)
 rmcord-title-button = 🗑 rmcord
-rmcord-title-idle = Buka channel dan klik tombol ini lagi untuk menghapus pesan kamu di sana, atau klik kanan channel: Hapus Pesan Kamu. `/phoecord rmcord` memiliki filter dan jadwal.
+rmcord-title-idle = Buka channel dan klik tombol ini lagi untuk menghapus pesan kamu di sana, atau klik kanan channel: Hapus Pesan Kamu. `/mugcord rmcord` memiliki filter dan jadwal.
 rmcord-title-running = 🗑 rmcord: menghapus (jeda / hentikan)
 rmcord-title-paused = 🗑 rmcord: dijeda (lanjutkan / hentikan)
 menu-rmcord-running = Hapus Pesan Kamu: jeda / hentikan

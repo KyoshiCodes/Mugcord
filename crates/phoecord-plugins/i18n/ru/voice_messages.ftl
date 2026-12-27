@@ -1,4 +1,4 @@
-# VoiceMessages: ответы `/phoecord voicemessage`.
+# VoiceMessages: ответы `/mugcord voicemessage`.
 voice_messages-bad-url = Укажите ссылку на файл .ogg на cdn.discordapp.com или media.discordapp.net.
 voice_messages-not-opus = Голосовым сообщением может быть только файл Ogg Opus (.ogg): { $error }.
 voice_messages-failed = Не удалось отправить голосовое сообщение: { $error }
@@ -19,7 +19,7 @@ voice_messages-again = Записать заново
 voice_messages-cancel = Отмена
 voice_messages-recorded-there = Записано { $time }. Отправить в канал, где начата запись?
 voice_messages-place = Куда: { $place }
-voice_messages-no-channel = Неизвестно, какой канал открыт. Используйте в нём команду /phoecord voicemessage.
+voice_messages-no-channel = Неизвестно, какой канал открыт. Используйте в нём команду /mugcord voicemessage.
 voice_messages-microphone = Микрофон:
 voice_messages-default-microphone = Системный по умолчанию
 voice_messages-limit = Запись остановлена: достигнут предел { $limit }.

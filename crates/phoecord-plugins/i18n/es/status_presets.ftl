@@ -1,4 +1,4 @@
-# StatusPresets: the window and the answers of `/phoecord status`.
+# StatusPresets: the window and the answers of `/mugcord status`.
 status_presets-menu = Estados guardados…
 status_presets-title = Estados guardados
 status_presets-window-hint = Haz clic en un estado para ponerlo. Para añadir uno, ponlo primero en Discord y luego guárdalo aquí.
@@ -9,9 +9,9 @@ status_presets-keep = Guardar mi estado actual
 status_presets-delete = Eliminar…
 status_presets-back = Volver
 status_presets-close = Cerrar
-status_presets-no-window = La ventana no se puede mostrar aquí. Usa /phoecord status.
+status_presets-no-window = La ventana no se puede mostrar aquí. Usa /mugcord status.
 status_presets-other-account = Esta es tu otra cuenta. Cambia a ella para modificar su estado.
-status_presets-none = Aún no hay estados guardados. Pon un estado en Discord y usa `/phoecord status action:save name:…`.
+status_presets-none = Aún no hay estados guardados. Pon un estado en Discord y usa `/mugcord status action:save name:…`.
 status_presets-missing = No hay ningún estado llamado **{ $name }**.
 status_presets-deleted = Estado { $name } eliminado.
 status_presets-kept = Guardado como { $name }.

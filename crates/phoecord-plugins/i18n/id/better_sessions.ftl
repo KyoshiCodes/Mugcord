@@ -1,4 +1,4 @@
-# BetterSessions: the new-session notification and the `/phoecord sessions` answer.
+# BetterSessions: the new-session notification and the `/mugcord sessions` answer.
 new-session = Sesi baru:
 sessions-none = Discord tidak mengembalikan sesi apa pun.
 sessions-header = { $count } sesi

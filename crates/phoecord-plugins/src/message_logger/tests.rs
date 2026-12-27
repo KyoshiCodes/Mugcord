@@ -360,7 +360,7 @@ fn an_update_without_content_keeps_the_old_text() {
     assert_eq!(marks.get(70).unwrap().current.content, "two");
 }
 
-/// An edit of a message PhoeCord never saw takes the old text from the client's own cache.
+/// An edit of a message Mugcord never saw takes the old text from the client's own cache.
 #[test]
 fn an_edit_of_an_unseen_message_reads_the_old_text_from_the_clients_cache() {
     let (p, marks) = in_rows();
@@ -488,7 +488,7 @@ fn own_deletions_are_kept_unless_ignore_self() {
     create(&p, &mut h, 91, 9, 1, "mine too");
     assert_eq!(delete(&p, &mut h, 91, 9).0, Verdict::Pass);
     assert!(marks.get(90).is_none(), "hidden by the setting");
-    // The earlier PhoeCord key is read when the reference mod is not set.
+    // The earlier Mugcord key is read when the reference mod is not set.
     h.settings.remove("ignoreSelf");
     h.settings.insert("ignore_self".into(), Val::Bool(true));
     create(&p, &mut h, 92, 9, 1, "x");
@@ -550,7 +550,7 @@ fn an_own_deletion_without_its_request_is_taken_as_removed_by_the_client() {
     assert!(h.logs.iter().any(|l| l.contains("200 is not the newest")));
     assert_eq!(delete(&p, &mut h, 201, 9).0, Verdict::Drop);
     assert!(marks.is_deleted(201));
-    // A local delete of a message PhoeCord never saw says so.
+    // A local delete of a message Mugcord never saw says so.
     dispatch(
         &p,
         &mut h,
@@ -559,7 +559,7 @@ fn an_own_deletion_without_its_request_is_taken_as_removed_by_the_client() {
     assert!(
         h.logs
             .iter()
-            .any(|l| l.contains("300, which PhoeCord never saw"))
+            .any(|l| l.contains("300, which Mugcord never saw"))
     );
 }
 
@@ -1455,7 +1455,7 @@ fn a_subscribed_loader_takes_the_rows_and_its_leaving_gives_them_back() {
     assert!(d.str_at(&["d", "content"]).unwrap().contains("Deleted"));
 }
 
-/// The reference mod `fill`: a message deleted before PhoeCord saw it is read from Phoenix's own cache.
+/// The reference mod `fill`: a message deleted before Mugcord saw it is read from Phoenix's own cache.
 #[test]
 fn a_message_phoenix_drew_from_its_cache_is_kept_too() {
     #[derive(Default)]

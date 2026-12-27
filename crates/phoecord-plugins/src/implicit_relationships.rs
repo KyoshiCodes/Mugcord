@@ -5,7 +5,7 @@
 //! (c) 2023 Vendicated and contributors; author Dolfies). Vencord reads the user's affinities
 //! (`GET /users/@me/affinities/users`), keeps those the user has no relationship with, and shows
 //! them in a new "Implicit" section of the Friends tab, sorted by communication rank. This is the
-//! data part: `/phoecord implicit` does the same call through `Host::rest` and lists the result.
+//! data part: `/mugcord implicit` does the same call through `Host::rest` and lists the result.
 //!
 //! "No relationship" is decided from what the gateway showed: the plugin remembers the user ids
 //! of `READY.relationships` and follows `RELATIONSHIP_ADD` / `RELATIONSHIP_REMOVE` (friends,
@@ -14,11 +14,11 @@
 //! up with gateway op 8; there is no such call in the Plugin API.
 //!
 //! Switching it on: `[plugins.implicit_relationships] enabled = true`, or
-//! `/phoecord toggle implicit_relationships`. Setting `sortByAffinity` (default `true`, as
+//! `/mugcord toggle implicit_relationships`. Setting `sortByAffinity` (default `true`, as
 //! Vencord) lists the strongest affinity first.
 //!
 //! On screen (P.4): the Friends page has no hook on Phoenix 0.1.0.2498 (not located), so the
-//! list is an "Implicit Friends" page of PhoeCord's settings section (`MenuKind::SettingsPage`,
+//! list is an "Implicit Friends" page of Mugcord's settings section (`MenuKind::SettingsPage`,
 //! entry `implicit`), listed only while the plugin is on, as Experiments and Sessions are. It
 //! carries Vencord's tab name and count ("Implicit — N"): each person's name and affinity,
 //! strongest first with `sortByAffinity`. Where no windows are drawn, the list comes as a
@@ -89,7 +89,7 @@ impl ImplicitRelationships {
         }
     }
 
-    /// The `/phoecord implicit` command. Register it with `Commands::with`.
+    /// The `/mugcord implicit` command. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,
@@ -279,7 +279,7 @@ fn run(host: &mut dyn Host, state: &Shared<State>) -> String {
     if !st.related.contains_key(&host.self_id()) {
         out.push_str(
             "\nNote: your friends list has not been seen yet (reload the client so READY passes \
-             through PhoeCord), so friends may be listed here too.",
+             through Mugcord), so friends may be listed here too.",
         );
     }
     out

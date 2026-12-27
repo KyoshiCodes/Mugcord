@@ -1,4 +1,4 @@
-# SilentDelete: answers of `/phoecord silentdelete` and `/phoecord silentpurge`.
+# SilentDelete: answers of `/mugcord silentdelete` and `/mugcord silentpurge`.
 silent_delete-started = Hapus senyap dimulai.
 silent_delete-purge-started = Pembersihan senyap terhadap { $count } pesan dimulai.
 silent_delete-purged = Berhasil menghapus senyap { $count } pesan.

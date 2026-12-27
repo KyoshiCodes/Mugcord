@@ -1,6 +1,6 @@
 [package]
 name = "phoecord-i18n"
-description = "PhoeCord localization: Fluent bundles, English and Russian"
+description = "Mugcord localization: Fluent bundles, English and Russian"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

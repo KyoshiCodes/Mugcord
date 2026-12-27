@@ -1,4 +1,4 @@
-//! PdfPreview: open a PDF attachment in a window, without downloading it by hand (PhoeCord's own;
+//! PdfPreview: open a PDF attachment in a window, without downloading it by hand (Mugcord's own;
 //! asked of Vencord in plugin-requests #3).
 //!
 //! "Preview PDF" is an entry of the message menu, on messages with a PDF ([`MenuWhen::HasPdfs`]).

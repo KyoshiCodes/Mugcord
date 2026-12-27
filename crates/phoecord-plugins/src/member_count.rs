@@ -12,8 +12,8 @@
 //!
 //! Traffic is never changed.
 //!
-//! Switching it on: `[plugins.member_count] enabled = true`, or `/phoecord toggle member_count`.
-//! Then `/phoecord members [server]` lists every server, or one (id or part of its name).
+//! Switching it on: `[plugins.member_count] enabled = true`, or `/mugcord toggle member_count`.
+//! Then `/mugcord members [server]` lists every server, or one (id or part of its name).
 //!
 //! On screen (P.81; third-party code, EUPL-1.2: see LICENSES/):
 //! the server list's tooltip shows the online and total counts under its line
@@ -295,7 +295,7 @@ impl MemberCount {
         }
     }
 
-    /// The `/phoecord members` command. Register it with `Commands::with`.
+    /// The `/mugcord members` command. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         let state = self.state.clone();
         FnCmd::new(

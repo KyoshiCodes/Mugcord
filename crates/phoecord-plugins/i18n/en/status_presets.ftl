@@ -1,4 +1,4 @@
-# StatusPresets: the window and the answers of `/phoecord status`.
+# StatusPresets: the window and the answers of `/mugcord status`.
 status_presets-menu = Status presets…
 status_presets-title = Status presets
 status_presets-window-hint = Click a preset to set it. To add one, set the status in Discord first, then keep it here.
@@ -9,9 +9,9 @@ status_presets-keep = Keep my current status
 status_presets-delete = Delete presets…
 status_presets-back = Back
 status_presets-close = Close
-status_presets-no-window = The window cannot be shown here. Use /phoecord status.
+status_presets-no-window = The window cannot be shown here. Use /mugcord status.
 status_presets-other-account = This is your other account. Switch to it to change its status.
-status_presets-none = No presets yet. Set a status in Discord, then use `/phoecord status action:save name:…`.
+status_presets-none = No presets yet. Set a status in Discord, then use `/mugcord status action:save name:…`.
 status_presets-missing = There is no preset called **{ $name }**.
 status_presets-deleted = Deleted the preset { $name }.
 status_presets-kept = Kept as { $name }.

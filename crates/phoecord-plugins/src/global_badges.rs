@@ -1,6 +1,6 @@
-//! GlobalBadges: PhoeCord's badges on everyone's profile, and those of other client mods.
+//! GlobalBadges: Mugcord's badges on everyone's profile, and those of other client mods.
 //!
-//! **PhoeCord's badges.** Whoever wants one asks for it on PhoeCord's Discord server (a button in
+//! **Mugcord's badges.** Whoever wants one asks for it on Mugcord's Discord server (a button in
 //! #badges, [`PAGE`]); nobody is listed without that. The server's bot writes the list, [`LIST`]:
 //!
 //! ```json
@@ -25,7 +25,7 @@
 //! section draws them (`phoecord-loader`, `ui::profile`). Not into Discord's `badges`: the client
 //! looks for those pictures on Discord's CDN, where most of these are not.
 //!
-//! **On Android** ([`GlobalBadges::on_android`]) only PhoeCord's own come: nothing there draws
+//! **On Android** ([`GlobalBadges::on_android`]) only Mugcord's own come: nothing there draws
 //! [`KEY`] or the card. Android ends apps often, so the list is kept in the plugin's store and
 //! asked for again when it is [`LIST_MS`] old, not at each start.
 //!
@@ -52,13 +52,13 @@ const LIST: &str = "https://raw.githubusercontent.com/phoecord/phoecord-badges/m
 const LIST_MS: u64 = 60 * 60 * 1000;
 const LIST_TAG: &str = "phoecord";
 
-/// PhoeCord's badges: the name in the list, what the profile says and the picture, an emoji of our
+/// Mugcord's badges: the name in the list, what the profile says and the picture, an emoji of our
 /// bot (`assets/badges` in the repository). In the order they are shown.
 const KINDS: &[(&str, &str, &str)] = &[
-    ("developer", "PhoeCord Developer", "1586160876925227140"),
-    ("contributor", "PhoeCord Contributor", "1586160879815102635"),
-    ("bug_hunter", "PhoeCord Bug Hunter", "1586160882587668480"),
-    ("user", "PhoeCord User", "1586160874018840677"),
+    ("developer", "Mugcord Developer", "1586160876925227140"),
+    ("contributor", "Mugcord Contributor", "1586160879815102635"),
+    ("bug_hunter", "Mugcord Bug Hunter", "1586160882587668480"),
+    ("user", "Mugcord User", "1586160874018840677"),
 ];
 
 /// A badge of [`KINDS`] as Discord's own `badges` have them. The client takes a badge's picture from
@@ -167,7 +167,7 @@ fn shown(name: &str, image: &str, link: &str) -> Val {
     v
 }
 
-/// `user` as PhoeCord's list names them: who is on it cannot be read off it, only asked for a
+/// `user` as Mugcord's list names them: who is on it cannot be read off it, only asked for a
 /// known id.
 fn list_key(user: u64) -> String {
     let hash = Sha256::digest(format!("phoecord-badge:{user}"));
@@ -186,7 +186,7 @@ fn kept_list(kept: &Val, now: u64) -> Option<(HashMap<String, Vec<usize>>, u64)>
     Some((parse_list(kept.get("list")?)?, left))
 }
 
-/// The users of PhoeCord's list with the places of their badges in [`KINDS`]; a badge this version
+/// The users of Mugcord's list with the places of their badges in [`KINDS`]; a badge this version
 /// does not know is left out. `None`: it is no such list.
 fn parse_list(list: &Val) -> Option<HashMap<String, Vec<usize>>> {
     let Val::Map(users) = list.get("users")? else {
@@ -257,7 +257,7 @@ fn parse(entries: &[Val]) -> Vec<Badge> {
 
 #[derive(Default)]
 struct State {
-    /// PhoeCord's list, once it came.
+    /// Mugcord's list, once it came.
     ours: Option<HashMap<String, Vec<usize>>>,
     ours_pending: Alarm,
     /// Other mods' badges.
@@ -294,7 +294,7 @@ impl GlobalBadges {
                     PLUGIN_ID,
                     "GlobalBadges",
                     env!("CARGO_PKG_VERSION"),
-                    "PhoeCord badges on profiles, and badges from other client mods if you want them",
+                    "Mugcord badges on profiles, and badges from other client mods if you want them",
                 );
                 m.layers = vec![phoecord_core::Layer::Network, phoecord_core::Layer::Ui];
                 m.authors = vec!["Cheterin Group".into()];
@@ -306,7 +306,7 @@ impl GlobalBadges {
         }
     }
 
-    /// PhoeCord's own badges only, no card, and the list kept over restarts.
+    /// Mugcord's own badges only, no card, and the list kept over restarts.
     pub fn on_android() -> GlobalBadges {
         let mut plugin = GlobalBadges::new();
         plugin.manifest.fetch = vec![LIST_HOST.into()];
@@ -333,7 +333,7 @@ impl GlobalBadges {
         }
     }
 
-    /// Downloads PhoeCord's list.
+    /// Downloads Mugcord's list.
     fn refresh_list(&self, host: &mut dyn Host) {
         self.state.lock().ours_pending.clear();
         if self.android {
@@ -371,7 +371,7 @@ impl GlobalBadges {
                 self.schedule_list(host, LIST_MS);
             }
             Err(why) => {
-                host.log(&format!("PhoeCord's badge list: {why}"));
+                host.log(&format!("Mugcord's badge list: {why}"));
                 // The last one stays. A server that is away is not asked twice a minute for hours.
                 self.schedule_list(host, 10 * RETRY_MS);
             }
@@ -659,7 +659,7 @@ mod tests {
         assert_eq!(h.scheduled[2], (LIST_MS, LIST_TAG.to_string()));
         assert_eq!(
             names(&p, &mut h, "/users/5/profile"),
-            ["PhoeCord Developer", "PhoeCord User"]
+            ["Mugcord Developer", "Mugcord User"]
         );
         assert!(names(&p, &mut h, "/users/6/profile").is_empty());
         assert!(names(&p, &mut h, "/users/7/profile").is_empty());
@@ -689,7 +689,7 @@ mod tests {
         timer(&p, &mut h, LIST_TAG);
         h = h.answer_fetch("GET", LIST, 200, "[]");
         timer(&p, &mut h, LIST_TAG);
-        assert_eq!(names(&p, &mut h, "/users/5/profile"), ["PhoeCord User"]);
+        assert_eq!(names(&p, &mut h, "/users/5/profile"), ["Mugcord User"]);
     }
 
     #[test]
@@ -730,14 +730,14 @@ mod tests {
         assert_eq!(h.scheduled.last().unwrap(), &(REFRESH_MS, TAG.to_string()));
         assert_eq!(
             names(&p, &mut h, "/users/5/profile"),
-            ["PhoeCord User", "Vencord Contributor"]
+            ["Mugcord User", "Vencord Contributor"]
         );
         // A role badge gets its mod's name; @me is the signed-in user.
         assert_eq!(names(&p, &mut h, "/users/@me/profile"), ["Equicord Donor"]);
         h.settings.insert("badgeVault".into(), Val::Bool(true));
         assert_eq!(names(&p, &mut h, "/users/5/profile").len(), 3);
         h.settings.insert("otherMods".into(), Val::Bool(false));
-        assert_eq!(names(&p, &mut h, "/users/5/profile"), ["PhoeCord User"]);
+        assert_eq!(names(&p, &mut h, "/users/5/profile"), ["Mugcord User"]);
     }
 
     #[test]
@@ -795,14 +795,14 @@ mod tests {
         assert_eq!(tags(&h), [LIST_TAG], "no card, no other list");
         timer(&p, &mut h, LIST_TAG);
         timer(&p, &mut h, TAG);
-        assert_eq!(names(&p, &mut h, "/users/5/profile"), ["PhoeCord User"]);
+        assert_eq!(names(&p, &mut h, "/users/5/profile"), ["Mugcord User"]);
         // A second timer, and the next start within the hour: the kept one serves.
         timer(&p, &mut h, LIST_TAG);
         let p = GlobalBadges::on_android();
         h.scheduled.clear();
         ev(&p, &mut h, "READY", READY);
         timer(&p, &mut h, LIST_TAG);
-        assert_eq!(names(&p, &mut h, "/users/5/profile"), ["PhoeCord User"]);
+        assert_eq!(names(&p, &mut h, "/users/5/profile"), ["Mugcord User"]);
         let (after, tag) = h.scheduled.last().unwrap();
         assert!(tag == LIST_TAG && *after <= LIST_MS && *after > LIST_MS - 60_000);
         assert_eq!(h.fetch_calls.len(), 1);
@@ -820,7 +820,7 @@ mod tests {
     #[test]
     fn a_badge_of_ours_has_all_that_discords_row_reads() {
         for (place, (kind, name, emoji)) in KINDS.iter().enumerate() {
-            assert!(emoji.parse::<u64>().is_ok() && name.starts_with("PhoeCord "));
+            assert!(emoji.parse::<u64>().is_ok() && name.starts_with("Mugcord "));
             let badge = own_badge(place);
             let at = |key| badge.str_at(&[key]).unwrap().to_owned();
             assert_eq!(at("id"), format!("phoecord_{kind}"));

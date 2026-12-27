@@ -12,7 +12,7 @@ window-unknown = Desconocido ({ $id })
 window-close = Cerrar
 perm-no-server = Abre el menú de usuario en un servidor para ver sus permisos allí.
 perm-not-known = Aún no se conoce: abre el servidor o el perfil del miembro una vez y vuelve a intentarlo.
-perm-no-window = La ventana de permisos necesita PhoeCord dentro de Phoenix.
+perm-no-window = La ventana de permisos necesita Mugcord dentro de Phoenix.
 
 window-member-roles = Permisos de { $name }
 

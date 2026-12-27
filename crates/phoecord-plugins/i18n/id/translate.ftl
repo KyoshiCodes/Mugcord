@@ -1,4 +1,4 @@
-# Translate: answers of `/phoecord translate` and `/phoecord autotranslate`.
+# Translate: answers of `/mugcord translate` and `/mugcord autotranslate`.
 translate-result = { $text }
     -# Diterjemahkan dari { $language }
 translate-auto-on = Terjemahan otomatis **aktif**: pesan kamu diterjemahkan sebelum dikirim.
@@ -32,7 +32,7 @@ window-hint = Masukkan kode atau nama bahasa Inggris. Gunakan auto untuk sumber,
 language-interface = Bahasa antarmuka Discord
 window-save = Simpan
 window-close = Tutup
-window-not-here = Jendela Terjemahkan memerlukan PhoeCord di dalam Phoenix; gunakan tab pengaturan atau /phoecord translate.
+window-not-here = Jendela Terjemahkan memerlukan Mugcord di dalam Phoenix; gunakan tab pengaturan atau /mugcord translate.
 setting-replace-text = Ganti teks pesan dengan terjemahannya jika aman; mengedit pesan kamu sendiri lalu dimulai dari terjemahan
 setting-quick-translate = Tombol terjemahan saat diarahkan kursor
 setting-show-button = Tampilkan tombol di kolom chat

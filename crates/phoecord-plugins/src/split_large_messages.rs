@@ -1,6 +1,6 @@
 //! SplitLargeMessages: a message over your limit goes out as several.
 //!
-//! PhoeCord's own code; the idea is an old one of other client mods. Phoenix checks the length
+//! Mugcord's own code; the idea is an old one of other client mods. Phoenix checks the length
 //! when you press Enter and shows "Your message is too long" instead of sending. The loader
 //! (`phoecord_loader::hooks::send_limit`, Windows and Linux) lets a text through that check when
 //! it fits in [`max_parts`] messages; everything else is here, on the traffic:

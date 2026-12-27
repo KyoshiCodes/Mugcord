@@ -5157,7 +5157,7 @@ fn build(observer: bool) -> Vec<Box<dyn Plugin>> {
         .filter(|p| phoecord_core::archived::reason(&p.manifest().id).is_none())
         .map(with_settings)
         .collect();
-    // `/phoecord plugins` lists everything above and the commands plugin itself. Register more
+    // `/mugcord plugins` lists everything above and the commands plugin itself. Register more
     // `/phoecord` subcommands here with `Commands::with`.
     let commands = commands::Commands::empty();
     let mut infos: Vec<_> = plugins

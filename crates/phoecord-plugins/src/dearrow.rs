@@ -21,7 +21,7 @@
 //!
 //! Unlike Vencord, the default of `replaceElements` is `1`: thumbnails come from
 //! `dearrow-thumb.ajay.app`, which Vencord allows in the client's content security policy and
-//! PhoeCord does not, so they may not show. Unverified against a live client; set
+//! Mugcord does not, so they may not show. Unverified against a live client; set
 //! `replaceElements = 0` to try.
 
 use crate::late::{self, Late};
