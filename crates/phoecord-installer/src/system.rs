@@ -70,7 +70,10 @@ impl Env {
         let local = phoecord_core::portable::local_app_data().filter(|_| cfg!(windows));
         Ok(Env {
             os: Os::current(),
-            loader_dir: local.map_or_else(|| data_dir.clone(), |l| Path::new(&l).join("PhoeCord")),
+            loader_dir: local.map_or_else(
+                || data_dir.clone(),
+                |l| Path::new(&l).join(phoecord_core::names::LOCAL_DIR),
+            ),
             data_dir,
             config_home: dirs::config_dir().unwrap_or_else(|| home.join(".config")),
             proxy_exe: std::env::current_exe().context("cannot find the phoecord binary")?,
@@ -693,7 +696,7 @@ pub mod fake {
     pub fn env(os: Os, root: &Path) -> Env {
         Env {
             os,
-            data_dir: root.join("data/phoecord"),
+            data_dir: root.join("data/mugcord"),
             home: root.join("home"),
             config_home: root.join("home/.config"),
             proxy_exe: root.join("bin/phoecord"),
@@ -701,8 +704,8 @@ pub mod fake {
             applications_dir: root.join("home/.local/share/applications"),
             portable: false,
             loader_dir: match os {
-                Os::Windows => root.join("local/PhoeCord"),
-                _ => root.join("data/phoecord"),
+                Os::Windows => root.join("local/Mugcord"),
+                _ => root.join("data/mugcord"),
             },
         }
     }

@@ -29,10 +29,10 @@
 use std::path::Path;
 
 /// The AppUserModel ID given to the Phoenix window, and to the Start menu shortcuts that start it.
-pub const APP_ID: &str = "PhoeCord.DiscordPhoenix";
+pub const APP_ID: &str = phoecord_core::names::APP_ID;
 
-/// The name a pin shows: the same as the Start menu shortcut `phoecord install` creates.
-pub const DISPLAY_NAME: &str = "Discord Phoenix (PhoeCord)";
+/// The name a pin shows: the same as the Start menu shortcut `mugcord install` creates.
+pub const DISPLAY_NAME: &str = phoecord_core::names::DISPLAY_NAME;
 
 /// The command a pin runs: `"<launcher>" launch --channel phoenix`. `None` when the path is not
 /// valid Unicode or holds a `"`, which cannot be quoted.

@@ -10,6 +10,7 @@ pub mod client_link;
 pub mod etf;
 pub mod message_facts;
 pub mod modal;
+pub mod names;
 pub mod plugin;
 pub mod portable;
 pub mod route;

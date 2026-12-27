@@ -67,8 +67,9 @@ impl Outside {
         let pc = REDIRECTED
             .into_iter()
             .filter_map(|name| {
-                let handed =
-                    get(&pc_var(name)).filter(|v| !v.is_empty() && !portable.holds(Path::new(v)));
+                let handed = get(&pc_var(name))
+                    .or_else(|| get(&format!("PHOECORD_PC_{name}")))
+                    .filter(|v| !v.is_empty() && !portable.holds(Path::new(v)));
                 let value = handed.or_else(|| match name {
                     "LOCALAPPDATA" => local.clone().map(PathBuf::into_os_string),
                     "APPDATA" => roaming.clone().map(PathBuf::into_os_string),
@@ -144,7 +145,7 @@ impl Outside {
         let mut out = Vec::with_capacity(vars.len());
         for (name, value) in vars {
             let upper = name.to_string_lossy().to_uppercase();
-            if upper.starts_with("PHOECORD_")
+            if phoecord_core::names::is_ours(&upper)
                 || upper.starts_with("LIBDISCORD_")
                 || (self.proxy && ["HTTPS_PROXY", "NO_PROXY"].contains(&upper.as_str()))
             {
@@ -254,7 +255,7 @@ pub fn known_folders() -> (Option<PathBuf>, Option<PathBuf>) {
 /// The rule for this client, or `None` when `phoecord launch` did not start it in portable mode.
 #[cfg(feature = "dll")]
 pub fn from_env(proxy: bool) -> Option<Outside> {
-    let root = std::env::var_os(phoecord_core::portable::ENV_ROOT).filter(|r| !r.is_empty())?;
+    let root = phoecord_core::portable::root_env().filter(|r| !r.is_empty())?;
     let client = std::env::current_exe()
         .ok()
         .and_then(|e| e.parent().map(Path::to_path_buf));

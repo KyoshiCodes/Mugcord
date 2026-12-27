@@ -191,18 +191,18 @@ mod tests {
         let (_t, e, sys, r) = run(Os::Linux);
         assert!(e.data_dir.join("ca.pem").is_file() && e.data_dir.join("ca.key").is_file());
         let unit =
-            std::fs::read_to_string(e.config_home.join("systemd/user/phoecord.service")).unwrap();
+            std::fs::read_to_string(e.config_home.join("systemd/user/mugcord.service")).unwrap();
         assert!(unit.contains("phoecord\" run"));
         assert_eq!(
             sys.calls(),
             vec![
                 format!("trust_ca {}", e.data_dir.join("ca.pem").display()),
-                "systemd_enable phoecord.service".to_string()
+                "systemd_enable mugcord.service".to_string()
             ]
         );
         let steps: Vec<_> = r.log.iter().map(|e| &e.step).collect();
         assert!(steps.contains(&&Step::SystemdUnit {
-            unit: "phoecord.service".into()
+            unit: "mugcord.service".into()
         }));
         assert!(steps.iter().any(|s| matches!(s, Step::CaTrusted { .. })));
         // Folders the installer made are logged, outermost first.
@@ -216,7 +216,7 @@ mod tests {
     #[test]
     fn windows_sets_run_key() {
         let (_t, e, sys, _r) = run(Os::Windows);
-        let want = format!("run_key_set PhoeCord \"{}\" run", e.proxy_exe.display());
+        let want = format!("run_key_set Mugcord \"{}\" run", e.proxy_exe.display());
         assert!(sys.calls().contains(&want), "{:?}", sys.calls());
     }
 
@@ -225,7 +225,7 @@ mod tests {
         let (_t, e, sys, _r) = run(Os::MacOs);
         let plist = crate::autostart::plist_path(&e);
         let text = std::fs::read_to_string(&plist).unwrap();
-        assert!(text.contains("dev.phoecord.proxy") && text.contains("<string>run</string>"));
+        assert!(text.contains("dev.mugcord.proxy") && text.contains("<string>run</string>"));
         assert!(
             sys.calls()
                 .contains(&format!("launchctl_load {}", plist.display()))
@@ -278,8 +278,8 @@ mod tests {
     #[test]
     fn linux_repeat_runs_a_moved_phoecord_and_a_deleted_unit() {
         let again = [
-            "systemd_enable phoecord.service".to_string(),
-            "systemd_restart phoecord.service".to_string(),
+            "systemd_enable mugcord.service".to_string(),
+            "systemd_restart mugcord.service".to_string(),
         ];
         let (_t, mut e, sys, first) = run(Os::Linux);
         let before = sys.calls().len();

@@ -259,15 +259,25 @@ pub struct Paths {
 }
 
 impl Paths {
-    /// `PHOECORD_CONFIG` / `PHOECORD_DATA`, else the portable folders (`portable.txt` beside the
-    /// executable, `phoecord_core::portable`), else the OS config and data directories. A variable
-    /// that is set always wins, so a portable run can still be pointed elsewhere.
+    /// `MUGCORD_CONFIG` / `MUGCORD_DATA` (or their pre-rebrand `PHOECORD_*` names), else the
+    /// portable folders (`portable.txt` beside the executable, `phoecord_core::portable`), else
+    /// the OS config and data directories. A variable that is set always wins, so a portable run
+    /// can still be pointed elsewhere.
+    ///
+    /// For an install made before the rebrand, the old `%APPDATA%\phoecord` (and the Unix config
+    /// and data folders) are moved to `mugcord` once, here, before anything reads them.
     pub fn resolve() -> Paths {
-        Paths::resolve_with(
-            std::env::var_os("PHOECORD_CONFIG"),
-            std::env::var_os("PHOECORD_DATA"),
-            phoecord_core::portable::current(),
-        )
+        let portable = phoecord_core::portable::current();
+        let config_var = phoecord_core::names::env("CONFIG");
+        let data_var = phoecord_core::names::env("DATA");
+        if config_var.is_none() && data_var.is_none() {
+            if let Some(p) = portable {
+                p.migrate_legacy();
+            } else {
+                migrate_legacy_os_dirs();
+            }
+        }
+        Paths::resolve_with(config_var, data_var, portable)
     }
 
     /// [`Paths::resolve`] with its inputs given: the two variables and the portable root.
@@ -280,7 +290,7 @@ impl Paths {
             portable.map(|p| p.config_file()).unwrap_or_else(|| {
                 dirs::config_dir()
                     .unwrap_or_else(|| PathBuf::from("."))
-                    .join("phoecord")
+                    .join(phoecord_core::names::CONFIG_DIR)
                     .join("config.toml")
             })
         });
@@ -288,7 +298,7 @@ impl Paths {
             portable.map(|p| p.phoecord_data()).unwrap_or_else(|| {
                 dirs::data_dir()
                     .unwrap_or_else(|| PathBuf::from("."))
-                    .join("phoecord")
+                    .join(phoecord_core::names::CONFIG_DIR)
             })
         });
         Paths { config, data }
@@ -297,6 +307,22 @@ impl Paths {
     /// `data/plugins/<id>/`
     pub fn plugin_dir(&self, id: &str) -> PathBuf {
         self.data.join("plugins").join(id)
+    }
+}
+
+/// Moves the pre-rebrand config and data folders (`%APPDATA%\phoecord`, `~/.config/phoecord`,
+/// `~/.local/share/phoecord`) to `mugcord` when they are the only ones there. Called once from
+/// [`Paths::resolve`]; the installer also calls it before starting the proxy.
+pub fn migrate_legacy_os_dirs() {
+    migrate_legacy_in(dirs::config_dir().as_deref(), dirs::data_dir().as_deref());
+}
+
+fn migrate_legacy_in(config_base: Option<&Path>, data_base: Option<&Path>) {
+    for base in [config_base, data_base].into_iter().flatten() {
+        phoecord_core::names::migrate_legacy_dir(
+            &base.join(phoecord_core::names::CONFIG_DIR),
+            &base.join(phoecord_core::names::LEGACY_CONFIG_DIR),
+        );
     }
 }
 
@@ -599,11 +625,49 @@ mod tests {
     #[test]
     fn without_portable_the_os_folders_are_used() {
         let paths = Paths::resolve_with(None, None, None);
-        assert!(paths.config.ends_with("phoecord/config.toml"));
-        assert!(paths.data.ends_with("phoecord"));
+        assert!(paths.config.ends_with("mugcord/config.toml"));
+        assert!(paths.data.ends_with("mugcord"));
         let paths = Paths::resolve_with(Some("a".into()), Some("b".into()), None);
         assert_eq!(paths.config, Path::new("a"));
         assert_eq!(paths.data, Path::new("b"));
+    }
+
+    #[test]
+    fn the_os_folders_move_from_phoecord_to_mugcord_once() {
+        let dir = temp("os-dirs");
+        let config_base = dir.join("config");
+        let data_base = dir.join("data");
+        std::fs::create_dir_all(config_base.join("phoecord")).unwrap();
+        std::fs::write(config_base.join("phoecord").join("config.toml"), "x = 1").unwrap();
+        std::fs::create_dir_all(data_base.join("phoecord").join("plugins")).unwrap();
+        std::fs::write(
+            data_base.join("phoecord").join("plugins").join("p.toml"),
+            "y = 2",
+        )
+        .unwrap();
+
+        migrate_legacy_in(Some(&config_base), Some(&data_base));
+        assert_eq!(
+            std::fs::read_to_string(config_base.join("mugcord").join("config.toml")).unwrap(),
+            "x = 1"
+        );
+        assert_eq!(
+            std::fs::read_to_string(data_base.join("mugcord").join("plugins").join("p.toml"))
+                .unwrap(),
+            "y = 2"
+        );
+        assert!(!config_base.join("phoecord").exists());
+        assert!(!data_base.join("phoecord").exists());
+
+        // A later launch with the new folder already in place does not touch it.
+        std::fs::write(config_base.join("mugcord").join("config.toml"), "z = 3").unwrap();
+        std::fs::create_dir_all(config_base.join("phoecord")).unwrap();
+        migrate_legacy_in(Some(&config_base), Some(&data_base));
+        assert_eq!(
+            std::fs::read_to_string(config_base.join("mugcord").join("config.toml")).unwrap(),
+            "z = 3"
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

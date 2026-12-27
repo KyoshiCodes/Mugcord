@@ -36,15 +36,22 @@ pub const MARKER: &str = "portable.txt";
 
 /// Set for the client: the portable root. The loader's portable hooks (credentials, the pipe's
 /// name, the environment of the programs the client starts) work only with it.
-pub const ENV_ROOT: &str = "PHOECORD_PORTABLE_ROOT";
+pub const ENV_ROOT: &str = "MUGCORD_PORTABLE_ROOT";
+/// The pre-rebrand name of [`ENV_ROOT`]; a client started by an old loader still reads it.
+pub const LEGACY_ENV_ROOT: &str = "PHOECORD_PORTABLE_ROOT";
+
+/// The portable root from this process's environment, new name first, old name after.
+pub fn root_env() -> Option<std::ffi::OsString> {
+    std::env::var_os(ENV_ROOT).or_else(|| std::env::var_os(LEGACY_ENV_ROOT))
+}
 
 /// The PC's variables a portable client gets another value of ([`Portable::child_env`]).
 pub const REDIRECTED: [&str; 4] = ["LOCALAPPDATA", "APPDATA", "TEMP", "TMP"];
 
 /// The variable that hands the client the PC's own value of `name`, one of [`REDIRECTED`]:
-/// `PHOECORD_PC_LOCALAPPDATA` and so on.
+/// `MUGCORD_PC_LOCALAPPDATA` and so on.
 pub fn pc_var(name: &str) -> String {
-    format!("PHOECORD_PC_{name}")
+    format!("MUGCORD_PC_{name}")
 }
 
 /// A path in the form used to compare: `\` separators, no `\\?\`, no trailing separator, lower
@@ -98,14 +105,22 @@ impl Portable {
         self.root.join("data")
     }
 
-    /// `PHOECORD_DATA`: `<root>\data\phoecord` (plugins, themes, `ca.*`, logs, updates).
+    /// `MUGCORD_DATA`: `<root>\data\mugcord` (plugins, themes, `ca.*`, logs, updates).
     pub fn phoecord_data(&self) -> PathBuf {
-        self.data().join("phoecord")
+        self.data().join(crate::names::CONFIG_DIR)
     }
 
-    /// `PHOECORD_CONFIG`: `<root>\data\phoecord\config.toml`.
+    /// `MUGCORD_CONFIG`: `<root>\data\mugcord\config.toml`.
     pub fn config_file(&self) -> PathBuf {
         self.phoecord_data().join("config.toml")
+    }
+
+    /// Moves a pre-rebrand portable run's `<root>\data\phoecord` to `<root>\data\mugcord`.
+    pub fn migrate_legacy(&self) -> bool {
+        crate::names::migrate_legacy_dir(
+            &self.phoecord_data(),
+            &self.data().join(crate::names::LEGACY_CONFIG_DIR),
+        )
     }
 
     /// `%LOCALAPPDATA%` for Mugcord and the client: `<root>\data\local`.
@@ -139,6 +154,7 @@ impl Portable {
 
     /// The folders the client needs to exist before it starts.
     pub fn create_dirs(&self) -> std::io::Result<()> {
+        self.migrate_legacy();
         for dir in [
             self.phoecord_data(),
             self.local(),
@@ -151,12 +167,16 @@ impl Portable {
     }
 
     /// The variables the client starts with, set over its inherited environment. `config` and
-    /// `data` are what [`PHOECORD_CONFIG` / `PHOECORD_DATA`] resolved to (an explicit variable of
-    /// the user's wins over the portable folders there, so the loader must see the same).
-    /// `LIBDISCORD_*` come from the build's own start (`with_build_env` in the CLI).
+    /// `data` are what [`MUGCORD_CONFIG` / `MUGCORD_DATA`] (or the pre-rebrand `PHOECORD_*` names)
+    /// resolved to (an explicit variable of the user's wins over the portable folders there, so
+    /// the loader must see the same). `LIBDISCORD_*` come from the build's own start
+    /// (`with_build_env` in the CLI). The `PHOECORD_*` copies stay for a loader from before the
+    /// rebrand until the installer replaces it.
     pub fn child_env(&self, config: &Path, data: &Path) -> Vec<(String, String)> {
         let text = |p: &Path| p.display().to_string();
         vec![
+            ("MUGCORD_CONFIG".to_string(), text(config)),
+            ("MUGCORD_DATA".to_string(), text(data)),
             ("PHOECORD_CONFIG".to_string(), text(config)),
             ("PHOECORD_DATA".to_string(), text(data)),
             ("LOCALAPPDATA".to_string(), text(&self.local())),
@@ -164,6 +184,7 @@ impl Portable {
             ("TEMP".to_string(), text(&self.temp())),
             ("TMP".to_string(), text(&self.temp())),
             (ENV_ROOT.to_string(), text(&self.root)),
+            (LEGACY_ENV_ROOT.to_string(), text(&self.root)),
         ]
     }
 
@@ -190,10 +211,14 @@ impl Portable {
         REDIRECTED
             .into_iter()
             .filter_map(|name| {
-                let value = [pc_var(name), name.to_string()]
-                    .iter()
-                    .filter_map(|n| get(n))
-                    .find(|v| !v.is_empty() && !self.holds(Path::new(v)))?;
+                let value = [
+                    pc_var(name),
+                    format!("PHOECORD_PC_{name}"),
+                    name.to_string(),
+                ]
+                .iter()
+                .filter_map(|n| get(n))
+                .find(|v| !v.is_empty() && !self.holds(Path::new(v)))?;
                 Some((pc_var(name), value))
             })
             .collect()
@@ -379,7 +404,7 @@ mod tests {
         ] {
             assert!(path.starts_with("R"), "{}", path.display());
         }
-        assert_eq!(p.config_file(), Path::new("R/data/phoecord/config.toml"));
+        assert_eq!(p.config_file(), Path::new("R/data/mugcord/config.toml"));
         assert_eq!(p.phoenix_local(), Path::new("R/phoenix"));
         assert_eq!(p.log_line(), "portable: root R");
     }
@@ -393,8 +418,9 @@ mod tests {
                 .find(|(n, _)| n == k)
                 .map(|(_, v)| Path::new(v).to_path_buf())
         };
+        assert_eq!(get("MUGCORD_CONFIG").unwrap(), p.config_file());
+        assert_eq!(get("MUGCORD_DATA").unwrap(), p.phoecord_data());
         assert_eq!(get("PHOECORD_CONFIG").unwrap(), p.config_file());
-        assert_eq!(get("PHOECORD_DATA").unwrap(), p.phoecord_data());
         assert_eq!(get("LOCALAPPDATA").unwrap(), p.local());
         assert_eq!(get("APPDATA").unwrap(), p.roaming());
         assert_eq!(get("TEMP").unwrap(), p.temp());
@@ -421,9 +447,9 @@ mod tests {
                 ("TEMP", r"C:\T"),
             ])),
             [
-                pair("PHOECORD_PC_LOCALAPPDATA", r"C:\U\Local"),
-                pair("PHOECORD_PC_APPDATA", r"C:\U\Roaming"),
-                pair("PHOECORD_PC_TEMP", r"C:\T"),
+                pair("MUGCORD_PC_LOCALAPPDATA", r"C:\U\Local"),
+                pair("MUGCORD_PC_APPDATA", r"C:\U\Roaming"),
+                pair("MUGCORD_PC_TEMP", r"C:\T"),
             ]
         );
         // Started by a portable client: what that client was handed is passed on, and a folder
@@ -435,7 +461,7 @@ mod tests {
                 ("APPDATA", r"d:\phoe\data\roaming"),
                 ("TEMP", ""),
             ])),
-            [pair("PHOECORD_PC_LOCALAPPDATA", r"C:\U\Local")]
+            [pair("MUGCORD_PC_LOCALAPPDATA", r"C:\U\Local")]
         );
     }
 

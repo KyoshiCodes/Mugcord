@@ -54,7 +54,7 @@ mod imp {
     /// Installs the hooks when this is a portable launch. Called from `DllMain`: no logging here,
     /// [`report`] says it later from the worker.
     pub fn early_install() {
-        let Some(root) = std::env::var_os(phoecord_core::portable::ENV_ROOT) else {
+        let Some(root) = phoecord_core::portable::root_env() else {
             return;
         };
         if root.is_empty() {
