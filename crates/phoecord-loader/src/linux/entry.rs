@@ -53,7 +53,7 @@ fn constructor() {
         .as_deref()
         .and_then(std::path::Path::file_name)
         .and_then(|n| n.to_str());
-    let (gate_only, launched) = match start::decide(name, &args(), |k| std::env::var(k).ok()) {
+    let (gate_only, launched) = match start::decide(name, &args(), crate::choice::env_var) {
         start::Start::Run {
             gate_only,
             launched,
