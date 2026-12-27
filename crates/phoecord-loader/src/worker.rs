@@ -6260,6 +6260,7 @@ pub fn row_ui_surface(
                 irc_colors: config.is_enabled("irc_colors"),
                 edit_users: config.is_enabled("edit_users"),
                 mugcord_name_style: config.is_enabled("mugcord_name_style"),
+                mugcord_effects: config.is_enabled("mugcord_effects"),
                 staff_tags: config.is_enabled("staff_tags"),
             },
             shared,
@@ -6733,6 +6734,7 @@ fn header_nodes_hook(
         irc_colors: config.is_enabled("irc_colors"),
         edit_users: config.is_enabled("edit_users"),
         mugcord_name_style: config.is_enabled("mugcord_name_style"),
+        mugcord_effects: config.is_enabled("mugcord_effects"),
         staff_tags: config.is_enabled("staff_tags"),
     };
     let colours = plugins.irc_colors || plugins.edit_users || plugins.mugcord_name_style;

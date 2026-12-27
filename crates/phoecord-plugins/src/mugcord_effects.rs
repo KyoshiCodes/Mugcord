@@ -179,6 +179,25 @@ pub fn season_for_month(month: u8) -> Season {
     }
 }
 
+/// The small glyph put after an author's name while `season` is on: a snowflake for the winter
+/// seasons, a blossom for spring and so on, or none when the effect shows nothing.
+pub fn seasonal_glyph(season: Season) -> Option<(&'static str, u32)> {
+    match season {
+        Season::Winter => Some(("\u{2744}", 0x9AC7E7)),
+        Season::Christmas | Season::Blizzard => Some(("\u{2744}", 0xE0483E)),
+        Season::Spring => Some(("\u{2698}", 0xF0A7C4)),
+        Season::Summer => Some(("\u{2600}", 0xF5C242)),
+        Season::Autumn => Some(("\u{1F342}", 0xC77B3B)),
+        Season::Halloween => Some(("\u{1F383}", 0xE07A26)),
+        Season::Storm | Season::Lightning => Some(("\u{26A1}", 0xF5D442)),
+        Season::Sandstorm => Some(("\u{1F336}", 0xD9A05B)),
+        Season::Tornado | Season::Hurricane => Some(("\u{1F32A}", 0x9AA5B1)),
+        Season::Kyoshi => Some(("\u{1F343}", 0x7FB069)),
+        Season::Celebration => Some(("\u{1F389}", 0xE87BB0)),
+        Season::Off => None,
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Particle {
     pub x: f32,
@@ -410,6 +429,11 @@ pub fn shared_effects() -> EffectsModel {
     SHARED.get_or_init(EffectsModel::default).clone()
 }
 
+/// The glyph for the live season, or none while MugcordEffects is off or the season shows nothing.
+pub fn shared_glyph() -> Option<(&'static str, u32)> {
+    seasonal_glyph(shared_effects().state().season)
+}
+
 pub struct MugcordEffects {
     manifest: Manifest,
     model: EffectsModel,
@@ -577,5 +601,35 @@ mod tests {
     #[test]
     fn current_month_is_calendar_month() {
         assert!((1..=12).contains(&current_month()));
+    }
+
+    #[test]
+    fn seasonal_glyph_covers_every_season_and_off_shows_none() {
+        let seasons = [
+            Season::Winter,
+            Season::Christmas,
+            Season::Blizzard,
+            Season::Spring,
+            Season::Summer,
+            Season::Autumn,
+            Season::Halloween,
+            Season::Storm,
+            Season::Lightning,
+            Season::Sandstorm,
+            Season::Tornado,
+            Season::Hurricane,
+            Season::Kyoshi,
+            Season::Celebration,
+            Season::Off,
+        ];
+        for season in seasons {
+            let glyph = seasonal_glyph(season);
+            assert_eq!(glyph.is_some(), season != Season::Off, "{season:?}");
+            if let Some((text, color)) = glyph {
+                assert!(!text.is_empty(), "{season:?}");
+                assert_eq!(color & 0xFF00_0000, 0, "{season:?}");
+            }
+        }
+        assert_eq!(seasonal_glyph(Season::Off), None);
     }
 }

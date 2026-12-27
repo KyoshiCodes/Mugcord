@@ -208,6 +208,8 @@ pub struct Plugins {
     pub edit_users: bool,
     /// `mugcord_name_style` is on.
     pub mugcord_name_style: bool,
+    /// `mugcord_effects` is on (its glyph rides on the live season).
+    pub mugcord_effects: bool,
     /// `staff_tags` is on.
     pub staff_tags: bool,
 }
@@ -428,7 +430,17 @@ impl RowSource for Plugins {
                 })
             })
         });
-        [voice, clock, zone]
+        // The season glyph MugcordEffects puts after the name, when it is on and shows one.
+        let season = self.mugcord_effects.then(|| {
+            phoecord_plugins::mugcord_effects::shared_glyph().map(|(text, color)| HeaderMark {
+                names: Vec::new(),
+                mark: phoecord_plugins::header_marks::Mark {
+                    text: text.to_string(),
+                    color,
+                },
+            })
+        });
+        [voice, clock, zone, season]
             .into_iter()
             .flatten()
             .flatten()
@@ -2949,6 +2961,7 @@ mod tests {
                 irc_colors,
                 edit_users,
                 mugcord_name_style: false,
+                mugcord_effects: false,
                 staff_tags: false,
             };
             plugins.header_color(&header_nodes::Message {
@@ -2993,6 +3006,7 @@ mod tests {
                 irc_colors: false,
                 edit_users: false,
                 mugcord_name_style: false,
+                mugcord_effects: false,
                 staff_tags,
             };
             let message = header_nodes::Message {

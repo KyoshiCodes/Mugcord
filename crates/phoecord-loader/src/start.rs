@@ -582,6 +582,7 @@ mod tests {
                 irc_colors: false,
                 edit_users: false,
                 mugcord_name_style: false,
+                mugcord_effects: false,
                 staff_tags: false,
             };
             assert_eq!(rows.rickroll(id), Some(hit), "this process's own");
