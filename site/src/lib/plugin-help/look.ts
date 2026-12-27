@@ -111,9 +111,9 @@ export const LOOK: Record<string, Help> = {
   },
   MugcordEffects: {
     group: "look", on: "YYS",
-    en: "Ambient effects over the chat: a season (snow, blossom, sun, falling leaves) and weather you switch on yourself, from gentle rain to a storm. Pick the season or the weather in the effects window, and message rows follow the same choice.",
-    ru: "Атмосферные эффекты поверх чата: время года (снег, цветы, солнце, падающие листья) и погода, которую включаете сами, от тихого дождя до грозы. Выберите сезон или погоду в окне эффектов, и строки сообщений покажут тот же выбор.",
-    tr: "Sohbetin üstünde ortam efektleri: bir mevsim (kar, çiçek, güneş, düşen yapraklar) ve kendinizin açtığı, hafif yağmurdan fırtınaya kadar hava durumu. Mevsimi veya hava durumunu efekt penceresinden seçin, mesaj satırları da aynı seçimi izler.",
+    en: "Ambient effects over the chat: a season (snow, blossom, sun, falling leaves) and weather you switch on yourself, from gentle rain to a storm. Pick the season or the weather in the effects window, and message rows follow the same choice. The title-bar menu also has a Confetti burst for a short spark shower in any season.",
+    ru: "Атмосферные эффекты поверх чата: время года (снег, цветы, солнце, падающие листья) и погода, которую включаете сами, от тихого дождя до грозы. Выберите сезон или погоду в окне эффектов, и строки сообщений покажут тот же выбор. В меню панели заголовка есть и Конфетти из хлопушки: короткий залп искр в любой сезон.",
+    tr: "Sohbetin üstünde ortam efektleri: bir mevsim (kar, çiçek, güneş, düşen yapraklar) ve kendinizin açtığı, hafif yağmurdan fırtınaya kadar hava durumu. Mevsimi veya hava durumunu efekt penceresinden seçin, mesaj satırları da aynı seçimi izler. Başlık çubuğu menüsünde her mevsimde kısa bir kıvılcım yağmuru için Konfetili patlama da var.",
   },
   MugcordNameStyle: {
     group: "look", on: "YYS",

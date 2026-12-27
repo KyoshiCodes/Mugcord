@@ -1,6 +1,9 @@
 //! Seasonal, weather & disaster ambient effects overlay for Mugcord (`mugcord_effects`).
 //!
 //! Uses a transparent, click-through (`WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE`)
+//! window over Discord's main window, fed by the shared `EffectsModel`, so presets changed in
+//! this overlay show up in message rows too (`shared_glyph`). Also draws confetti burst sparks
+//! fired from the plugin's "Confetti burst" command, in every season.
 //! popup owned by Discord's main window — identical in architecture to [`crate::oneko_window`].
 //! Features:
 //! - Growing organic snowdrift accumulation (`snow_bins`) along the bottom edge + top frost.
@@ -413,6 +416,30 @@ mod win {
                                 blend_pixel(buf, w, h, cx + dx, cy + dy, r, g, b, pa);
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // Confetti burst sparks in the celebration palette, in every season
+        for (i, s) in state.burst_sparks.iter().enumerate() {
+            let cx = (s.x * w as f32) as i32;
+            let cy = (s.y * h as f32) as i32;
+            let (r, g, b) = match i % 3 {
+                0 => (230, 184, 76),
+                1 => (59, 255, 156),
+                _ => (247, 184, 204),
+            };
+            let a = (s.alpha * 255.0).clamp(12.0, 235.0) as u8;
+            let rad = s.size.round().clamp(1.0, 4.0) as i32;
+            let rad2 = rad * rad;
+            for dy in -rad..=rad {
+                for dx in -rad..=rad {
+                    let d2 = dx * dx + dy * dy;
+                    if d2 <= rad2 {
+                        let falloff = 1.0 - (d2 as f32 / (rad2 as f32 + 1.0));
+                        let pa = ((a as f32) * falloff) as u8;
+                        blend_pixel(buf, w, h, cx + dx, cy + dy, r, g, b, pa);
                     }
                 }
             }

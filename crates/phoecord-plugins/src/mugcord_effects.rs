@@ -15,6 +15,7 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 pub const PLUGIN_ID: &str = "mugcord_effects";
 const MENU_CYCLE: &str = "mugcord_effects_cycle";
+const MENU_BURST: &str = "mugcord_effects_burst";
 
 pub const MAX_PARTICLES_CAP: usize = 64;
 pub const DEFAULT_PARTICLES: usize = 42;
@@ -22,6 +23,9 @@ pub const SNOW_BINS: usize = 128;
 pub const MAX_SNOW_PX: f32 = 22.0;
 pub const FPS_CAP: u32 = 30;
 pub const MAX_AUDIO_VOLUME: i64 = 25;
+pub const BURST_SPARKS: usize = 60;
+pub const BURST_LIFE_SECS: f32 = 2.2;
+const BURST_GRAVITY: f32 = 0.55;
 
 /// Path to the lightweight cross-process preset file (`%APPDATA%\phoecord\effects-preset.txt`).
 pub fn preset_sync_path() -> Option<std::path::PathBuf> {
@@ -221,6 +225,7 @@ pub struct EffectsState {
     pub next_lightning: f32,
     pub snow_bins: Vec<f32>,
     pub particles: Vec<Particle>,
+    pub burst_sparks: Vec<Particle>,
 }
 
 impl Default for EffectsState {
@@ -243,6 +248,7 @@ impl EffectsState {
             next_lightning: 3.5,
             snow_bins: vec![0.0; SNOW_BINS],
             particles: Vec::with_capacity(cap),
+            burst_sparks: Vec::new(),
         };
         s.seed_particles();
         s
@@ -252,6 +258,7 @@ impl EffectsState {
         self.particles.clear();
         self.snow_bins.fill(0.0);
         self.lightning_flash = 0.0;
+        self.burst_sparks.clear();
         if self.season == Season::Off || self.max_particles == 0 {
             return;
         }
@@ -279,6 +286,31 @@ impl EffectsState {
                 vy: base_vy * (0.7 + 0.6 * fi),
                 size: 2.0 + 3.0 * jitter,
                 alpha: 0.28 + 0.38 * (1.0 - jitter),
+                phase: jitter * std::f32::consts::TAU,
+            });
+        }
+    }
+
+    /// Spawns a radial confetti burst from near the bottom centre (no-op while off).
+    pub fn burst(&mut self) {
+        if self.season == Season::Off {
+            return;
+        }
+        self.burst_sparks.clear();
+        let origin_x = 0.5 + 0.3 * (self.time_secs * 2.1).sin();
+        let origin_y = 0.78;
+        for k in 0..BURST_SPARKS {
+            let spread = (k as f32 / (BURST_SPARKS - 1) as f32 - 0.5) * 2.4;
+            let angle = -std::f32::consts::FRAC_PI_2 + spread;
+            let jitter = ((k * 53 + 29) % 100) as f32 / 100.0;
+            let speed = 0.24 + 0.4 * jitter;
+            self.burst_sparks.push(Particle {
+                x: origin_x,
+                y: origin_y,
+                vx: speed * angle.cos(),
+                vy: speed * angle.sin(),
+                size: 1.6 + 2.2 * jitter,
+                alpha: 0.95,
                 phase: jitter * std::f32::consts::TAU,
             });
         }
@@ -372,6 +404,17 @@ impl EffectsState {
                 }
             }
         }
+
+        // Confetti burst sparks: fly, fall under gravity, fade out; no wrap-around
+        if !self.burst_sparks.is_empty() {
+            self.burst_sparks.retain_mut(|s| {
+                s.vy += BURST_GRAVITY * dt;
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+                s.alpha -= dt / BURST_LIFE_SECS;
+                s.alpha > 0.0 && s.y < 1.15
+            });
+        }
         true
     }
 
@@ -457,6 +500,9 @@ impl MugcordEffects {
             MenuEntry::new(MENU_CYCLE, "mfx-cycle")
                 .with_icon("Sparkles")
                 .in_menu(MenuKind::TitleBar),
+            MenuEntry::new(MENU_BURST, "mfx-burst")
+                .with_icon("Star")
+                .in_menu(MenuKind::TitleBar),
         ];
         Self { manifest: m, model }
     }
@@ -501,10 +547,20 @@ impl Plugin for MugcordEffects {
                 self.cycle_effect(host, channel_id);
                 Verdict::Pass
             }
+            Event::Ui(UiEvent::TitleBarAction { entry, channel_id }) if entry == MENU_BURST => {
+                self.fire_burst(host, channel_id);
+                Verdict::Pass
+            }
             Event::Ui(UiEvent::MenuAction {
                 entry, channel_id, ..
             }) if entry == MENU_CYCLE => {
                 self.cycle_effect(host, (channel_id != 0).then_some(channel_id));
+                Verdict::Pass
+            }
+            Event::Ui(UiEvent::MenuAction {
+                entry, channel_id, ..
+            }) if entry == MENU_BURST => {
+                self.fire_burst(host, (channel_id != 0).then_some(channel_id));
                 Verdict::Pass
             }
             _ => Verdict::Pass,
@@ -525,6 +581,24 @@ impl MugcordEffects {
             "mfx-switched",
             &[("preset", season.as_str()), ("count", &count.to_string())],
         );
+        if let Some(ch) = channel {
+            let msg = format!("**{title}:** {body}");
+            let mut frame = local_message(ch, &msg);
+            if let (Some(d), Some(g)) = (frame.get_mut("d"), host.channel_guild(ch)) {
+                d.set("guild_id", Val::Str(g.to_string()));
+            }
+            host.emit_dispatch(frame);
+        }
+        host.notify(&title, &body);
+    }
+
+    fn fire_burst(&self, host: &mut dyn Host, channel: Option<u64>) {
+        let sparks = self.model.with_mut(|s| {
+            s.burst();
+            s.burst_sparks.len()
+        });
+        let title = host.t("mfx-title", &[]);
+        let body = host.t("mfx-burst-fired", &[("sparks", &sparks.to_string())]);
         if let Some(ch) = channel {
             let msg = format!("**{title}:** {body}");
             let mut frame = local_message(ch, &msg);
@@ -631,5 +705,38 @@ mod tests {
             }
         }
         assert_eq!(seasonal_glyph(Season::Off), None);
+    }
+
+    #[test]
+    fn burst_sparks_fly_fade_and_clear() {
+        let mut st = EffectsState::new(Season::Celebration, 42);
+        st.burst();
+        assert_eq!(st.burst_sparks.len(), BURST_SPARKS);
+
+        let y0 = st.burst_sparks[0].y;
+        assert!(st.step(1.0 / FPS_CAP as f32, true));
+        assert!(st.burst_sparks[0].y != y0, "sparks must move");
+
+        let steps = (BURST_LIFE_SECS * FPS_CAP as f32) as usize + 2;
+        for _ in 0..steps {
+            st.step(1.0 / FPS_CAP as f32, true);
+        }
+        assert!(st.burst_sparks.is_empty(), "sparks fade away completely");
+    }
+
+    #[test]
+    fn burst_is_gated_like_the_effects() {
+        let mut off = EffectsState::new(Season::Off, 42);
+        off.burst();
+        assert!(off.burst_sparks.is_empty(), "off shows no burst");
+
+        let mut st = EffectsState::new(Season::Winter, 42);
+        st.burst();
+        let alpha = st.burst_sparks[0].alpha;
+        assert!(
+            !st.step(0.033, false),
+            "paused like the rest when unfocused"
+        );
+        assert_eq!(st.burst_sparks[0].alpha, alpha);
     }
 }
