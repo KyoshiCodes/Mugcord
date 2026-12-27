@@ -233,6 +233,7 @@ From Nanda's Vencord `userplugins` folder. They behave 1:1 like the owner's orig
 | TrustMeBro | Age verification bypass | 🌐 Network | — | not scheduled |
 | MugcordEffects | Bounded, interactive seasonal, weather and disaster ambient effects engine, with a confetti burst on command | 🎨 UI | 1.6.5 | done (Mugcord 2026-12-23; `mugcord_effects.rs`, overlay `effects_window.rs`; not seen live) |
 | MugcordHud | `/mugcord hud [on\|off]` switches the Jarvis HUD theme and the `jarvis` effects preset together, restoring the previous ones on `off` | 🎨 UI | 1.6.5 | done (Mugcord 2026-12-27; `mugcord_hud.rs`; unit tests only, not seen live) |
+| MugcordTheme | `/mugcord theme [name]` lists the installed themes or switches the active theme to the named one | 🎨 UI | 1.6.5 | done (Mugcord 2026-12-27; `mugcord_theme.rs`; unit tests only, not seen live) |
 | MugcordNameStyle | Client-side username colour, gradient, pattern and icon glyph flair | 🎨 UI | 1.6.5 | done (Mugcord 2026-12-23; `mugcord_name_style.rs`; not seen live) |
 
 

@@ -12,7 +12,8 @@ Needs Discord's Dark appearance (Settings > Appearance).
 
 Pair it with the `jarvis` preset of the MugcordEffects plugin: cyan and gold drifting sparks,
 an arc-reactor companion in the bottom-right corner and gold brackets with cyan ticks framing
-the window.
+the window. With the `mugcord_hud` plugin on, `/mugcord hud on` switches both at once; with
+`mugcord_theme` on, `/mugcord theme jarvis` switches just the theme.
 
 ## What it looks like
 

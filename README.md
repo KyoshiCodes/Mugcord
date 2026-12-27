@@ -45,6 +45,8 @@
   what was there before when turned off.
 - **Mug Root Beer theme** (`themes/mug.toml`): root beer browns, cream text, caramel lines,
   gold highlights. See [`docs/themes/mug.md`](docs/themes/mug.md).
+- **`/mugcord theme [name]`**: with the `mugcord_theme` plugin on, lists the installed themes
+  (`/mugcord theme`) or switches the active theme to one of them (`/mugcord theme jarvis`).
 - **Mugcord plugins**: `mugcord_effects` (seasons, weather, disasters, confetti burst, Jarvis
   HUD), `mugcord_name_style` (seasonal and icon glyphs after author names), plus BetterFolders,
   OpenInApp, FullUserInChatbox and Summaries.
