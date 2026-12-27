@@ -113,6 +113,7 @@ pub fn install_target_with_progress(
             }
         }
     }
+    let _ = crate::migrate::migrate_legacy(env, sys);
     let log = InstallLog::in_dir(&env.data_dir);
     let before = log.read()?.len();
     let ca_pem = step(on, Phase::Certificate, || ensure_ca(env, sys, &log))?;
@@ -240,8 +241,13 @@ mod tests {
             let again = install(&e, &sys).unwrap();
             assert_eq!(again.added, 0, "{os:?}");
             assert_eq!(again.log, first.log, "{os:?}");
-            // macOS reloads its LaunchAgent so the proxy that runs is this build's; nothing else repeats.
-            let extra = if os == Os::MacOs { 2 } else { 0 };
+            // macOS reloads its LaunchAgent so the proxy that runs is this build's; Windows reads
+            // the two Run lists to see whether a pre-rebrand entry is left; nothing changes.
+            let extra = match os {
+                Os::MacOs => 2,
+                Os::Windows => 2,
+                Os::Linux => 0,
+            };
             assert_eq!(
                 sys.calls().len(),
                 calls + extra,
