@@ -5,7 +5,7 @@
 #
 # 1. Downloads every file of the draft release and checks each against its SHA256SUMS: every file is
 #    listed, every listed file is there, every hash matches.
-# 2. Signs SHA256SUMS with the owner's key and the trusted comment "phoecord <version>", which
+# 2. Signs SHA256SUMS with the owner's key and the trusted comment "mugcord <version>", which
 #    installed copies require (crates/phoecord-installer/src/update.rs, `trusted_comment`).
 # 3. Verifies the signature with the public key committed in this tree, uploads SHA256SUMS.minisig
 #    and publishes the release. Installed copies only see published releases, and refuse one
@@ -45,7 +45,7 @@ $names = @($info.assets | ForEach-Object { $_.name })
 if ($names -contains 'SHA256SUMS.minisig') { throw "$Tag already has SHA256SUMS.minisig" }
 if ($names -notcontains 'SHA256SUMS') { throw "$Tag has no SHA256SUMS" }
 
-$dir = Join-Path ([System.IO.Path]::GetTempPath()) "phoecord-sign-$Tag"
+$dir = Join-Path ([System.IO.Path]::GetTempPath()) "mugcord-sign-$Tag"
 if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
 New-Item -ItemType Directory $dir | Out-Null
 Write-Host "downloading $($names.Count) files of $Tag to $dir"
@@ -73,7 +73,7 @@ if ($bad) { throw ("refusing to sign:`n  " + ($bad -join "`n  ")) }
 Write-Host "all $($listed.Count) files match SHA256SUMS"
 
 $sig = "$sums.minisig"
-& $minisign -S -s $SecretKey -m $sums -x $sig -t "phoecord $version"
+& $minisign -S -s $SecretKey -m $sums -x $sig -t "mugcord $version"
 if ($LASTEXITCODE -ne 0) { throw 'minisign -S failed' }
 & $minisign -V -p $pub -m $sums -x $sig
 if ($LASTEXITCODE -ne 0) { throw "the signature does not verify with $pub (wrong secret key?)" }

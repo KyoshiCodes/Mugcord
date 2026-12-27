@@ -32,7 +32,7 @@ confirm-body = Forgets every deleted message and edit history Message Logger kep
 confirm-clear = Clear
 confirm-cancel = Cancel
 cleared = Message logs cleared.
-log-not-cleared = { $file } could not be deleted. The reason is in phoecord.log.
+log-not-cleared = { $file } could not be deleted. The reason is in mugcord.log.
 none-to-clear = No deleted messages of this user to clear.
 
 # Lines under a message, written into its text where the row cannot draw them

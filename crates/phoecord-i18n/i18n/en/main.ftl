@@ -27,14 +27,14 @@ cli-intro =
     Most people want the installer app (Mugcord.app on a Mac, the Mugcord setup on Windows), not this program.
 
     Commands for the command line:
-      phoecord setup     set Mugcord up (certificate, autostart)
-      phoecord launch    start Discord through Mugcord
-      phoecord run       run only the proxy, in this window
-      phoecord --help    all commands
+      mugcord setup     set Mugcord up (certificate, autostart)
+      mugcord launch    start Discord through Mugcord
+      mugcord run       run only the proxy, in this window
+      mugcord --help    all commands
 
-cli-setup-done = Done. Quit Discord fully, then start it with `phoecord launch`.
-cli-uninstall-done = Mugcord is removed. Restart Discord without `phoecord launch`.
-cli-uninstall-incomplete = some steps could not be undone; they stay in install.log, run `phoecord uninstall` again
+cli-setup-done = Done. Quit Discord fully, then start it with `mugcord launch`.
+cli-uninstall-done = Mugcord is removed. Restart Discord without `mugcord launch`.
+cli-uninstall-incomplete = some steps could not be undone; they stay in install.log, run `mugcord uninstall` again
 cli-setup-steps = { $count } new install step(s) recorded in install.log
 cli-uninstall-removed = removed  { $what }
 cli-uninstall-kept = kept     { $what }
@@ -62,7 +62,7 @@ cmd-untrust = Remove the local CA from those stores
 cmd-plugins = List plugins and whether they are on
 cmd-enable = Switch a plugin on
 cmd-disable = Switch a plugin off
-cmd-toggle = Flip a plugin (e.g. `phoecord toggle game_activity_toggle`)
+cmd-toggle = Flip a plugin (e.g. `mugcord toggle game_activity_toggle`)
 cmd-log = Show the newest deleted and edited messages kept by message_logger
 cmd-import-vencord = Switch on the Mugcord plugins that match your enabled Vencord / Vesktop / Equicord plugins
 cmd-selftest = Check everything works against the real Discord (no login needed)
@@ -91,9 +91,9 @@ cli-client-exited = Discord exited ({ $status })
 cli-err-listen = listening on { $listen }
 cli-err-start-discord = starting Discord
 cli-err-also-inject-missing = { $path } (from --also-inject or [phoenix] also_inject in config.toml) does not exist; Discord Phoenix was not started
-cli-err-no-discord-linux = no Discord found on PATH; pass the command: phoecord launch -- /path/to/discord
-cli-err-no-discord-windows = no Discord found in %LOCALAPPDATA%; pass the command: phoecord launch -- C:\path\to\Discord.exe
-cli-err-no-discord-macos = no Discord found in /Applications; pass the command: phoecord launch -- /path/to/Discord
+cli-err-no-discord-linux = no Discord found on PATH; pass the command: mugcord launch -- /path/to/discord
+cli-err-no-discord-windows = no Discord found in %LOCALAPPDATA%; pass the command: mugcord launch -- C:\path\to\Discord.exe
+cli-err-no-discord-macos = no Discord found in /Applications; pass the command: mugcord launch -- /path/to/Discord
 cli-error-prefix = error
 cli-warning-prefix = warning
 
@@ -101,7 +101,7 @@ cli-warning-prefix = warning
 cli-plugin-on = on
 cli-plugin-off = off
 cli-plugins-vencord = (Vencord: { $name })
-cli-no-such-plugin = no plugin named { $name } (see `phoecord plugins`)
+cli-no-such-plugin = no plugin named { $name } (see `mugcord plugins`)
 cli-plugin-state-on = { $name }: on
 cli-plugin-state-off = { $name }: off
 cli-gateway-note = (gateway plugin: takes effect when Discord reconnects; Ctrl+R in Discord does that)
@@ -121,7 +121,7 @@ plugin-desc-better_upload_button = A click on "+" opens the file dialog; Shift+c
 plugin-desc-silent_typing = Your typing indicator is never sent
 plugin-desc-clear_urls = Strip tracking parameters from links you send
 plugin-desc-unindent = Strip shared indentation from code blocks you send
-plugin-desc-voice_messages = Record a voice message, or send an .ogg file as one, with /phoecord voicemessage
+plugin-desc-voice_messages = Record a voice message, or send an .ogg file as one, with /mugcord voicemessage
 plugin-desc-voice_download = Download voice messages from the message menu
 plugin-desc-bigger_stream_preview = Opens a stream's preview at a large size from the user menu (Phoenix)
 plugin-desc-message_click_actions = Hold Backspace and click to delete, double click to edit or reply (Phoenix)
@@ -138,7 +138,7 @@ plugin-desc-better_folders = Server folders at the top of the server list (Phoen
 plugin-desc-account_panel_server_profile = Right click your account panel to view your profile for the current server (Phoenix)
 plugin-desc-call_timer = Shows how long you have been in a voice call (Phoenix)
 plugin-desc-volume_booster = Volume above 200% on Phoenix; your account is never sent more than 200%
-plugin-desc-review_db = Read the reviews people left on a user with /phoecord reviews
+plugin-desc-review_db = Read the reviews people left on a user with /mugcord reviews
 plugin-desc-translate = Translate messages, and optionally everything you send
 plugin-desc-dearrow = Less sensational YouTube embed titles and thumbnails (DeArrow)
 plugin-desc-fix_images_quality = Load attached images at their original quality
@@ -156,7 +156,7 @@ plugin-desc-gif_provider_switcher = Search GIFs on Tenor or Giphy instead of Kli
 plugin-desc-gif_names = Name your GIFs so :name: in a message sends them
 plugin-desc-server_list_indicators = Online friend and server counts under Home in the server list
 plugin-desc-friend_invites = Create, list and revoke friend invite links with commands
-plugin-desc-petpet = Make a headpat GIF of an avatar or picture with /phoecord petpet
+plugin-desc-petpet = Make a headpat GIF of an avatar or picture with /mugcord petpet
 plugin-desc-custom_commands = Your own text snippets with arguments, sent with a command
 plugin-desc-spotify_share_commands = Share your current Spotify track, album or artist with a command
 plugin-desc-view_raw = View the raw JSON of a message, channel, server, role or user
@@ -193,7 +193,7 @@ plugin-desc-permissions_viewer = What users, channels and roles are allowed to d
 plugin-desc-unsuppress_embeds = Show the embeds of a message again, or hide them
 plugin-desc-music_rich_presence = Rich Presence for what you scrobble to Last.fm or ListenBrainz
 plugin-desc-custom_rpc = Add a fully custom Rich Presence to your profile
-plugin-desc-commands = The /phoecord slash command: plugins, toggle
+plugin-desc-commands = The /mugcord slash command: plugins, toggle
 plugin-desc-i_love_spam = Do not hide messages from 'likely spammers'
 plugin-desc-no_blocked_messages = Hide all blocked/ignored messages from chat completely
 plugin-desc-no_reply_mention = Disables reply pings by default
@@ -246,7 +246,7 @@ plugin-desc-voice_chat_utilities = Move, mute, deafen or disconnect everyone in 
 plugin-desc-voice_channel_log = See who joined, left, moved or streamed in a voice channel, from its menu
 plugin-desc-voice_rejoin = Join your last voice channel again after Discord restarted or crashed
 plugin-desc-wait_for_slot = Tells you when a full voice channel has room again
-plugin-desc-voice_time_machine = Keeps the last minutes of a call in memory and saves them with a click, a hotkey or /phoecord voicereplay (Phoenix, Windows only)
+plugin-desc-voice_time_machine = Keeps the last minutes of a call in memory and saves them with a click, a hotkey or /mugcord voicereplay (Phoenix, Windows only)
 plugin-desc-rmcord = Delete your own messages in bulk
 plugin-desc-silent_delete = Replace a message, then delete it, so loggers keep the replacement
 plugin-desc-quest_master = Complete Discord Quests automatically
@@ -380,7 +380,7 @@ cli-uninstall-stopped = stopped  Mugcord proxy (process { $pid })
 cli-uninstall-stop-failed = could not stop a running Mugcord proxy: { $why }
 cli-arg-channel = Which Discord to start: stable, ptb, canary or phoenix (needed when more than one is installed; Phoenix is only started when named)
 cli-err-channel-not-installed = Discord { $channel } is not installed
-cli-err-phoenix-not-installed = Discord Phoenix is not installed. Install it with: phoecord phoenix install (or the Install tab of the Mugcord app). Mugcord looks for it in %LOCALAPPDATA%\DiscordPhoenix\app; if yours is elsewhere: phoecord launch -- C:\path\to\Discord.exe
+cli-err-phoenix-not-installed = Discord Phoenix is not installed. Install it with: mugcord phoenix install (or the Install tab of the Mugcord app). Mugcord looks for it in %LOCALAPPDATA%\DiscordPhoenix\app; if yours is elsewhere: mugcord launch -- C:\path\to\Discord.exe
 cli-err-phoenix-build-missing = Discord Phoenix build { $version } is not on this PC, so nothing was started. Builds here: { $builds }. Pass one of them to --build, or --build latest for the newest of the release.
 cli-err-phoenix-client-missing = there is no Discord Phoenix in { $dir }, so nothing was started. Pass the folder of a Phoenix install or of a build in DiscordPhoenix\phoecord-builds.
 cli-err-phoenix-build-conflict = --client is Discord Phoenix build { $client } but --build asks for { $build }; pass one of them.
@@ -391,10 +391,10 @@ cli-err-port-taken = { $listen } is used by another program, not by Mugcord. Clo
 cli-start-failed-log = Details are in the log: { $path }
 cli-arg-setup-channel = Add a Start-menu shortcut that starts this Discord through Mugcord: stable, ptb, canary or phoenix (default: the only one installed, Phoenix excluded)
 cli-shortcut-created = shortcut "{ $name }" added: { $path }
-cli-shortcut-unsupported = No shortcut on this system; start Discord with `phoecord launch --channel { $channel }`.
+cli-shortcut-unsupported = No shortcut on this system; start Discord with `mugcord launch --channel { $channel }`.
 cli-shortcut-skipped = No shortcut added: { $why }
-cli-warn-ca-untrusted = Warning: the local CA ({ $path }) is not in your trust store, so Discord will not connect through Mugcord and may keep restarting. Run `phoecord trust` (or `phoecord setup`) to fix it.
-cli-err-phoenix-ca-untrusted = Discord was not started: it goes through Mugcord's proxy on this launch, but the local CA ({ $path }) is not in your trust store, so it could not connect. Run `phoecord trust` (or `phoecord setup`), then launch again.
+cli-warn-ca-untrusted = Warning: the local CA ({ $path }) is not in your trust store, so Discord will not connect through Mugcord and may keep restarting. Run `mugcord trust` (or `mugcord setup`) to fix it.
+cli-err-phoenix-ca-untrusted = Discord was not started: it goes through Mugcord's proxy on this launch, but the local CA ({ $path }) is not in your trust store, so it could not connect. Run `mugcord trust` (or `mugcord setup`), then launch again.
 
 # Installer window (1.4.3)
 gui-tab-install = Install
@@ -424,7 +424,7 @@ gui-install-action = Install Mugcord
 gui-open-action = Open { $name }
 gui-add-action = Add to { $name }
 gui-install-hint = Takes a few seconds. Your system may ask you to confirm the certificate.
-gui-open-hint = The menu shortcut "(PhoeCord)" opens it the same way.
+gui-open-hint = The menu shortcut "(Mugcord)" opens it the same way.
 gui-repair = Repair
 gui-uninstall = Uninstall
 gui-repair-banner-title = Mugcord needs a repair
@@ -479,7 +479,7 @@ gui-back = Back
 gui-done = Done
 gui-ready-title = Mugcord is ready
 gui-ready-title-repair = Repaired
-gui-ready-sub = Open { $name } from here or from its "(PhoeCord)" menu shortcut.
+gui-ready-sub = Open { $name } from here or from its "(Mugcord)" menu shortcut.
 gui-ready-sub-plain = Open Discord from this window once it is installed.
 gui-removing-title = Removing Mugcord
 gui-removing-sub = Stopping the proxy and undoing every step it made.
@@ -643,26 +643,26 @@ gui-credits-anime = NotAnotherAnimeTheme: by puckzxz (Unlicense)
 cli-step-loader-wanted = loader opt-in for Discord { $channel }
 cli-step-loader-copy = loader DLL { $path }
 cli-kept-not-ours = changed by another program, left in place
-cli-arg-setup-loader = Also install the native loader (version.dll) into the chosen Discord; Windows only. Every `phoecord launch` and autostart puts it back after a Discord update
+cli-arg-setup-loader = Also install the native loader (version.dll) into the chosen Discord; Windows only. Every `mugcord launch` and autostart puts it back after a Discord update
 cli-loader-installed = loader installed for Discord { $channel }: { $path }
 cli-loader-up-to-date = loader for Discord { $channel } is already in place: { $path }
 cli-loader-foreign = loader not installed for Discord { $channel }: { $path } belongs to another program, so Mugcord leaves it alone. Remove or rename it yourself if you want the Mugcord loader there.
-cli-loader-source-missing = loader not installed for Discord { $channel }: { $path } is missing (it ships next to the phoecord program)
+cli-loader-source-missing = loader not installed for Discord { $channel }: { $path } is missing (it ships next to the mugcord program)
 cli-loader-no-build = loader not installed for Discord { $channel }: no app-x.y.z build in { $path }
-cli-loader-injected = Discord { $channel } needs no copy of the loader: `phoecord launch` injects { $path }
-cli-loader-nothing-to-inject = loader not available for Discord Phoenix: no file at { $beside } or { $installed } (`phoecord launch` injects it)
+cli-loader-injected = Discord { $channel } needs no copy of the loader: `mugcord launch` injects { $path }
+cli-loader-nothing-to-inject = loader not available for Discord Phoenix: no file at { $beside } or { $installed } (`mugcord launch` injects it)
 cli-loader-failed = loader for Discord { $channel } could not be put in place: { $why }
 cli-loader-unsupported = The loader is Windows-only; nothing was installed.
 cli-loader-skipped = No loader installed: { $why }
 cli-loader-check-failed = could not check the loader: { $why }
 
-# phoecord dev console (1.3.9)
+# mugcord dev console (1.3.9)
 cmd-dev = Tools for plugin authors
 cmd-dev-console = Attach to the running proxy: live plugin logs, events, verdicts and timings, with commands to toggle, reload and replay
 cli-arg-dev-console-filter = Show only events whose name or route contains this text (for example MESSAGE_CREATE or /channels)
 cli-arg-dev-console-plugin = Show only this plugin's log lines and events
-cli-dev-err-no-token = No dev token at { $path }. Start the proxy first (`phoecord run`), then open the console again.
-cli-dev-err-connect = Could not reach the proxy at { $listen }: { $why }. Is `phoecord run` running?
+cli-dev-err-no-token = No dev token at { $path }. Start the proxy first (`mugcord run`), then open the console again.
+cli-dev-err-connect = Could not reach the proxy at { $listen }: { $why }. Is `mugcord run` running?
 cli-dev-err-token = The proxy refused the dev token. It was probably restarted: open the console again.
 cli-dev-err-status = The proxy answered { $status }.
 cli-dev-attached = Attached to Mugcord { $version } at { $listen }, { $count } plugins. Type `help` for commands, `quit` to leave.
@@ -693,7 +693,7 @@ cli-dev-help =
     plugin [id]                 show only this plugin (no id: all)
     help, quit
 
-# phoecord dev watch (task 1.3.10)
+# mugcord dev watch (task 1.3.10)
 cmd-dev-watch = Rebuild a plugin when its sources change and hot-reload it in the running proxy
 cli-arg-dev-watch-source = The plugin's source folder (with Cargo.toml and plugin.toml)
 cli-arg-dev-watch-plugins_dir = Install into this folder instead of the plugins folder of the data folder
@@ -709,7 +709,7 @@ dev-build-failed = build failed: { $why }
 dev-installed = Installed (build { $build } ms, copy { $copy } ms); the running Mugcord reloads it by itself
 dev-install-failed = could not install the build: { $why }
 
-# phoecord dev inspect-pe (task 2.1.2)
+# mugcord dev inspect-pe (task 2.1.2)
 cmd-dev-inspect-pe = Inspect a PE executable (read-only): imported DLLs, DLL search restrictions, TLS callbacks and the section layout
 cli-arg-dev-inspect-pe-file = The PE executable to inspect (for example Discord.exe)
 cli-arg-dev-inspect-pe-functions = List the imported function names of every DLL, not only the counts
@@ -735,7 +735,7 @@ dev-pe-tls = TLS directory: { $present }, callbacks: { $count } (RVA: { $list })
 dev-pe-sections = Sections ({ $count })
 dev-pe-sections-head =   name       virt addr  virt size  raw offset   raw size  flags
 
-# phoecord dev record-fixtures (task 2.1.10)
+# mugcord dev record-fixtures (task 2.1.10)
 cmd-dev-record-fixtures = Record decoded gateway events as test fixtures: a proxy with no plugins, which saves one file per event
 cli-arg-dev-record-fixtures-out = A folder outside any repository; the files in it hold personal data until they are scrubbed
 cli-arg-dev-record-fixtures-channel = Start this Discord client through the recording proxy (stable, ptb, canary, phoenix)
@@ -743,25 +743,25 @@ cli-arg-dev-record-fixtures-command = Or start this program through it, such as 
 dev-record-listening = Recording on { $listen } into { $path }. Use a throwaway account. Press Ctrl+C when done.
 dev-record-done = Recording stopped. The files in { $path } hold personal data: scrub them, then delete the folder.
 dev-record-err-in-repo = the recording folder must be outside the git repository { $path }: recorded files hold personal data
-dev-record-err-port = { $listen } is already in use; stop the running Mugcord first (`phoecord stop`)
+dev-record-err-port = { $listen } is already in use; stop the running Mugcord first (`mugcord stop`)
 
-# Launcher injection (2.1.7 prototype): `phoecord dev inject <exe>`.
+# Launcher injection (2.1.7 prototype): `mugcord dev inject <exe>`.
 dev-inject-err-no-dll = loader DLL not found at { $path }
 dev-inject-err-no-exe = { $path } does not exist
 dev-inject-err-spawn = cannot start { $exe } suspended
 dev-inject-err-queue = cannot queue LoadLibraryW for { $dll }
 dev-inject-err-resume = cannot resume the suspended thread
-dev-inject-err-windows-only = phoecord dev inject is Windows-only
+dev-inject-err-windows-only = mugcord dev inject is Windows-only
 dev-inject-ok = injected into pid { $pid } in { $ms } ms
 
-# Plugin catalog (1.3.11): `phoecord install | update | remove | catalog`, and the Catalog list in the window.
+# Plugin catalog (1.3.11): `mugcord install | update | remove | catalog`, and the Catalog list in the window.
 cmd-install = Install a plugin from the catalog by id, or from an https:// link to a .zip
 cmd-update = Update catalog plugins that have a newer version (all, or the one given)
 cmd-remove = Remove an installed plugin package (`uninstall` undoes `setup`)
 cmd-catalog = List the community plugin catalog and what is installed
-cli-arg-install-target = A catalog id (see `phoecord catalog`), an https:// link to a .zip, or a path to a package
+cli-arg-install-target = A catalog id (see `mugcord catalog`), an https:// link to a .zip, or a path to a package
 cli-arg-update-id = Only this plugin (default: every catalog plugin with an update)
-cli-arg-remove-id = The plugin's id (see `phoecord plugins`)
+cli-arg-remove-id = The plugin's id (see `mugcord plugins`)
 cli-arg-yes = Do not ask: you have read what the plugin asks for and accept it
 cli-cat-reading = Reading the catalog…
 cli-cat-failed = Could not read the catalog: { $why }
@@ -770,7 +770,7 @@ cli-cat-state-installed = installed
 cli-cat-state-update = update { $from } -> { $to }
 cli-cat-state-new = not installed
 cli-cat-line = { $id }  { $version }  { $name } by { $author }  [{ $state }]
-cli-cat-not-found = No plugin "{ $id }" in the catalog (see `phoecord catalog`).
+cli-cat-not-found = No plugin "{ $id }" in the catalog (see `mugcord catalog`).
 cli-cat-err-hash = The download does not match the hash the catalog lists and was refused. Nothing was installed.
 cli-cat-err-mismatch = The package is not what the catalog lists: { $why }. Nothing was installed.
 cli-cat-err-index = The catalog is not valid: { $why }.
@@ -789,7 +789,7 @@ cli-update-done = Updated { $name } to { $version }; its data and its on/off swi
 cli-update-none = Everything installed from the catalog is up to date.
 cli-update-available = { $id }: { $from } -> { $to }
 cli-remove-done = Removed { $id }.
-cli-remove-missing = No installed plugin package named { $id } (see `phoecord plugins`).
+cli-remove-missing = No installed plugin package named { $id } (see `mugcord plugins`).
 gui-plugins-browse = Browse catalog
 gui-plugins-vencord = Import from Vencord
 gui-vencord-title = Import plugins from Vencord
@@ -820,7 +820,7 @@ gui-pkg-err-catalog-mismatch = The package is not what the catalog lists: { $why
 gui-pkg-err-index = The catalog is not valid: { $why }.
 gui-pkg-err-not-in-catalog = That plugin is no longer in the catalog.
 
-# phoecord check (task 2.2.6)
+# mugcord check (task 2.2.6)
 cmd-check = Check which signatures of a client build are found in its exe (read-only)
 cli-arg-check-exe = The client executable to check (for example Discord.exe)
 cli-arg-check-signatures = Folder with the signature tables, *.toml (default: signatures)
@@ -858,7 +858,7 @@ cli-sigs-runtime = Plugin targets, table names, view renders and startup checks 
 cli-sigs-optional = Optional (a build may do without; fails nothing): { $found } of { $total }
 cli-sigs-total = Total: { $found } of { $total } needed
 
-# phoecord signatures (task 2.2.10)
+# mugcord signatures (task 2.2.10)
 cmd-signatures = Update the signature files the loader reads (hot-fix, Windows)
 cmd-signatures-install = Check signature files (*.toml) and put them where the loader reads them
 cli-arg-signatures-install-source = A signature file, or a folder with *.toml files
@@ -895,16 +895,16 @@ cmd-theme-icons-use = Use a pack
 cli-arg-theme-icons-use-id = The pack's id from the list, or `none` for Discord's own icons
 cmd-theme-icons-remove = Delete a pack
 cli-arg-theme-icons-remove-id = The pack's id from the list
-cli-icons-installed = Icon pack { $id } is installed, icons: { $count }. Use it with `phoecord theme icons use { $id }`.
+cli-icons-installed = Icon pack { $id } is installed, icons: { $count }. Use it with `mugcord theme icons use { $id }`.
 cli-icons-refused = Left out: { $name } ({ $why })
 cmd-theme-elements = Record the element IDs Discord lays out, to port a CSS theme's element rules: `on`, `off`, `dump`, `reset` or `tree` (Phoenix with Mugcord's loader running)
 cli-arg-theme-elements-action = on: start recording; off: stop, keeping what was recorded; dump: write and show it; reset: forget it; tree: write it and show it as a tree with each container's bounds, place and style
 cli-arg-theme-elements-out = Copy the dump to this file too
 cli-arg-theme-elements-under = With `tree`: only what is under this element ID (`app-body`)
-cli-elements-no-answer = Discord's loader did not answer: is Discord Phoenix running through Mugcord (`phoecord launch --channel phoenix`)?
-cli-elements-no-answer-on = Discord's loader did not answer. Recording starts when Discord Phoenix runs through Mugcord (`phoecord launch --channel phoenix`); `phoecord theme elements off` stops it.
+cli-elements-no-answer = Discord's loader did not answer: is Discord Phoenix running through Mugcord (`mugcord launch --channel phoenix`)?
+cli-elements-no-answer-on = Discord's loader did not answer. Recording starts when Discord Phoenix runs through Mugcord (`mugcord launch --channel phoenix`); `mugcord theme elements off` stops it.
 cli-elements-off = The element ID recorder is off in this Discord: { $why }
-cli-elements-on = Recording. Open the screens you want (Home, a server, DMs, settings), then `phoecord theme elements dump`.
+cli-elements-on = Recording. Open the screens you want (Home, a server, DMs, settings), then `mugcord theme elements dump`.
 cli-elements-stopped = Recording stopped; what was recorded is kept until `reset`.
 cli-elements-reset = What was recorded is forgotten.
 cli-elements-recording = Recording is on. Times laid out, then the path from the window's root (`div` is a container without an ID):
@@ -928,7 +928,7 @@ cli-signatures-builtin-replaced = built in: build { $build }, { $count } signatu
 cli-signatures-hotfix = hot-fix { $file }: { $builds }
 cli-signatures-broken = { $file }: skipped by the loader: { $why }
 
-# phoecord upgrade / stop (task 2.4.5)
+# mugcord upgrade / stop (task 2.4.5)
 cmd-stop = Stop the running Mugcord proxy of this install
 cmd-upgrade = Check for a new Mugcord release now and download it (it is installed at the next start)
 cli-stop-none = No Mugcord proxy is running
@@ -940,7 +940,7 @@ cli-resume-launch-none = Nothing to start: no launch is waiting for an update
 cli-upgrade-failed = The update could not be installed: { $why }
 cli-upgrade-use-window = Mugcord { $version } is downloaded. Open the Mugcord window to install it (it asks for your password)
 cli-upgrade-up-to-date = Mugcord { $version } is the newest release
-cli-upgrade-ready = Mugcord { $version } is downloaded and checked against SHA256SUMS. It is installed the next time you start Discord through Mugcord while no Discord runs, or when the Mugcord window or `phoecord run` starts
+cli-upgrade-ready = Mugcord { $version } is downloaded and checked against SHA256SUMS. It is installed the next time you start Discord through Mugcord while no Discord runs, or when the Mugcord window or `mugcord run` starts
 cli-upgrade-auto-off = Automatic updates are off (`[update] auto = false` in config.toml), so it waits until you turn them on or install it yourself
 cli-upgrade-manual = Mugcord { $version } is out. This copy is not updated automatically; download it from { $page }
 cli-upgrade-refused = the update was refused: { $why }
@@ -954,8 +954,8 @@ gui-settings-update-checking = Checking…
 gui-settings-update-uptodate = Mugcord is up to date ({ $version }).
 gui-settings-update-available = Mugcord { $version } is available.
 gui-settings-update-now = Update now
-gui-settings-update-portable = PhoeCord Portable is updated by its launcher, not from this window.
-gui-portable-note = Portable mode: Mugcord writes nothing to this PC, so this is off. Open Discord from this window or from the PhoeCord Portable launcher.
+gui-settings-update-portable = Mugcord Portable is updated by its launcher, not from this window.
+gui-portable-note = Portable mode: Mugcord writes nothing to this PC, so this is off. Open Discord from this window or from the Mugcord Portable launcher.
 gui-settings-update-check-failed = The check failed: { $why }
 gui-settings-update-switch = Install updates automatically
 gui-settings-update-version = This is Mugcord { $version }.
@@ -970,7 +970,7 @@ gui-splash-failed = The update did not install. Starting Discord anyway.
 
 ## The supported Discord build (2.4.22)
 gui-dbuild-here-title = Builds on this PC
-gui-dbuild-here-hint = Builds of one release share one data folder, so a new build keeps you signed in. "Open Discord" and phoecord launch follow the release above unless one build is the default; Start opens any of them (close the running one first).
+gui-dbuild-here-hint = Builds of one release share one data folder, so a new build keeps you signed in. "Open Discord" and mugcord launch follow the release above unless one build is the default; Start opens any of them (close the running one first).
 gui-dbuild-here-installed = Installed: { $version }
 gui-dbuild-here-beside = Kept beside it: { $version }
 gui-dbuild-here-start = Start
@@ -984,7 +984,7 @@ gui-dbuild-latest-failed = { $channel }: not read ({ $why })
 gui-dbuild-channel-stable = Stable
 gui-dbuild-channel-canary = Canary
 gui-phoenix-early-title = Have Phoenix early access?
-gui-phoenix-early-hint = Open Discord, then User Settings, Phoenix, Switch to Phoenix. Discord restarts into Phoenix. Then start Discord through the Discord Phoenix (PhoeCord) shortcut, or press Check again here and Open.
+gui-phoenix-early-hint = Open Discord, then User Settings, Phoenix, Switch to Phoenix. Discord restarts into Phoenix. Then start Discord through the Discord Phoenix (Mugcord) shortcut, or press Check again here and Open.
 gui-client-phoenix-elsewhere = Discord Phoenix (installed somewhere else)
 gui-phoenix-install-title = No Phoenix page in your settings? Install it with Mugcord
 gui-phoenix-install-hint = Discord Phoenix is not on this PC. Mugcord downloads Discord's own package, checks its SHA-256, installs it where Discord would, and adds shortcuts that open it through Mugcord.
@@ -1014,7 +1014,7 @@ gui-dbuild-err-disk = Not enough disk space. The download and its files need abo
 gui-dbuild-err-server = Discord's server sent an unexpected answer. Try again later.
 gui-dbuild-err-refused = The list of supported builds names a package Mugcord does not accept. Update Mugcord.
 gui-dbuild-err-other = The download could not be prepared: { $why }
-# Phoenix transport choice (task 2.2.8): `phoecord launch --channel phoenix [--transport ...]`
+# Phoenix transport choice (task 2.2.8): `mugcord launch --channel phoenix [--transport ...]`
 cli-arg-transport = How Discord Phoenix carries its traffic: auto (default: in-process when the check finds every hook, else through the proxy), proxy or in-process; overrides [phoenix] transport in config.toml
 cli-arg-build = Which Discord Phoenix build to start: latest (download the newest build of the release, then start it), installed, or a version kept beside the installed one (overrides [phoenix] build in config.toml)
 cmd-phoenix = Discord Phoenix on this PC
@@ -1022,7 +1022,7 @@ cmd-phoenix-install = Install Discord Phoenix on a PC that does not have it, wit
 cli-arg-phoenix-install-release = stable (default) or canary
 cli-arg-phoenix-install-accept_terms = Accept Mugcord's terms without asking
 cli-phoenix-install-there = Discord Phoenix is already installed in { $path }
-cli-phoenix-installed = Discord Phoenix { $version } is installed in { $path }. Open it with the "Discord Phoenix (PhoeCord)" shortcut or: phoecord launch --channel phoenix
+cli-phoenix-installed = Discord Phoenix { $version } is installed in { $path }. Open it with the "Discord Phoenix (Mugcord)" shortcut or: mugcord launch --channel phoenix
 cli-arg-release = Which Discord Phoenix release to follow: stable (default) or canary; overrides [phoenix] release in config.toml
 cmd-phoenix-update = Download the newest build of a Discord Phoenix release for the next start
 cmd-resume-launch = Start Discord the way the launch that handed over to a Mugcord update asked (the setup runs it)
@@ -1034,7 +1034,7 @@ cli-phoenix-update-busy = Discord Phoenix: another download is running
 cli-phoenix-update-failed = Warning: the newest Discord Phoenix { $release } build could not be downloaded: { $why }
 cli-phoenix-none-of-release = Discord Phoenix: no { $release } build on this PC; starting the installed build
 cli-phoenix-release-not-followed = Discord Phoenix: --release { $release } is not followed. Discord itself installed Phoenix here and chooses its build, so { $has } { $version } starts. For { $release }, name its folder: --client <folder>
-cli-phoenix-release-phoenix-only = --release { $release } is for Discord Phoenix; ordinary Discord starts. For Phoenix: phoecord launch --channel phoenix --release { $release }
+cli-phoenix-release-phoenix-only = --release { $release } is for Discord Phoenix; ordinary Discord starts. For Phoenix: mugcord launch --channel phoenix --release { $release }
 cli-phoenix-held-back = Discord Phoenix: build { $new } did not pass Mugcord's check, staying on { $version }
 cli-phoenix-newest-gate-only = Discord Phoenix: build { $version } did not pass Mugcord's check and there is no earlier build that did, so it starts gate-only
 cli-phoenix-development = Discord Phoenix Development is not supported any more: Mugcord now follows Stable. Sign in once there; the Development build and its data stay on this PC
@@ -1073,7 +1073,7 @@ cli-phoenix-mac-in-process = Discord Phoenix (macOS): in-process was asked for, 
 cli-phoenix-mac-no-loader = Discord Phoenix (macOS): no loader at { $path }; started through the proxy without it
 cli-phoenix-mac-copy = Discord Phoenix (macOS): starting Mugcord's re-signed copy { $path } (Discord's own app is not changed; the copy may ask you to log in once)
 cli-phoenix-mac-copy-failed = Discord Phoenix (macOS): could not make the re-signed copy ({ $why }); started through the proxy without the loader. If macOS says "Operation not permitted", allow Mugcord in System Settings → Privacy & Security → Full Disk Access
-cli-err-phoenix-mac-ca-untrusted = Discord was not started: it goes through Mugcord's proxy, but macOS does not trust Mugcord's local CA ({ $path }), so it could not connect. Run `phoecord trust` in Terminal and enter your Mac password when macOS asks, then launch again.
+cli-err-phoenix-mac-ca-untrusted = Discord was not started: it goes through Mugcord's proxy, but macOS does not trust Mugcord's local CA ({ $path }), so it could not connect. Run `mugcord trust` in Terminal and enter your Mac password when macOS asks, then launch again.
 cli-err-transport-phoenix-only = --transport in-process works only with --channel phoenix
 cli-err-in-process-windows-only = Discord Phoenix runs in-process only on Windows; use --transport auto or proxy
 cli-err-in-process-no-loader = Discord Phoenix cannot run in-process: there is no loader at { $path } (copy `phoecord_loader.dll` from `cargo build -p phoecord-loader --release` there as `version.dll`, or start the installed Mugcord)
@@ -1739,11 +1739,11 @@ gui-theme-electron-only-custom-css = Your custom CSS
 gui-theme-electron-only-background = The background (pick “Image” to carry it over)
 
 # early-access Phoenix
-cli-phoenix-install-early-access = Your Discord already has Phoenix (early access, { $path }): nothing to install. Open it with the "Discord Phoenix (PhoeCord)" shortcut
+cli-phoenix-install-early-access = Your Discord already has Phoenix (early access, { $path }): nothing to install. Open it with the "Discord Phoenix (Mugcord)" shortcut
 cli-phoenix-update-early-access = Discord Phoenix: only Mugcord's own install is updated by Mugcord; Discord updates its early-access Phoenix itself
 cli-phoenix-install-adopted = Discord Phoenix installed by Mugcord ({ $path }) is now listed as installed somewhere else: it keeps working as before
 cli-stable-is-phoenix = Discord in { $path } is switched to Phoenix in its settings: starting Discord Phoenix { $version } instead of the old Discord
-cli-early-access-setup = Discord Phoenix (early access) is set up: open it with the "Discord Phoenix (PhoeCord)" shortcut
+cli-early-access-setup = Discord Phoenix (early access) is set up: open it with the "Discord Phoenix (Mugcord)" shortcut
 
 # CLI: open Discord with Mugcord at sign-in (Windows)
 cmd-autostart = Start-up entries Mugcord manages
@@ -1751,10 +1751,10 @@ cmd-autostart-discord = Open Discord through Mugcord at sign-in instead of Disco
 cli-arg-autostart-discord-state = on: add Mugcord's start-up entry and take Discord's own away (they are put back by `off` and by `uninstall`); off: put them back
 cli-arg-autostart-discord-channel = Which Discord to open at sign-in: stable, ptb, canary or phoenix (default: the only one installed)
 cli-arg-setup-no-discord-autostart = Do not open Discord through Mugcord at sign-in (Windows; the default is to)
-cli-discord-autostart-enabled = Discord will open through Mugcord at sign-in. Turn it off with `phoecord autostart discord off`.
-cli-discord-autostart-enabled-removed = Discord will open through Mugcord at sign-in. Discord's own start-up entries taken away: { $removed }. `phoecord autostart discord off` (and `uninstall`) put them back.
+cli-discord-autostart-enabled = Discord will open through Mugcord at sign-in. Turn it off with `mugcord autostart discord off`.
+cli-discord-autostart-enabled-removed = Discord will open through Mugcord at sign-in. Discord's own start-up entries taken away: { $removed }. `mugcord autostart discord off` (and `uninstall`) put them back.
 cli-discord-autostart-off = Discord's own start-up entries are back; Mugcord no longer opens Discord at sign-in.
-cli-discord-autostart-opted-out = "Open Discord with Mugcord at sign-in" is off; turn it on with `phoecord autostart discord on`.
+cli-discord-autostart-opted-out = "Open Discord with Mugcord at sign-in" is off; turn it on with `mugcord autostart discord on`.
 cli-discord-autostart-unsupported = Opening Discord with Mugcord at sign-in works on Windows only for now.
 cli-step-discord-run-key = Run key value { $name } (Discord through Mugcord)
 cli-step-discord-run-key-removed = Discord's own Run key value { $name } (put back)
@@ -1770,12 +1770,12 @@ gui-settings-discord-autostart = Discord at sign-in
 gui-settings-discord-autostart-hint = At sign-in Discord starts through Mugcord, so plugins work from the first second. Discord's own start-up entry is taken away (and put back when you turn this off or uninstall). Applies to the Discord picked on the Install tab.
 gui-settings-discord-autostart-switch = Open Discord with Mugcord at sign-in
 gui-settings-desktop-shortcut = Desktop shortcut
-gui-settings-desktop-shortcut-hint = Keeps the "Discord Phoenix (PhoeCord)" shortcut on the desktop as well as the Start menu. Turn this off before deleting it from the desktop, or Mugcord puts it back on the next start.
+gui-settings-desktop-shortcut-hint = Keeps the "Discord Phoenix (Mugcord)" shortcut on the desktop as well as the Start menu. Turn this off before deleting it from the desktop, or Mugcord puts it back on the next start.
 gui-settings-desktop-shortcut-switch = Keep a shortcut on the desktop
 
-cli-autostart-portable = Autostart is not available in portable mode: PhoeCord Portable writes nothing to this PC, so it does not open at sign-in.
-cli-uninstall-portable = Portable mode: nothing was installed on this PC, so there is nothing to uninstall. To remove PhoeCord Portable, close Discord and delete its folder.
-cli-upgrade-portable = Portable mode: Mugcord does not update itself. Updates come from the PhoeCord Portable launcher.
+cli-autostart-portable = Autostart is not available in portable mode: Mugcord Portable writes nothing to this PC, so it does not open at sign-in.
+cli-uninstall-portable = Portable mode: nothing was installed on this PC, so there is nothing to uninstall. To remove Mugcord Portable, close Discord and delete its folder.
+cli-upgrade-portable = Portable mode: Mugcord does not update itself. Updates come from the Mugcord Portable launcher.
 
 # The "Mugcord themes" section of the themes tab: built-in and saved Phoenix themes.
 gui-pt-title = Mugcord themes
@@ -1803,7 +1803,7 @@ gui-theme-electron-tag = Electron only
 gui-theme-electron-tag-tip = Mugcord's native palette has no setting for this: it only works in Electron clients (Vencord, BetterDiscord) and in the exported CSS.
 gui-theme-identity-unsaved = Version, description and author go into the exported CSS only, not into a Mugcord theme.
 
-# Plugin list export and import (shared by the window and `phoecord plugins export|import`)
+# Plugin list export and import (shared by the window and `mugcord plugins export|import`)
 plist-line-on = { $id }: switch on
 plist-line-off = { $id }: switch off
 plist-line-setting = { $id }.{ $key }: { $old } -> { $new }
@@ -2252,5 +2252,5 @@ gui-android-bad-missing = A part that this phone needs is missing: { $file }. Ch
 gui-android-bad-older = These files are Discord { $files }, but the phone has the newer { $phone }. Android does not put an older one over it.
 gui-android-fitting = Checking whether Mugcord fits this Discord.
 gui-android-fit-new = Mugcord has not been tried on this version of Discord yet. Everything it needs is there, but if something does not work, tell us.
-gui-android-fit-no-page = Mugcord’s page in Discord’s settings does not work in this version. Switch plugins with /phoecord in a chat.
+gui-android-fit-no-page = Mugcord’s page in Discord’s settings does not work in this version. Switch plugins with /mugcord in a chat.
 gui-android-err-does-not-fit = Mugcord does not fit Discord { $version } yet. Install a newer Mugcord when there is one, and try again. (Missing: { $why })

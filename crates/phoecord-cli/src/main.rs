@@ -45,7 +45,7 @@ use std::time::{Duration, Instant};
 /// Help texts are set at run time by `help::localize`: clap wants `&'static str` here.
 #[derive(Parser)]
 #[command(
-    name = "phoecord",
+    name = "mugcord",
     version,
     disable_help_flag = true,
     disable_version_flag = true,
@@ -177,14 +177,14 @@ struct Launch {
 
 /// The folder a launch's client was picked by (`--client`), passed to the client so Phoenix's own
 /// restart (`phoecord launch --channel phoenix --after-exit`) picks the same one again.
-const ENV_CLIENT: &str = "PHOECORD_CLIENT";
+const ENV_CLIENT: &str = "MUGCORD_CLIENT";
 
 /// `phoecord plugins export|import`: the plugin list file.
 #[derive(Subcommand)]
 enum PluginsCmd {
     /// Write which plugins are on and their settings to a file.
     Export {
-        #[arg(value_name = "FILE", default_value = "phoecord-plugins.toml")]
+        #[arg(value_name = "FILE", default_value = "mugcord-plugins.toml")]
         file: std::path::PathBuf,
     },
     /// Read a plugin list file: show what would change, ask, then apply.
@@ -409,7 +409,7 @@ fn init_logs(data: &std::path::Path) {
         .init();
     if phoecord_core::portable::current().is_some() {
         tracing::info!(
-            "portable log: phoecord {} pid {} exe {} args {:?}",
+            "portable log: mugcord {} pid {} exe {} args {:?}",
             env!("CARGO_PKG_VERSION"),
             std::process::id(),
             std::env::current_exe()
@@ -423,7 +423,7 @@ fn init_logs(data: &std::path::Path) {
     }
     if phoecord_core::verbose::is_on(data) {
         tracing::info!(
-            "verbose logs on: phoecord {} ({} {}), pid {}",
+            "verbose logs on: mugcord {} ({} {}), pid {}",
             env!("CARGO_PKG_VERSION"),
             std::env::consts::OS,
             std::env::consts::ARCH,
@@ -452,7 +452,7 @@ fn main() {
     // Whether nobody sees what a failed start prints; asked before the command runs.
     let unseen = matches!(cli.cmd, Some(Cmd::Run | Cmd::Launch { .. })) && detach::is_hidden_copy();
     let background = matches!(cli.cmd, Some(Cmd::Run));
-    let (config, log) = (paths.config.clone(), paths.data.join("phoecord.log"));
+    let (config, log) = (paths.config.clone(), paths.data.join("mugcord.log"));
     if let Err(e) = dispatch(cli, paths, &resolved, &l10n) {
         if phoecord_core::portable::current().is_some() {
             tracing::error!("portable: stopped with an error: {e:#}");
@@ -513,12 +513,12 @@ fn notice_box(text: &str, error: bool) {
     }
     let body = if error {
         format!(
-            "{text}\n\nThe log to send: data\\phoecord\\portable.log (in the PhoeCord Portable folder)."
+            "{text}\n\nThe log to send: data\\mugcord\\portable.log (in the Mugcord Portable folder)."
         )
     } else {
         text.to_string()
     };
-    message_box("PhoeCord Portable", &body, error);
+    message_box("Mugcord Portable", &body, error);
 }
 
 /// A plain message box; returns when it is closed.

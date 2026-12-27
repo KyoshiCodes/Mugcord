@@ -152,7 +152,8 @@ pub fn select_proxy_pids(listing: &str, exes: &[PathBuf], os: Os, own: u32) -> V
 }
 
 /// The process ids in `listing` that run `warm-client`: of one of `exes`, or of the copy of an
-/// update that a setup unpacked (`<temp>\ns….tmp\warm-phoecord.exe`, `installer.nsi`).
+/// update that a setup unpacked (`<temp>\ns….tmp\warm-mugcord.exe`, `installer.nsi`, or the
+/// pre-rebrand `warm-phoecord.exe` from an install that is being updated).
 pub fn select_warming_pids(listing: &str, exes: &[PathBuf], temp: &Path, own: u32) -> Vec<u32> {
     let os = Os::Windows;
     let exes = normal_paths(exes, os);
@@ -160,7 +161,10 @@ pub fn select_warming_pids(listing: &str, exes: &[PathBuf], temp: &Path, own: u3
     let unpacked = |prog: &str| {
         prog.strip_prefix(temp.trim_end_matches('\\'))
             .and_then(|p| p.strip_prefix("\\ns"))
-            .and_then(|p| p.strip_suffix(".tmp\\warm-phoecord.exe"))
+            .and_then(|p| {
+                p.strip_suffix(".tmp\\warm-mugcord.exe")
+                    .or_else(|| p.strip_suffix(".tmp\\warm-phoecord.exe"))
+            })
             .is_some_and(|p| !p.contains('\\'))
     };
     let ours = |prog: &str| exes.iter().any(|e| e == prog) || unpacked(prog);
@@ -271,15 +275,17 @@ const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 const APPROVED_KEY: &str =
     r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 
-/// Lists the `phoecord.exe` processes (pid, tab, command line). In UTF-8: PowerShell prints in the
+/// Lists the `mugcord.exe` processes (pid, tab, command line), and a pre-rebrand `phoecord.exe`
+/// still running from an install that is being replaced. In UTF-8: PowerShell prints in the
 /// console code page otherwise, and a user name with non-Latin letters in the path never matches.
 const LIST_PROXIES: &str = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; \
-    Get-CimInstance Win32_Process -Filter \"Name='phoecord.exe'\" | \
+    Get-CimInstance Win32_Process -Filter \"Name='mugcord.exe' OR Name='phoecord.exe'\" | \
     ForEach-Object { \"$($_.ProcessId)`t$($_.CommandLine)\" }";
 
-/// [`LIST_PROXIES`] for what reads Discord ahead of its next start.
+/// [`LIST_PROXIES`] for what reads Discord ahead of its next start, including a pre-rebrand warm
+/// copy unpacked by an older setup.
 const LIST_WARMING: &str = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; \
-    Get-CimInstance Win32_Process -Filter \"Name='phoecord.exe' OR Name='warm-phoecord.exe'\" | \
+    Get-CimInstance Win32_Process -Filter \"Name='mugcord.exe' OR Name='phoecord.exe' OR Name='warm-mugcord.exe' OR Name='warm-phoecord.exe'\" | \
     ForEach-Object { \"$($_.ProcessId)`t$($_.CommandLine)\" }";
 
 fn run(cmd: &mut Command) -> Result<()> {

@@ -14,16 +14,20 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-/// `<local app data>/PhoeCord/loader.log`.
+/// `<local app data>/Mugcord/loader.log`.
 pub fn log_path(local_app_data: Option<OsString>) -> Option<PathBuf> {
     let base = PathBuf::from(local_app_data?);
-    (!base.as_os_str().is_empty()).then(|| base.join("PhoeCord").join("loader.log"))
+    (!base.as_os_str().is_empty()).then(|| {
+        base.join(phoecord_core::names::LOCAL_DIR)
+            .join("loader.log")
+    })
 }
 
 /// Mugcord's data folder on Linux, as `phoecord_transport::config::Paths::resolve` finds it:
-/// `$PHOECORD_DATA`, else `$XDG_DATA_HOME/phoecord` (an absolute one only, as the XDG spec and the
-/// `dirs` crate want), else `$HOME/.local/share/phoecord`. The loader runs inside the client, which
-/// `phoecord launch` started with its own environment, so both ends read the same variables.
+/// `$MUGCORD_DATA` (or the old `$PHOECORD_DATA`), else `$XDG_DATA_HOME/mugcord` (an absolute one
+/// only, as the XDG spec and the `dirs` crate want), else `$HOME/.local/share/mugcord`. The loader
+/// runs inside the client, which `mugcord launch` started with its own environment, so both ends
+/// read the same variables.
 pub fn linux_data_dir(
     phoecord_data: Option<OsString>,
     xdg_data_home: Option<OsString>,
@@ -38,29 +42,30 @@ pub fn linux_data_dir(
         Some(xdg) => xdg,
         None => set(home)?.join(".local").join("share"),
     };
-    Some(base.join("phoecord"))
+    Some(base.join(phoecord_core::names::CONFIG_DIR))
 }
 
-/// Mugcord's data folder on macOS (P.89), as the proxy finds it: `$PHOECORD_DATA`, else
-/// `$HOME/Library/Application Support/phoecord`.
+/// Mugcord's data folder on macOS (P.89), as the proxy finds it: `$MUGCORD_DATA` (or the old
+/// `$PHOECORD_DATA`), else `$HOME/Library/Application Support/mugcord`.
 pub fn mac_data_dir(phoecord_data: Option<OsString>, home: Option<OsString>) -> Option<PathBuf> {
     let set = |v: Option<OsString>| v.filter(|v| !v.is_empty()).map(PathBuf::from);
     set(phoecord_data).or_else(|| {
         set(home).map(|h| {
             h.join("Library")
                 .join("Application Support")
-                .join("phoecord")
+                .join(phoecord_core::names::CONFIG_DIR)
         })
     })
 }
 
 /// [`linux_data_dir`] (or [`mac_data_dir`] on macOS) from this process's environment.
 pub fn data_dir_from_env() -> Option<PathBuf> {
+    let data = phoecord_core::names::env("DATA");
     if cfg!(target_os = "macos") {
-        return mac_data_dir(std::env::var_os("PHOECORD_DATA"), std::env::var_os("HOME"));
+        return mac_data_dir(data, std::env::var_os("HOME"));
     }
     linux_data_dir(
-        std::env::var_os("PHOECORD_DATA"),
+        data,
         std::env::var_os("XDG_DATA_HOME"),
         std::env::var_os("HOME"),
     )
@@ -256,7 +261,7 @@ mod tests {
         assert_eq!(
             mac_data_dir(None, Some("/Users/u".into())),
             Some(std::path::PathBuf::from(
-                "/Users/u/Library/Application Support/phoecord"
+                "/Users/u/Library/Application Support/mugcord"
             ))
         );
         assert_eq!(

@@ -10,7 +10,7 @@ authors.workspace = true
 publish = false
 
 [[bin]]
-name = "phoecord-installer"
+name = "mugcord-installer"
 path = "src/main.rs"
 
 [build-dependencies]
@@ -60,10 +60,10 @@ workspace = true
 # Native installers (`cargo packager --release`, see scripts/package/README.md): the NSIS setup
 # .exe on Windows (the one Windows installer, ruling 2.4.5 Q1), Mugcord.app in a .dmg on macOS,
 # a .deb on Linux; the .rpm comes from `cargo generate-rpm` ([package.metadata.generate-rpm]
-# below, ruling Q2). Both binaries ship together: the window finds `phoecord` next to itself.
+# below, ruling Q2). Both binaries ship together: the window finds `mugcord` next to itself.
 [package.metadata.packager]
-product-name = "PhoeCord"
-identifier = "dev.phoecord.installer"
+product-name = "Mugcord"
+identifier = "dev.mugcord.installer"
 publisher = "Cheterin Group"
 copyright = "Copyright (C) 2026 Cheterin Group. GPL-3.0-or-later."
 category = "Utility"
@@ -76,22 +76,22 @@ binaries-dir = "../../target/release"
 # The loader is built everywhere so one command works on every OS; only the NSIS template ships it.
 before-packaging-command = "cargo build --release --locked -p phoecord-installer-gui -p phoecord-cli -p phoecord-loader"
 binaries = [
-    { path = "phoecord-installer", main = true },
-    { path = "phoecord", main = false },
+    { path = "mugcord-installer", main = true },
+    { path = "mugcord", main = false },
 ]
 formats = ["nsis", "app", "dmg", "deb"]
 # The licences travel with the app (owner, PR #66 review): next to the exe on Windows, in
-# Contents/Resources of the .app on macOS, in /usr/lib/phoecord-installer on Linux.
+# Contents/Resources of the .app on macOS, in /usr/lib/mugcord-installer on Linux.
 resources = [
     { src = "../../LICENSE", target = "LICENSE" },
     { src = "../../NOTICE", target = "NOTICE" },
     { src = "../../LICENSES", target = "LICENSES" },
-    # The Linux loader, preloaded into Phoenix (3.4.5): `/usr/lib/phoecord-installer/` in the .deb,
-    # where `phoecord` looks (`loader::default_source`). The bracket keeps this a glob, so it
+    # The Linux loader, preloaded into Phoenix (3.4.5): `/usr/lib/mugcord-installer/` in the .deb,
+    # where `mugcord` looks (`loader::default_source`). The bracket keeps this a glob, so it
     # matches nothing, and ships nothing, on Windows and macOS (the loader is a .dll or .dylib there).
     { src = "../../target/release/libphoecord_loader.s[o]", target = "." },
     # Mugcord's library for an Android phone, beside the window on every OS: next to the .exe,
-    # Contents/Resources of the .app, /usr/lib/phoecord-installer in the .deb. package.yml builds it
+    # Contents/Resources of the .app, /usr/lib/mugcord-installer in the .deb. package.yml builds it
     # into target/android; a glob too, so a local build without it ships without the Android page.
     { src = "../../target/android/libpcl.s[o]", target = "." },
 ]

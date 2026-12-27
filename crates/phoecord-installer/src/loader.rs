@@ -88,11 +88,11 @@ fn mac_sources(dir: &Path) -> [PathBuf; 3] {
 }
 
 /// Where the packages put [`SO_NAME`] relative to `/usr/bin` (the `.deb` and `.rpm`).
-pub const PACKAGED_SO_DIR: &str = "../lib/phoecord-installer";
+pub const PACKAGED_SO_DIR: &str = "../lib/mugcord-installer";
 
-/// The places Linux looks for [`SO_NAME`], first match wins: next to the running `phoecord` binary
+/// The places Linux looks for [`SO_NAME`], first match wins: next to the running `mugcord` binary
 /// (the release tarball, a build from source), in its `loader` folder, and where the `.deb` and
-/// `.rpm` install it, `<prefix>/lib/phoecord-installer/`.
+/// `.rpm` install it, `<prefix>/lib/mugcord-installer/`.
 fn linux_sources(dir: &Path) -> [PathBuf; 3] {
     [
         dir.join(SO_NAME),

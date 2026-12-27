@@ -26,10 +26,12 @@
 ## What's Mugcord's own
 
 - **Mugcord everywhere you read it**: the app, CLI messages, installer window and messages
-  say Mugcord. The Discord slash command is **`/mugcord`**. Physical names stay `phoecord` for
-  now (`phoecord.exe`, `%APPDATA%\phoecord`, `phoecord launch`); the rename with install
-  migration is planned in [`PLAN.md`](PLAN.md).
-- **Terminal banner**: `phoecord banner` prints the Mugcord ASCII wordmark and a root beer mug
+  say Mugcord. The Discord slash command is **`/mugcord`**. The programs and folders are
+  Mugcord's own too: `mugcord.exe`, `mugcord launch`, `%LOCALAPPDATA%\Mugcord`,
+  `%APPDATA%\mugcord`, `Mugcord_<version>_x64-setup.exe`. An install from before the rebrand
+  keeps your config, themes and plugins: the installer moves them and removes the old
+  shortcuts and autostart entries.
+- **Terminal banner**: `mugcord banner` prints the Mugcord ASCII wordmark and a root beer mug
   in the Mug palette (root beer brown, caramel gold, cream); `--help` shows the art on a
   terminal.
 - **Jarvis HUD**: the `jarvis` preset of MugcordEffects (arc-reactor cyan and gold sparks, an
@@ -45,8 +47,8 @@
 ## Highlights from upstream PhoeCord
 
 - **194 plugins** with Vencord's names: MessageLogger (deleted messages stay under a red tint with the edit history), FakeNitro, PermissionsViewer, ImageZoom, PinDMs, SpotifyControls, QuestMaster and more.
-- **Import from Vencord**: your plugin settings carry over 1:1 (`phoecord import-vencord`), Vencord themes convert with `phoecord theme import`.
-- **Plugin list export/import**: the Plugins page and `phoecord plugins export <file>` / `phoecord plugins import <file>` save which plugins are on and their settings to a `phoecord-plugins.toml` and read one back (never tokens, proxy or paths; asks before applying).
+- **Import from Vencord**: your plugin settings carry over 1:1 (`mugcord import-vencord`), Vencord themes convert with `mugcord theme import`.
+- **Plugin list export/import**: the Plugins page and `mugcord plugins export <file>` / `mugcord plugins import <file>` save which plugins are on and their settings to a `mugcord-plugins.toml` and read one back (never tokens, proxy or paths; asks before applying).
 - **Themes** that cover the whole Phoenix window (a theme can also style Discord's own panels with CSS rules, [`docs/element-rules.md`](docs/element-rules.md)), themes from a link, Quick CSS, icon packs and animated backgrounds (Windows), plus Mugcord's own settings pages inside the client.
 - **Network plugins through a local proxy** on Windows, Linux and macOS: they keep working after client updates. The on-screen layer (settings pages, themes, plugins that draw in the client) runs in Discord Phoenix on Windows, Linux (since 1.0.0) and macOS with Apple Silicon (since 1.2.0, fewer on-screen plugins).
 - **Android, in beta** (since 1.6.2): 42 plugins, switched in Discord's own settings or with `/mugcord`. It runs in Discord Phoenix, which it starts by itself since 1.6.3, without Nitro. It works in an emulator; nobody has tried it on a real phone with Phoenix yet.
@@ -67,7 +69,7 @@ Phoenix is a compiled Rust binary: there is no JavaScript to patch and no stable
 
 ## Install
 
-Grab the Windows installer from the [Mugcord releases](https://github.com/KyoshiCodes/Mugcord/releases) (the `phoecord-installers-windows-latest` artifact on a green Release run), run it, then open Discord from the **Discord Phoenix (PhoeCord)** shortcut. Upstream's installers for Linux and macOS live at [phoecord.dev/download](https://phoecord.dev/download). The shortcut, exe and folder names still say PhoeCord until the rename in [`PLAN.md`](PLAN.md) Phase 2.
+Grab the Windows installer from the [Mugcord releases](https://github.com/KyoshiCodes/Mugcord/releases) (the `mugcord-installers-windows-latest` artifact on a green Release run), run it, then open Discord from the **Discord Phoenix (Mugcord)** shortcut. Upstream's installers for Linux and macOS live at [phoecord.dev/download](https://phoecord.dev/download).
 
 **Android (beta, arm64, Android 9 or later):** on the phone at **[phoecord.dev/android](https://phoecord.dev/android)**, without a computer, or from the Android page of the Mugcord app on a PC. Beside the normal Discord it is an app of its own. Your own copy of Discord is patched on your side: there is no ready Discord APK of mine anywhere.
 
