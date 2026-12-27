@@ -1,7 +1,7 @@
 //! Follows the client folder a `launch` started (Windows), and the other clients its proxy serves.
 //!
 //! Phoenix's launcher can start another Discord process and exit at once (the updater pattern):
-//! the process PhoeCord spawned is gone, yet Discord runs on. The launch then keeps serving, and
+//! the process Mugcord spawned is gone, yet Discord runs on. The launch then keeps serving, and
 //! must stop when the last Discord process of *that folder* ends, or its proxy and its portable
 //! cleanup (CA, `%LOCALAPPDATA%\DiscordPhoenix`) would never end. Only processes whose executable
 //! lies under the launched folder count; a Discord of another folder (the installed one) is none

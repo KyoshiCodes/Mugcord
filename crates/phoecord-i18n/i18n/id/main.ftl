@@ -66,6 +66,7 @@ cmd-toggle = Alihkan status plugin (mis. `phoecord toggle game_activity_toggle`)
 cmd-log = Tampilkan pesan terhapus dan teredit terbaru yang disimpan message_logger
 cmd-import-vencord = Nyalakan plugin Mugcord yang cocok dengan plugin Vencord / Vesktop / Equicord aktif milikmu
 cmd-selftest = Cek apakah semuanya bekerja dengan Discord asli (tidak perlu login)
+cmd-banner = Tampilkan seni terminal Mugcord
 cmd-paths = Tampilkan lokasi konfigurasi, CA, dan data plugin
 cli-arg-import-path = Path ke settings.json Vencord (dicari otomatis jika dikosongkan)
 cli-import-none = pengaturan Vencord, Vesktop, atau Equicord tidak ditemukan; tentukan dengan --path FILE

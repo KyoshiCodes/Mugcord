@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-/// The output of the background download, in PhoeCord's data folder.
+/// The output of the background download, in Mugcord's data folder.
 const LOG: &str = "phoenix-update.log";
 /// Pause between tries of one range.
 const RETRY_WAIT: Duration = Duration::from_secs(2);
@@ -332,7 +332,7 @@ fn download_in_background(release: PhoenixRelease, data: &Path) {
 }
 
 /// `phoecord phoenix install`: the newest build of the release into Discord's own folder, and
-/// the shortcuts that start it through PhoeCord. On Linux the build goes to
+/// the shortcuts that start it through Mugcord. On Linux the build goes to
 /// `~/.local/share/phoecord-phoenix/app` and the shortcut is a `.desktop` entry.
 pub(crate) fn install_command(
     paths: &Paths,
@@ -438,7 +438,7 @@ pub(crate) fn install_command(
     Ok(())
 }
 
-/// Puts PhoeCord's own install in `app` among the config's `clients` ("installed somewhere else"
+/// Puts Mugcord's own install in `app` among the config's `clients` ("installed somewhere else"
 /// for discovery) and follows `release` when given. The config is read here, not before the
 /// download: what was changed in those minutes stays. Returns it, and whether `app` is new in it.
 fn list_install(
@@ -470,7 +470,7 @@ fn install_shortcuts(paths: &Paths, cfg: &Config) -> Result<()> {
     Ok(())
 }
 
-/// `progress: <stage> <percent>`: the machine lines of `phoenix install --progress` (PhoeCord
+/// `progress: <stage> <percent>`: the machine lines of `phoenix install --progress` (Mugcord
 /// Portable's launcher reads them). Stage and format are not localized.
 fn progress_line(stage: &str, percent: u64) -> String {
     format!("progress: {stage} {percent}")
@@ -535,7 +535,7 @@ impl ProgressLines {
     }
 }
 
-/// The exit code of a failed `phoecord phoenix install` (the contract of PhoeCord Portable's
+/// The exit code of a failed `phoecord phoenix install` (the contract of Mugcord Portable's
 /// launcher): 10 network, 11 hash mismatch or a package that is not one, 12 disk (full, not
 /// writable), 1 anything else.
 pub(crate) fn install_exit_code(e: &anyhow::Error) -> i32 {
@@ -599,8 +599,8 @@ pub(crate) fn update_command(
 ) -> Result<()> {
     let cfg = Config::load_or_init(&paths.config)?;
     let release = release.unwrap_or(cfg.phoenix.release);
-    // Builds are downloaded for PhoeCord's own Phoenix installs only: Discord updates the
-    // early-access one in its own folder, and nothing of PhoeCord's goes in there.
+    // Builds are downloaded for Mugcord's own Phoenix installs only: Discord updates the
+    // early-access one in its own folder, and nothing of Mugcord's goes in there.
     let clients = phoecord_installer::discover::discover_with(&cfg.clients);
     let Some(client) = clients.into_iter().find(|c| {
         c.channel == phoecord_installer::Channel::Phoenix

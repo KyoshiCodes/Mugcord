@@ -1,9 +1,9 @@
-//! Portable mode's own proxy (PhoeCord Portable M7).
+//! Portable mode's own proxy (Mugcord Portable M7).
 //!
-//! An installed PhoeCord (or any other PhoeCord proxy) may listen on the default port with the
+//! An installed Mugcord (or any other Mugcord proxy) may listen on the default port with the
 //! PC's config and plugins. A portable launch must never go through it: it starts its own proxy on
 //! a free loopback port, writes `<data>\proxy.port` (`<port> <pid>`), and a second launch from the
-//! same folder reuses only a proxy that record names, if the port still answers as a PhoeCord proxy
+//! same folder reuses only a proxy that record names, if the port still answers as a Mugcord proxy
 //! and the process that wrote it still lives. The record goes when that proxy ends; one a crash
 //! left is stale and ignored.
 
@@ -47,14 +47,14 @@ pub fn read_record(data: &Path) -> Option<Record> {
 
 /// The proxy of this folder that still runs, if any. `probe` asks who answers on an address and
 /// `alive` whether a process exists: a record whose port answers as someone else's proxy (the
-/// installed PhoeCord took the port after a crash) or whose process is gone is stale.
+/// installed Mugcord took the port after a crash) or whose process is gone is stale.
 pub fn own_running(
     data: &Path,
     probe: impl Fn(&str) -> Occupant,
     alive: impl Fn(u32) -> bool,
 ) -> Option<Record> {
     let rec = read_record(data)?;
-    (alive(rec.pid) && matches!(probe(&rec.addr()), Occupant::PhoeCord(_))).then_some(rec)
+    (alive(rec.pid) && matches!(probe(&rec.addr()), Occupant::Mugcord(_))).then_some(rec)
 }
 
 /// A loopback port nothing listens on right now (the OS picks it).
@@ -146,7 +146,7 @@ mod tests {
         d
     }
     fn phoecord(_: &str) -> Occupant {
-        Occupant::PhoeCord("1.0.3".into())
+        Occupant::Mugcord("1.0.3".into())
     }
     fn nobody(_: &str) -> Occupant {
         Occupant::Nobody
@@ -155,7 +155,7 @@ mod tests {
     #[test]
     fn a_foreign_proxy_on_the_default_port_is_never_reused() {
         let d = dir("foreign");
-        // No record: the installed PhoeCord answers everywhere, the portable one still starts new.
+        // No record: the installed Mugcord answers everywhere, the portable one still starts new.
         let (addr, reuse) = choose(&d, phoecord, |_| true, || Ok(40001)).unwrap();
         assert_eq!((addr.as_str(), reuse), ("127.0.0.1:40001", false));
         std::fs::remove_dir_all(&d).ok();
@@ -177,7 +177,7 @@ mod tests {
         // Nothing answers on the port.
         let (a, r) = choose(&d, nobody, |_| true, || Ok(40010)).unwrap();
         assert_eq!((a.as_str(), r), ("127.0.0.1:40010", false));
-        // The writer is gone, though a PhoeCord proxy (the installed one) took the port.
+        // The writer is gone, though a Mugcord proxy (the installed one) took the port.
         let (a, r) = choose(&d, phoecord, |_| false, || Ok(40011)).unwrap();
         assert_eq!((a.as_str(), r), ("127.0.0.1:40011", false));
         // Something else holds the port.

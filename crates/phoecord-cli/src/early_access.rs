@@ -1,8 +1,8 @@
 //! `run` and `launch`'s side of early-access Phoenix inside ordinary Stable Discord
-//! (`phoecord_installer::early_access`): adopt PhoeCord's own install into `clients` once, keep
-//! the "Discord Phoenix (PhoeCord)" shortcut for the early-access Phoenix, and start the early
-//! access Phoenix when ordinary Discord is switched to it. Nothing of PhoeCord's is placed in
-//! Discord's folder: PhoeCord loads through `phoecord launch` only.
+//! (`phoecord_installer::early_access`): adopt Mugcord's own install into `clients` once, keep
+//! the "Discord Phoenix (Mugcord)" shortcut for the early-access Phoenix, and start the early
+//! access Phoenix when ordinary Discord is switched to it. Nothing of Mugcord's is placed in
+//! Discord's folder: Mugcord loads through `phoecord launch` only.
 
 use crate::tf;
 use phoecord_i18n::Localizer;
@@ -33,9 +33,9 @@ fn skip_in_portable(portable: bool) -> bool {
     portable
 }
 
-/// Once per start of `run`, `launch` or `setup` (Windows): moves PhoeCord's own Phoenix install
-/// into `clients` the first time (saving the config), and, on a PC where PhoeCord is set up and
-/// has an early-access Phoenix, makes sure the "Discord Phoenix (PhoeCord)" shortcut is there
+/// Once per start of `run`, `launch` or `setup` (Windows): moves Mugcord's own Phoenix install
+/// into `clients` the first time (saving the config), and, on a PC where Mugcord is set up and
+/// has an early-access Phoenix, makes sure the "Discord Phoenix (Mugcord)" shortcut is there
 /// (also when an earlier build removed or retargeted it). Returns the config to go on with when
 /// it changed.
 pub(crate) fn startup(paths: &Paths, cfg: &Config, l10n: &Localizer) -> Option<Config> {
@@ -89,8 +89,8 @@ pub(crate) fn startup(paths: &Paths, cfg: &Config, l10n: &Localizer) -> Option<C
     changed
 }
 
-/// Linux: on a PC where PhoeCord is set up (its install log has entries) and a Phoenix is found,
-/// keeps the "Discord Phoenix (PhoeCord)" `.desktop` entries in `~/.local/share/applications`.
+/// Linux: on a PC where Mugcord is set up (its install log has entries) and a Phoenix is found,
+/// keeps the "Discord Phoenix (Mugcord)" `.desktop` entries in `~/.local/share/applications`.
 fn linux_startup(cfg: &Config) {
     let Ok(env) = Env::system() else { return };
     if !InstallLog::in_dir(&env.data_dir)
@@ -107,7 +107,7 @@ fn linux_startup(cfg: &Config) {
     }
 }
 
-/// Phoenix shortcuts of an earlier build get the client's icon and PhoeCord's AppUserModel ID, so
+/// Phoenix shortcuts of an earlier build get the client's icon and Mugcord's AppUserModel ID, so
 /// the running window's taskbar button shows Discord's icon, not a blank page. Only a shortcut
 /// that lacks them is touched. With the AppIcon plugin on they get its icon, and the client's
 /// again once it is off; what was applied is kept for the next start and for the loader, which
@@ -136,8 +136,8 @@ fn shortcut_icons(env: &Env, cfg: &Config) {
     }
 }
 
-/// The "Discord Phoenix (PhoeCord)" shortcut for the early-access Phoenix, and a second one for
-/// PhoeCord's own install when that is still listed.
+/// The "Discord Phoenix (Mugcord)" shortcut for the early-access Phoenix, and a second one for
+/// Mugcord's own install when that is still listed.
 fn shortcuts(env: &Env, cfg: &Config) {
     let clients = discover::discover_with(&cfg.clients);
     let own = clients

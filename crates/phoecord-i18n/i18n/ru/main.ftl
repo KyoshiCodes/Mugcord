@@ -71,6 +71,7 @@ cmd-toggle = Переключить плагин (например, `phoecord to
 cmd-log = Показать последние удалённые и изменённые сообщения, сохранённые плагином message_logger
 cmd-import-vencord = Включить плагины Mugcord, которые совпадают с включёнными плагинами Vencord / Vesktop / Equicord
 cmd-selftest = Проверить, что всё работает с настоящим Discord (вход в аккаунт не нужен)
+cmd-banner = Показать терминальную графику Mugcord
 cmd-paths = Показать, где лежат конфиг, сертификат CA и данные плагинов
 cli-arg-import-path = Путь к settings.json Vencord (если не указан, ищется сам)
 cli-import-none = настройки Vencord, Vesktop или Equicord не найдены; укажите файл через --path FILE

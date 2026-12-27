@@ -70,6 +70,7 @@ cmd-toggle = Przełącz wtyczkę (np. `phoecord toggle game_activity_toggle`)
 cmd-log = Pokaż najnowsze usunięte i edytowane wiadomości zapisane przez message_logger
 cmd-import-vencord = Włącz wtyczki Mugcord odpowiadające twoim włączonym wtyczkom Vencord / Vesktop / Equicord
 cmd-selftest = Sprawdź, czy wszystko działa z prawdziwym Discordem (bez logowania)
+cmd-banner = Pokaż grafikę terminalową Mugcorda
 cmd-paths = Wypisz, gdzie są konfiguracja, CA i dane wtyczek
 cli-arg-import-path = Ścieżka do settings.json Vencorda (wyszukiwana automatycznie, gdy pominięta)
 cli-import-none = nie znaleziono ustawień Vencorda, Vesktopa ani Equicorda; podaj je przez --path PLIK

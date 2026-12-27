@@ -1,6 +1,6 @@
 //! `phoecord launch --channel phoenix` on Linux (task 3.4.3) and macOS (P.89, the same steps with
-//! `DYLD_INSERT_LIBRARIES` into PhoeCord's re-signed copy, `phoecord_installer::mac_copy`): Discord Phoenix started with
-//! PhoeCord's loader preloaded (`LD_PRELOAD`), the same `PHOECORD_*` variables as the Windows
+//! `DYLD_INSERT_LIBRARIES` into Mugcord's re-signed copy, `phoecord_installer::mac_copy`): Discord Phoenix started with
+//! Mugcord's loader preloaded (`LD_PRELOAD`), the same `PHOECORD_*` variables as the Windows
 //! launch, and the proxy in front of it.
 //!
 //! The client itself (`Client { exe, root }`) is what discovery found (task 3.4.5); this module only
@@ -66,7 +66,7 @@ pub fn full(
     Some(s)
 }
 
-/// `LD_PRELOAD` for a start: PhoeCord's loader first, then the user's other libraries, then what
+/// `LD_PRELOAD` for a start: Mugcord's loader first, then the user's other libraries, then what
 /// the variable already held (colon or space separated, as `ld.so` reads it).
 pub fn preload(dll: &Path, also: &[PathBuf], existing: Option<&str>) -> String {
     let mut parts: Vec<String> = std::iter::once(dll)
@@ -86,7 +86,7 @@ pub fn preload(dll: &Path, also: &[PathBuf], existing: Option<&str>) -> String {
 }
 
 /// `loader` by a path `LD_PRELOAD` can hold. The linker splits the variable at spaces and colons and
-/// has no way to quote one, so a PhoeCord unpacked in "My programs" would start Discord without
+/// has no way to quote one, so a Mugcord unpacked in "My programs" would start Discord without
 /// its loader: such a loader is preloaded through a link in `data`, made anew each time. The path
 /// itself when the link cannot be made or the data folder has such a name too.
 #[cfg(target_os = "linux")]
@@ -241,7 +241,7 @@ pub fn spawn(s: &Injected) -> Result<u32> {
     {
         bake_macos_restart_env(s, existing.as_deref(), launcher.as_deref());
         // Through LaunchServices, so the copy is its own responsible process: a child of
-        // PhoeCord.app would make macOS ask for permissions in PhoeCord's name (Input Monitoring)
+        // PhoeCord.app would make macOS ask for permissions in Mugcord's name (Input Monitoring)
         // and deny its reads of Discord's data folder ("No Access" at start).
         if let Some(pid) = open_through_launch_services(s) {
             return Ok(pid);

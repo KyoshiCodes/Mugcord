@@ -66,6 +66,7 @@ cmd-toggle = Bir eklentiyi açıksa kapatır, kapalıysa açar (ör. `phoecord t
 cmd-log = message_logger eklentisinin sakladığı en yeni silinen ve düzenlenen mesajları gösterir
 cmd-import-vencord = Açık olan Vencord / Vesktop / Equicord eklentilerinin Mugcord'daki karşılıklarını açar
 cmd-selftest = Her şeyin gerçek Discord ile çalıştığını kontrol eder (giriş gerekmez)
+cmd-banner = Mugcord terminal sanatını göster
 cmd-paths = Yapılandırmanın, CA'nın ve eklenti verilerinin yerini yazdırır
 cli-arg-import-path = Vencord settings.json dosyasının yolu (verilmezse otomatik bulunur)
 cli-import-none = Vencord, Vesktop veya Equicord ayarları bulunamadı; --path FILE ile bir dosya belirt

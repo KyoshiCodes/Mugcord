@@ -44,7 +44,7 @@ impl Switch {
     }
 }
 
-/// Whether a message belongs in the file: PhoeCord's own, down to debug.
+/// Whether a message belongs in the file: Mugcord's own, down to debug.
 pub fn wanted(meta: &Metadata<'_>) -> bool {
     meta.target().starts_with("phoecord") && *meta.level() <= Level::DEBUG
 }

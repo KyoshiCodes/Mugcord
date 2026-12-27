@@ -11,6 +11,12 @@ pub fn localize(mut cmd: Command, l: &Localizer) -> Command {
         "{{about-with-newline}}\n{} {{usage}}\n\n{{all-args}}{{after-help}}",
         l.t("cli-help-usage")
     );
+    // The Mugcord art above the usage, colored only on a terminal (tests and pipes get plain).
+    if std::io::IsTerminal::is_terminal(&std::io::stdout()) {
+        cmd = cmd.before_help(crate::banner::banner());
+    } else {
+        cmd = cmd.before_help(crate::banner::tag_line());
+    }
     let names: Vec<String> = cmd
         .get_subcommands()
         .map(|s| s.get_name().to_string())
