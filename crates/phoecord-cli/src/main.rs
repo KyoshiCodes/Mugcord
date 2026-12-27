@@ -9,6 +9,7 @@ mod check;
 mod client_watch;
 mod detach;
 mod dev;
+mod doctor;
 mod early_access;
 mod help;
 #[cfg(unix)]
@@ -335,6 +336,15 @@ enum Cmd {
     Selftest,
     /// Show the Mugcord terminal art.
     Banner,
+    /// Check the Mugcord setup and print a pass/fail table.
+    Doctor {
+        #[arg(long)]
+        selftest: bool,
+        #[arg(long, value_name = "EXE")]
+        check: Option<std::path::PathBuf>,
+        #[arg(long, value_name = "DIR", default_value = "signatures")]
+        signatures: std::path::PathBuf,
+    },
     Check {
         exe: std::path::PathBuf,
         #[arg(long, value_name = "DIR", default_value = "signatures")]
@@ -783,6 +793,16 @@ fn dispatch(cli: Cli, paths: Paths, resolved: &Resolved, l10n: &Localizer) -> Re
         Cmd::Selftest => runtime()?.block_on(selftest::run(paths, l10n)),
         Cmd::Banner => {
             print!("{}", banner::banner());
+            Ok(())
+        }
+        Cmd::Doctor {
+            selftest,
+            check,
+            signatures,
+        } => {
+            if !doctor::run(&paths, l10n, selftest, check.as_deref(), &signatures)? {
+                std::process::exit(1);
+            }
             Ok(())
         }
         Cmd::Check {

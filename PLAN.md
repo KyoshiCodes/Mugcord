@@ -71,4 +71,5 @@ Acceptance: fresh install + migrated install both run; CI green. (Internal crate
 ## Phase 3: QoL/utility roadmap
 Goal: ship the best candidates from the scan (new plugins, borrowed features).
 - [ ] Pick top 3 from handoff list, one task each
+- [x] `mugcord doctor` setup table (config, CA, plugins, themes, proxy log; `--selftest`, `--check <exe>`)
 Acceptance: each ships as a reviewed plugin with tests and docs.

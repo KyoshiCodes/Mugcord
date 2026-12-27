@@ -7,6 +7,11 @@
 
 This document lets any AI agent or human pick up Mugcord immediately with zero lost context. Update this file locally and push to GitHub after every meaningful task.
 
+**2026-12-27 — Phase 3: `mugcord doctor` (`feat/phase3-doctor`):**
+- **Doctor:** `crates/phoecord-cli/src/doctor.rs`: `mugcord doctor` prints ✓/✗/! rows for the config file (missing = note, bad = fail), CA certificate, enabled built-in plugins, themes in `<data>/themes`, and the proxy log; `--selftest` and `--check <exe> [--signatures <dir>]` add the existing live checks; exits 1 when any row fails. i18n keys `cmd-doctor` / `cli-doctor-*` in all six `main.ftl`; CODE_MAP row; README/CHANGELOG updated.
+- **Preset sync path:** `mugcord_effects::preset_sync_path` now writes `<config>/mugcord/effects-preset.txt`; `read_synced_preset` still reads the old `phoecord` file when the new one is missing.
+- **Still open in Phase 3 (PLAN.md):** `/mugcord hud on|off` via the `/mugcord` slash command, and verifying/documenting `/mugcord theme <name>` on Windows.
+
 **2026-12-27 — Phase 2: physical rename with install migration (`feat/phase2-mugcord-physical-rename`):**
 - **Names:** `crates/phoecord-core/src/names.rs` is the one source of the physical names (`Mugcord`, `mugcord`, binaries `mugcord`/`mugcord-installer`, app id `Mugcord.DiscordPhoenix`, Run value `Mugcord`, Discord autostart `Mugcord Discord`, LaunchAgent `dev.mugcord.proxy`, systemd unit `mugcord.service`, desktop file `mugcord-installer.desktop`, package `mugcord`) with the old `LEGACY_*` PhoeCord names; `env(name)` reads `MUGCORD_<name>` then `PHOECORD_<name>`, `is_ours(prefix)` matches both, `migrate_legacy_dir` renames a folder once.
 - **Folders:** config/data folder is `mugcord` on every OS; `phoecord_proxy::config::migrate_legacy_os_dirs()` renames `%APPDATA%\phoecord` (and `$XDG_CONFIG_HOME/phoecord`, macOS Application Support) to `mugcord` once and prints a notice. Portable data is `<portable>/data/mugcord`, env root `MUGCORD_PORTABLE_ROOT` (old `PHOECORD_PORTABLE_ROOT` read too).

@@ -82,7 +82,7 @@ build() { # <base|head> <commit>
   if [ ${#bench[@]} -gt 0 ]; then cp "${built//\\\\//}" "$out/perf$exe"; fi
   [ "$sizes" = 1 ] || return 0
   local file
-  for file in "phoecord$exe" "${lib}phoecord_loader.$so" "phoecord-installer$exe"; do
+  for file in "mugcord$exe" "${lib}phoecord_loader.$so" "mugcord-installer$exe"; do
     cp "$release/$file" "$out/$file"
     cp "$release/$file" "$out/stripped"
     strip "$out/stripped"
@@ -119,7 +119,7 @@ run() { # <base|head> <round>
   # The locators on a program that is not Discord: reading and indexing the file and the searches
   # that find nothing. They miss, so `sigs` ends with an error.
   if [ $callgrind = 1 ] && [ "$sizes" = 1 ]; then
-    counted sigs.callgrind '' "$out/phoecord" sigs "$work/inputs/program" > sigs.log || [ $? = 1 ]
+    counted sigs.callgrind '' "$out/mugcord" sigs "$work/inputs/program" > sigs.log || [ $? = 1 ]
     echo "locators instructions $(sed -n 's/^totals: //p' sigs.callgrind)" > "sigs.$2.txt"
   fi
 }
