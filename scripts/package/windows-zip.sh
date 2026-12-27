@@ -66,11 +66,11 @@ fi
 "$py" - "$out/$name" <<'PY'
 import sys, zipfile
 names = zipfile.ZipFile(sys.argv[1]).namelist()
-for need in ("phoecord.exe", "phoecord-installer.exe", "loader/version.dll"):
+for need in ("mugcord.exe", "mugcord-installer.exe", "loader/version.dll"):
     if need not in names:
         sys.exit(f"::error::{need} is not in {sys.argv[1]}")
 if "version.dll" in names:
-    sys.exit("::error::version.dll beside phoecord.exe")
+    sys.exit("::error::version.dll beside mugcord.exe")
 print("\n".join(sorted(names)))
 PY
 echo "wrote $out/$name"
