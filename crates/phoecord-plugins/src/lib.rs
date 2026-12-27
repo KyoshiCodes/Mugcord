@@ -107,6 +107,7 @@ pub mod message_link_embeds;
 pub mod message_logger;
 pub mod more_quick_reactions;
 pub mod mugcord_effects;
+pub mod mugcord_hud;
 pub mod mugcord_name_style;
 pub mod music_rich_presence;
 pub mod muted_servers_activity_badge;
@@ -1505,6 +1506,16 @@ pub const I18N: &[(&str, &str, &str)] = &[
         "mugcord_effects",
         "ru",
         include_str!("../i18n/ru/mugcord_effects.ftl"),
+    ),
+    (
+        "mugcord_hud",
+        "en",
+        include_str!("../i18n/en/mugcord_hud.ftl"),
+    ),
+    (
+        "mugcord_hud",
+        "ru",
+        include_str!("../i18n/ru/mugcord_hud.ftl"),
     ),
     (
         "reverse_image_search",
@@ -4976,6 +4987,7 @@ fn build(observer: bool) -> Vec<Box<dyn Plugin>> {
         Box::new(full_user_in_chatbox::FullUserInChatbox::new()),
         Box::new(mugcord_name_style::MugcordNameStyle::new()),
         Box::new(mugcord_effects::MugcordEffects::new()),
+        Box::new(mugcord_hud::MugcordHud::new()),
         Box::new(image_filename::ImageFilename::new()),
         Box::new(hide_media::HideMedia::new()),
         Box::new(reveal_all_spoilers::RevealAllSpoilers::new()),
@@ -5168,6 +5180,7 @@ fn build(observer: bool) -> Vec<Box<dyn Plugin>> {
     let mut commands = commands::Commands::new(infos)
         .with(silent_command)
         .with(spoiler_mode_command)
+        .with(mugcord_hud::command())
         .with(gif_names_command)
         .with(message_link_embeds_command)
         .with(new_guild_settings_command)
