@@ -33,6 +33,8 @@ extern "C" fn init() {
 }
 
 fn constructor() {
+    // Safe mode: before anything reads the config.
+    crate::safe_mode::enter_from_env();
     let exe = std::env::current_exe().ok();
     let args: Vec<String> = std::env::args().collect();
     let start::Start::Run {
@@ -152,32 +154,27 @@ fn patch_access(log: &Logger, base: usize, targets: &phoecord_sigs::targets::Tar
     if !access_gate_enabled() {
         return log.log("access_gate: left as it is ([phoenix] access_gate = false)");
     }
-    // Stable 2.0.101652 has no read to stand in for: the locator gives the blocked page's
-    // `cmp w, #2` instead, which becomes `cmp wzr, wzr`.
-    let compare = targets.access_gate.as_ref().ok().and_then(|&rva| {
+    // Stable 2.0.101652 and later have no read to stand in for; the locator gives a `cmp w, #2` of
+    // the view instead. Making it always equal brings up "Build expired" on an account that has
+    // Phoenix (a user's Mac, 2.0.101989 and 2.0.102170; gone with `access_gate = false`), so
+    // neither is touched there.
+    let compare = targets.access_gate.as_ref().is_ok_and(|&rva| {
         let mut word = [0u8; 4];
         let read = crate::macos::memory::ProcessMemory.read(base + rva, &mut word);
         let (mask, value) = phoecord_sigs::locate::CMP_NO_GATE_MASK;
-        (read && u32::from_le_bytes(word) & mask == value).then_some(rva)
+        read && u32::from_le_bytes(word) & mask == value
     });
-    match compare {
-        Some(rva) => patch_const(
-            log,
-            "access_gate",
-            "no gate (the page's compare always equal)",
-            base,
-            &Ok(rva),
-            &phoecord_sigs::locate::CMP_EQUAL,
-        ),
-        None => patch_const(
-            log,
-            "access_gate",
-            "no gate",
-            base,
-            &targets.access_gate,
-            &NO_GATE,
-        ),
+    if compare {
+        return log.log("access_gate: left as it is (this build has no read that can be answered)");
     }
+    patch_const(
+        log,
+        "access_gate",
+        "no gate",
+        base,
+        &targets.access_gate,
+        &NO_GATE,
+    );
     // Stable 2.0.101652 inlines `enforced` into its callers: each copy reads the flag and
     // inverts it, so the flag's read becomes `mov w, #1` and the copy answers false.
     if targets.access_enforced.is_err()
@@ -342,12 +339,8 @@ fn patch_tweaks(log: &Logger, base: usize, targets: &phoecord_sigs::targets::Tar
         }
         let mut sites = Vec::new();
         let mut failed = None;
-        // FakeNitro's stream gates are rows of a data table, not instructions: no thread runs
-        // them, and the Go Live check reads them long after start, so a row on a cache line's
-        // edge (the Mach-O table's rows are not line-aligned as the PE's are) is written anyway.
-        let data = switch == crate::hooks::tweaks::Switch::StreamQuality;
         for patch in &patches {
-            if let Err(e) = apply_tweak(base, patch, data) {
+            if let Err(e) = apply_tweak(base, patch) {
                 failed = Some(e);
                 break;
             }
@@ -384,21 +377,12 @@ fn shipped_at(base: usize, patch: &phoecord_sigs::targets::Patch) -> Result<(), 
     Ok(())
 }
 
-/// Writes one tweak patch at `base + site` (`data`: a row of a data table, which may cross a cache
-/// line), after checking the entry still holds the shipped bytes
-/// the locator saw, and reads it back.
-fn apply_tweak(
-    base: usize,
-    patch: &phoecord_sigs::targets::Patch,
-    data: bool,
-) -> Result<(), String> {
+/// Writes one tweak patch at `base + site`, after checking the entry still holds the shipped bytes
+/// the locator saw, and reads it back. `patch_code` writes with every other thread held and none
+/// inside the bytes, so a patch may lie across a cache line.
+fn apply_tweak(base: usize, patch: &phoecord_sigs::targets::Patch) -> Result<(), String> {
     let at = base + patch.site;
     let (want, len) = (patch.patched(), patch.patched().len());
-    // Only a write inside one 64-byte cache line is seen whole by another thread; a patch that
-    // crosses one is refused rather than written torn (as the x86/Linux `apply_all` does).
-    if !data && at / 64 != (at + len - 1) / 64 {
-        return Err(format!("rva {:#x} crosses a cache line", patch.site));
-    }
     let mut live = [0u8; 8];
     if !crate::macos::memory::ProcessMemory.read(at, &mut live[..len]) {
         return Err(format!("rva {:#x} unreadable", patch.site));
@@ -426,6 +410,7 @@ fn apply_tweak(
 fn worker(gate_only: bool, launched: Option<Launched>) {
     let log = Logger::from_env();
     log.begin_session();
+    crate::ui::safe_mode::start(&log);
     let exe = std::env::current_exe().unwrap_or_default();
     log.log(&format!(
         "phoecord-loader {} started in {} (macOS, DYLD_INSERT_LIBRARIES; constructor {} ms ago)",
@@ -659,7 +644,7 @@ fn install_ui(log: &Logger, scan: &crate::found::Scan<'_>, base: usize, image_en
             }
             if let Some((line, path, config, theme)) = theme {
                 log.log(&line);
-                crate::worker::apply_background(&theme, log);
+                crate::worker::apply_background(&theme, false, log);
                 crate::worker::watch_theme(path, config, theme);
             }
             if let Some(settings) = settings {

@@ -17,11 +17,17 @@
 //! - its third argument is a flag and, when it is set, its fourth is the server's id; the user's
 //!   id is behind its fifth (seen live by CallTimer's hook).
 //!
+//! From Canary 2.0.102220 on the palette is picked by a function of its own ([`picks_palette`]),
+//! asked right before the colour's load. It follows one more tag: `3` is a theme inside a theme.
+//!
+//! The Linux builds (2.0.101989 to 2.0.102198) have the same code: the same calls in the same
+//! order, nine arguments (six in registers, three on the stack) and the colour at `+0x1fc`.
+//!
 //! All addresses are image addresses; [`crate::targets::Targets`] turns them into RVAs.
 
 use crate::{
     Found,
-    index::{Func, Index, Isa, Op, Step},
+    index::{Func, Index, Isa, Op, Reg, Step, op::decode_head},
     locate::stack_arity,
 };
 
@@ -37,6 +43,13 @@ const THEME_CALLERS: usize = 500;
 const PALETTE_BY: isize = 0x70;
 /// How far before the colour's load the palette's `add` may be.
 const PICK_REACH: usize = 6;
+/// Where it sits from the inner pointer for the tag of a counted palette.
+const PALETTE_DATA: isize = 0x10;
+/// The palette picker's length at most, in steps and in bytes (20 steps on 2.0.102220).
+const PICKER_STEPS: usize = 24;
+const PICKER_BYTES: usize = 0x60;
+/// How many steps after the picker's call the colour's load may be.
+const PICKED_REACH: usize = 3;
 /// The palette's size in bytes at most: four bytes a token, fewer than 1024 tokens.
 const PALETTE_BYTES: isize = 0x1000;
 
@@ -55,16 +68,18 @@ pub struct VoiceUserRow {
 /// The voice user row builder, its theme lookup and the palette offset of the name's colour (read
 /// in the name style closure, [`name_style`]).
 ///
-/// x86-64 Windows only: the arguments are read as Win64 passes them.
+/// x86-64 only: the theme lookup is asked with the context in the first argument register, which
+/// the hook calls it with too.
 pub fn voice_user_row(ix: &Index<'_>) -> Found<VoiceUserRow> {
-    if ix.isa != (Isa::X86_64 { win64: true }) {
-        return Err("read on Windows x86-64 only".into());
+    if !matches!(ix.isa, Isa::X86_64 { .. }) {
+        return Err("read on x86-64 only".into());
     }
     let func = ix
         .literal(NAME_LEAF)
         .and(&ix.literal(NAME_BOX))
         .one("voice user row builder (voice-user-name-leaf and voice-user-name-box)")?;
     let builder = func.start;
+    super::floats::no_floats(ix, builder)?;
     let args = stack_arity(ix, &func).ok_or_else(|| {
         format!("the voice user row builder {builder:#x} reads no stack argument")
     })?;
@@ -80,7 +95,7 @@ pub fn voice_user_row(ix: &Index<'_>) -> Found<VoiceUserRow> {
         ));
     }
     let style = name_style(ix, &func)?;
-    let name_at = name_colour(&ix.func(style)?)?;
+    let name_at = name_colour(ix, &ix.func(style)?)?;
     Ok(VoiceUserRow {
         builder,
         args,
@@ -122,8 +137,14 @@ fn last_call_before(calls: &[(usize, usize)], at: usize) -> Option<usize> {
 }
 
 /// The palette offset of the one colour `func` reads right after picking the palette.
-fn name_colour(func: &Func<'_>) -> Found<usize> {
-    let mut found = palette_reads(&func.steps());
+fn name_colour(ix: &Index<'_>, func: &Func<'_>) -> Found<usize> {
+    let steps = func.steps();
+    let mut found = palette_reads(&steps);
+    if let Some(ret) = returned(ix.isa) {
+        found.extend(picked_reads(&steps, ret, |callee| {
+            picks_palette(ix, callee)
+        }));
+    }
     found.sort_unstable();
     found.dedup();
     match found.as_slice() {
@@ -164,10 +185,92 @@ pub(crate) fn palette_reads(steps: &[Step]) -> Vec<usize> {
         .collect()
 }
 
+/// The register x86-64 returns a pointer in.
+pub(crate) fn returned(isa: Isa) -> Option<Reg> {
+    matches!(isa, Isa::X86_64 { .. }).then_some(0)
+}
+
+/// The offsets of the 4-byte loads from the palette a call to a picker (`picks`) just returned in
+/// `ret`: `call pick`, `mov r8d,[rax+1FCh]`.
+pub(crate) fn picked_reads(steps: &[Step], ret: Reg, picks: impl Fn(usize) -> bool) -> Vec<usize> {
+    steps
+        .iter()
+        .enumerate()
+        .filter_map(|(i, s)| match s.op {
+            Op::Call(callee) if picks(callee) => {
+                // The first step that sets the register again is the last one reading the palette.
+                for next in steps[i + 1..].iter().take(PICKED_REACH) {
+                    if let Op::Load {
+                        base,
+                        offset,
+                        size: 4,
+                        ..
+                    } = next.op
+                        && base == ret
+                        && (0..PALETTE_BYTES).contains(&offset)
+                        && offset % 4 == 0
+                    {
+                        return Some(offset as usize);
+                    }
+                    if matches!(next.op, Op::Call(_)) || next.writes & (1 << ret) != 0 {
+                        return None;
+                    }
+                }
+                None
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether `callee` is `palette(&theme) -> &colours`: a short function calling nothing that loads
+/// the tag and the pointer next to it, and adds what the tags `1` and `2` stand for.
+pub(crate) fn picks_palette(ix: &Index<'_>, callee: usize) -> bool {
+    is_picker(&decode_head(
+        ix.image,
+        ix.isa,
+        callee,
+        callee + PICKER_BYTES,
+        PICKER_STEPS,
+    ))
+}
+
+fn is_picker(steps: &[Step]) -> bool {
+    let loads = |at: isize| {
+        steps
+            .iter()
+            .any(|s| matches!(s.op, Op::Load { offset, size: 8, .. } if offset == at))
+    };
+    let adds = |by: isize| {
+        steps.iter().any(
+            |s| matches!(s.op, Op::Offset { reg, base, offset } if reg == base && offset == by),
+        )
+    };
+    // What follows the picker in the image is decoded with it, so only its own part is asked
+    // about calls: up to the second palette's `add`.
+    let own = steps
+        .iter()
+        .rposition(|s| {
+            matches!(
+                s.op,
+                Op::Offset {
+                    offset: PALETTE_BY,
+                    ..
+                }
+            )
+        })
+        .unwrap_or(0);
+    loads(0)
+        && loads(8)
+        && adds(PALETTE_BY)
+        && adds(PALETTE_DATA)
+        && !steps[..own].iter().any(|s| matches!(s.op, Op::Call(_)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::index::{Native, Reg};
+    use crate::index::Native;
 
     const RAX: Reg = 0;
     const RCX: Reg = 1;
@@ -232,6 +335,53 @@ mod tests {
         far.extend((1..=PICK_REACH).map(|k| step(4 * k, Op::Other)));
         far.push(load(100, RAX, 0x1fc, 4));
         assert!(palette_reads(&far).is_empty());
+    }
+
+    /// Canary 2.0.102220: `call pick`, a landing pad's `nop`, `mov r8d,[rax+1FCh]`.
+    #[test]
+    fn the_colour_is_read_from_the_picked_palette() {
+        const PICK: usize = 0x9000;
+        let read = |steps: &[Step]| picked_reads(steps, RAX, |callee| callee == PICK);
+        let mut steps = vec![
+            step(0, Op::Call(PICK)),
+            step(4, Op::Other),
+            load(8, RAX, 0x1fc, 4),
+        ];
+        assert_eq!(read(&steps), vec![0x1fc]);
+        // Another register set in between, another function, or too far.
+        steps[1].writes = 1 << RAX;
+        assert!(read(&steps).is_empty());
+        steps[1].writes = 0;
+        steps[0].op = Op::Call(PICK + 1);
+        assert!(read(&steps).is_empty());
+        let mut far = vec![step(0, Op::Call(PICK))];
+        far.extend((1..=PICKED_REACH).map(|k| step(4 * k, Op::Other)));
+        far.push(load(100, RAX, 0x1fc, 4));
+        assert!(read(&far).is_empty());
+    }
+
+    #[test]
+    fn a_picker_tells_the_palettes_by_the_tag() {
+        let add = |at, by| {
+            step(
+                at,
+                Op::Offset {
+                    reg: RAX,
+                    base: RAX,
+                    offset: by,
+                },
+            )
+        };
+        let mut steps = vec![
+            load(0, RCX, 0, 8),
+            load(4, RCX, 8, 8),
+            pick(8, RAX),
+            add(12, PALETTE_DATA),
+        ];
+        assert!(is_picker(&steps));
+        assert!(!is_picker(&steps[..3]), "one palette only");
+        steps.insert(2, step(6, Op::Call(0x9000)));
+        assert!(!is_picker(&steps), "it calls something");
     }
 
     #[test]

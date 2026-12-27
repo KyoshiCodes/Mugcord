@@ -57,7 +57,7 @@ impl App {
                     .set_title(self.tr.t("gui-plugins-pick-title"))
                     .add_filter(
                         self.tr.t("gui-plugins-pick-filter"),
-                        &["zip", "toml", "wasm"],
+                        &["zip", "js", "toml", "wasm"],
                     )
                     .pick_file()
                 {
@@ -76,7 +76,14 @@ impl App {
             _ => {}
         }
         ui.add_space(theme::S1);
-        widgets::caption(ui, self.tr.t("gui-plugins-drop-hint"));
+        widgets::caption(
+            ui,
+            self.tr.t(if self.plugin_busy {
+                "plugin-check-first-js"
+            } else {
+                "gui-plugins-drop-hint"
+            }),
+        );
         ui.add_space(theme::S5);
         self.catalog_section(ui);
 
@@ -103,12 +110,12 @@ impl App {
         }
         ui.add_space(theme::S4);
 
-        let q = self.search.trim().to_lowercase();
+        let q = phoecord_i18n::fold(self.search.trim());
         let matches = |r: &Row| {
             q.is_empty()
-                || r.name.to_lowercase().contains(&q)
+                || phoecord_i18n::fold(&r.name).contains(&q)
                 || r.id.contains(&q)
-                || r.desc.to_lowercase().contains(&q)
+                || phoecord_i18n::fold(&r.desc).contains(&q)
         };
         let packages: Vec<Row> = self
             .packages
@@ -459,6 +466,10 @@ impl App {
                         *error = Some(self.tr.t("gui-pkg-err-https"));
                     }
                 }
+                if *busy {
+                    ui.add_space(theme::S2);
+                    widgets::caption(ui, self.tr.t("plugin-check-first-js"));
+                }
                 // A staged package replaces this dialog with the confirm one.
                 hit != Some(1)
             }
@@ -516,8 +527,10 @@ impl App {
                     _ => true,
                 }
             }
+            Dialog::AndroidReplace => self.android_replace_dialog(ui),
             Dialog::FlowInstall => self.flow_install_dialog(ui),
             Dialog::ResetTheme => self.reset_theme_dialog(ui),
+            Dialog::ThemeLink(state) => self.theme_link_dialog(ui, state),
             Dialog::DeleteTheme { id, name } => self.delete_theme_dialog(ui, id, name),
             Dialog::VencordDone(_) | Dialog::VencordNone => self.vencord_dialog(ui, d),
             Dialog::PluginList { plan, lines } => {

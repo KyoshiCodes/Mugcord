@@ -1,4 +1,4 @@
-# Kyoshi (Custom HUD theme): Floating obsidian-emerald glass panels over the Kyoshi artwork,
+﻿# Kyoshi (Custom HUD theme): Floating obsidian-emerald glass panels over the Kyoshi artwork,
 # 2px War-Fan Gold borders that light up Spirit Jade on hover, Rajdhani HUD typography,
 # cut-corner warrior geometry, and high-contrast readability over bright artwork areas.
 #
@@ -353,17 +353,17 @@ css = '''
 }
 
 /* Floating Account / Voice User Panel. */
-#user-panels { left: -8dpx; bottom: -8dpx; background: transparent; border: 2px solid transparent; }
+#user-panels { left: -8dpx; bottom: -8dpx; background: rgba(6, 16, 12, 0.94); border: 2px solid transparent; overflow: visible; }
 #user-panels::before {
     content: "";
     position: absolute;
-    inset: -2px -6px -2px -2px;
+    inset: 0 -6px 0 -2px;
     background: var(--ky-header);
     border: 2px solid var(--ky-gold-border);
     border-radius: 0 0 var(--ky-cut) 0;
 }
 #user-panels > div:not(#account-row) { border-width: 0; }
-#user-panels > div, #user-panels > div[id]:not(#account-row) > div { margin-right: -4px; }
+#user-panels > div:not(#account-row) { padding: 4px 6px; }
 
 /* Content column spacing (12px gaps between every floating HUD island). */
 #app-body > div > div:not([id]) { background: transparent; border-width: 0; margin-top: 7px; }
@@ -421,7 +421,6 @@ css = '''
 /* Kyoshi HUD Panel Labels (uppercase gold tags cutting the top border). */
 #rail-nav::after,
 #sidebar-nav::after,
-#user-panels::after,
 #friends-header::after,
 #friends-tab-panel::after,
 #friends-active-now::after,
@@ -452,7 +451,6 @@ css = '''
 #thread-header::after { left: 6px; }
 #rail-nav::after { content: "NAV"; top: 0; }
 #sidebar-nav::after { content: "CHANNELS"; top: 0; }
-#user-panels::after { content: "AVATAR"; top: -10px; left: 6px; }
 #friends-header::after { content: "FRIENDS"; }
 #friends-tab-panel::after { content: "LIST"; }
 #friends-active-now::after { content: "ACTIVITY"; }

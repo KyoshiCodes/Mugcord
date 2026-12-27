@@ -15,6 +15,8 @@ pub mod gateway;
 pub mod hostnet;
 pub mod ipc;
 pub mod live;
+#[cfg(windows)]
+mod media;
 pub mod message_relay;
 pub mod mic_relay;
 pub mod modal_relay;
@@ -29,6 +31,8 @@ pub mod server;
 pub mod timers;
 pub mod timing;
 pub mod trust;
+pub mod voice_record;
+pub mod voice_replay;
 
 pub use phoecord_transport::{DispatchResult, Effects, Engine, RequestOutcome, SendResult};
 pub use phoecord_transport::{account, config, host, queued_frame};
@@ -173,6 +177,7 @@ impl Proxy {
         let mut shared = Shared::with_network(paths.data.join("plugins"), net.clone());
         shared.config_path = paths.config.clone();
         shared.modals = modal_relay::shared();
+        phoecord_plugins::outside::set_toaster(modal_relay::toast);
         // Only Windows' clients were read for how they take a link.
         if cfg!(windows) {
             shared.client_links = modal_relay::shared();
@@ -604,13 +609,17 @@ impl Proxy {
 fn switch_state(plugin: &str, entry: &str) -> Option<bool> {
     use phoecord_plugins::{
         fake_deafen as deafen, silent_message_toggle as silent, silent_typing as typing,
-        spoiler_mode as spoiler,
+        spoiler_mode as spoiler, translate, voice_messages as voice,
     };
+    if (plugin, entry) == (voice::PLUGIN_ID, voice::BUTTON) {
+        return voice::can_record().then(voice::recording);
+    }
     let armed = match (plugin, entry) {
         ("silent_message_toggle", silent::BUTTON) => silent::shared_armed(),
         ("spoiler_mode", spoiler::BUTTON) => spoiler::shared_armed(),
         ("fake_deafen", deafen::BUTTON) => deafen::shared_on(),
         ("silent_typing", typing::BUTTON) => typing::shared_on(),
+        ("translate", translate::BUTTON) => translate::shared_auto(),
         _ => return None,
     };
     Some(armed.load(std::sync::atomic::Ordering::Relaxed))
@@ -675,9 +684,17 @@ impl ipc::UiHost for Proxy {
     }
 
     fn reactions(&self, message: u64) -> Option<(Vec<phoecord_plugins::who_reacted::Shown>, bool)> {
-        use phoecord_plugins::who_reacted::{PLUGIN_ID, shared_reactors};
-        self.runs(PLUGIN_ID)
-            .then(|| shared_reactors().show(message))?
+        use phoecord_plugins::who_reacted::{PLUGIN_ID, TICK_TAG, shared_reactors};
+        let reactors = shared_reactors();
+        let idle = !reactors.waiting();
+        let shown = self.runs(PLUGIN_ID).then(|| reactors.show(message))?;
+        // The first row to ask does not wait for the idle tick.
+        if idle && reactors.waiting() {
+            self.shared
+                .timers
+                .hasten(PLUGIN_ID, TICK_TAG, std::time::Instant::now());
+        }
+        shown
     }
 
     fn rickroll(&self, message: u64) -> Option<phoecord_plugins::anti_rickroll::Rickroll> {
@@ -707,6 +724,15 @@ impl ipc::UiHost for Proxy {
         })
     }
 
+    fn voice_replay(&self) -> Option<u32> {
+        use phoecord_plugins::voice_time_machine::{PLUGIN_ID, SECONDS, seconds_of};
+        self.runs(PLUGIN_ID).then(|| {
+            let config = self.cfg();
+            let table = config.plugins.get(PLUGIN_ID);
+            seconds_of(table.and_then(|t| t.get(SECONDS)).and_then(number))
+        })
+    }
+
     fn menu_items(&self) -> Vec<phoecord_loader::ipc::MenuItem> {
         self.engine
             .menu_items()
@@ -731,6 +757,9 @@ impl ipc::UiHost for Proxy {
         click: &phoecord_loader::ipc::Click,
     ) -> std::result::Result<(), String> {
         self.learn_client(click.channel_id, click.guild_id);
+        if let ("chat_bar", Some(channel)) = (click.menu.as_str(), click.channel_id) {
+            voice_record::clicked(phoecord_loader::ipc::served_client(), channel);
+        }
         Proxy::menu_action(self, plugin, entry, menu_click(click)?)
     }
 
@@ -811,12 +840,15 @@ impl ipc::UiHost for Proxy {
     }
 }
 
-/// The rights in a package's `plugin.toml`; none when it is missing or broken (the runtime
+/// A whole number as the settings page or a hand writes it.
+fn number(v: &toml::Value) -> Option<i64> {
+    v.as_integer().or_else(|| v.as_float().map(|f| f as i64))
+}
+
+/// The rights a package asks for; none when it is missing or broken (the runtime
 /// refused such a package already).
 fn package_rights(dir: &std::path::Path) -> Vec<String> {
-    std::fs::read_to_string(dir.join("plugin.toml"))
-        .ok()
-        .and_then(|t| phoecord_plugin_runtime::package::PackageManifest::parse(&t).ok())
+    phoecord_plugin_runtime::package::read_manifest(dir)
         .map(|m| m.rights)
         .unwrap_or_default()
 }

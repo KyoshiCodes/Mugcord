@@ -24,7 +24,8 @@
 <p align="center">
   <a href="https://phoecord.dev">Website</a> ·
   <a href="https://phoecord.dev/plugins">Plugins</a> ·
-  <a href="https://github.com/Nanda070/phoecord-portable">Portable</a> ·
+  <a href="https://phoecord.dev/wiki">Wiki</a> ·
+  <a href="https://github.com/phoecord/phoecord-portable">Portable</a> ·
   <a href="https://discord.gg/dV3pVd2aDY">Discord</a> ·
   <a href="docs/README.md">Docs</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
@@ -34,13 +35,15 @@
 
 ## Highlights
 
-- **150+ plugins** with Vencord's names: MessageLogger (deleted messages stay under a red tint with the edit history), FakeNitro, PermissionsViewer, ImageZoom, PinDMs, SpotifyControls, QuestMaster and more.
+- **194 plugins** with Vencord's names: MessageLogger (deleted messages stay under a red tint with the edit history), FakeNitro, PermissionsViewer, ImageZoom, PinDMs, SpotifyControls, QuestMaster and more.
 - **Import from Vencord**: your plugin settings carry over 1:1 (`phoecord import-vencord`), Vencord themes convert with `phoecord theme import`.
 - **Plugin list export/import**: the Plugins page and `phoecord plugins export <file>` / `phoecord plugins import <file>` save which plugins are on and their settings to a `phoecord-plugins.toml` and read one back (never tokens, proxy or paths; asks before applying).
-- **Themes** that cover the whole Phoenix window (a theme can also style Discord's own panels with CSS rules, [`docs/element-rules.md`](docs/element-rules.md)), plus PhoeCord's own settings pages inside the client.
+- **Themes** that cover the whole Phoenix window (a theme can also style Discord's own panels with CSS rules, [`docs/element-rules.md`](docs/element-rules.md)), themes from a link, Quick CSS, icon packs and animated backgrounds (Windows), plus PhoeCord's own settings pages inside the client.
 - **Network plugins through a local proxy** on Windows, Linux and macOS: they keep working after client updates. The on-screen layer (settings pages, themes, plugins that draw in the client) runs in Discord Phoenix on Windows, Linux (since 1.0.0) and macOS with Apple Silicon (since 1.2.0, fewer on-screen plugins).
+- **PhoeCord on Android, in beta** (since 1.6.2): 42 plugins, switched in Discord's own settings or with `/phoecord`. It runs in Discord Phoenix, which it starts by itself since 1.6.3, without Nitro. It works in an emulator; nobody has tried it on a real phone with Phoenix yet.
 - **Structural locators**: hooks are found from the client's own code, not from fixed addresses, so an update breaks at most the on-screen layer, never the client.
-- **WASM plugins** (Rust or TypeScript) load without a restart; install third-party plugins without rebuilding anything.
+- **Plugins by anyone**: one plain [`.js` file](docs/plugins/javascript.md) with no build step (since 1.6.4), or a WASM package in Rust or TypeScript from the [plugin template](https://github.com/phoecord/plugin-template). They load without a restart, in a sandbox, and show the rights they ask for first.
+- **Safe mode**: when Discord crashes twice right after its start, the next start is without plugins, and PhoeCord says which one changed last.
 - **Private**: a certificate made on your machine, limited to Discord's domains. No telemetry.
 - **Signed updates**: installed copies update themselves and check every file before installing.
 
@@ -55,30 +58,44 @@ Phoenix is a compiled Rust binary: there is no JavaScript to patch and no stable
 
 ## Install
 
-Download the installer for Windows, Linux or macOS from **[phoecord.dev/download](https://phoecord.dev/download)** or the [latest release](https://github.com/Nanda070/phoecord/releases/latest), run it, then open Discord with the **Discord Phoenix (PhoeCord)** shortcut. Installed copies update themselves. Which Discord builds work: [Requirements](https://phoecord.dev/wiki#requirements).
+Download the installer for Windows, Linux or macOS from **[phoecord.dev/download](https://phoecord.dev/download)** or the [latest release](https://github.com/Nanda070/phoecord/releases/latest), run it, then open Discord with the **Discord Phoenix (PhoeCord)** shortcut. Installed copies update themselves.
+
+**Android (beta, arm64, Android 9 or later):** on the phone at **[phoecord.dev/android](https://phoecord.dev/android)**, without a computer, or from the Android page of the PhoeCord app on a PC. Beside the normal Discord it is an app of its own, called PhoeCord. Your own copy of Discord is patched on your side: there is no ready Discord APK of mine anywhere.
+
+Which Discord builds work: [Requirements](https://phoecord.dev/wiki#requirements).
 
 ## Plugins
 
-Plugin names match Vencord's. The full list with search: **[phoecord.dev/plugins](https://phoecord.dev/plugins)**; every Vencord plugin is mapped one by one in [`docs/PLUGINS.md`](docs/PLUGINS.md). Languages: English, Russian, Polish and Spanish.
+Plugin names match Vencord's. The full list with search: **[phoecord.dev/plugins](https://phoecord.dev/plugins)**; every Vencord plugin is mapped one by one in [`docs/PLUGINS.md`](docs/PLUGINS.md). Languages: English, Russian, Polish, Spanish, Turkish and Indonesian.
 
 <details>
 <summary>Some of the plugins that ship today (grouped)</summary>
 
-- **Messages:** MessageLogger, ClearURLs, NormalizeMessageLinks, AnsiColors, TextReplace, PreviewMessage, SilentTyping, SilentMessageToggle, NoReplyMention, ReplyTimestamp, MessageClickActions, QuickReply, QuickMention, AddAttachments, CtrlEnterSend, ComposerSelect, NoMaskedUrlPaste, NoServerEmojis, TypingTweaks, NoTypingAnimation, ViewRaw, Translate, TimezoneDB, ShikiCodeblocks, StatusPresets, ExportMessages, PdfPreview (Windows)
-- **Media and nitro:** FakeNitro, ImageZoom, ViewIcons, AlwaysAnimate, NoMosaic, BetterGifAltText, GifPaste, BetterUploadButton, VoiceMessages, VoiceDownload, PictureInPicture, GreetStickerPicker, StickerPaste, SuperReactionTweaks
-- **Servers, DMs and users:** PinDMs, PermissionsViewer, ShowConnections, MemberCount, PlatformIndicators, RelationshipNotifier, ForceOwnerCrown, RoleColorEverywhere, BetterRoleDot, RadialStatus, ColorSighted, MentionAvatars, IrcColors, UserVoiceShow, WhoReacted, ServerListIndicators, MutedServersActivityBadge, AccountPanelServerProfile, ReadAllNotificationsButton, EditUsers, ActiveAccountNotifications
-- **Voice and music:** CallTimer, VolumeBooster, VoiceChatDoubleClick, IgnoreCalls, StreamCodecSelector, SpotifyControls, SpotifyTweaks, SpotifyShareCommands, MusicRichPresence, DisableCallIdle, FakeDeafen, NotificationVolume (Windows, Linux), SecretRingToneEnabler (Windows, Linux), InstantScreenshare (Windows), SoundboardToVoice (Windows), VoiceChannelLog, VoiceRejoin, CustomSounds (Windows)
-- **Privacy and cleanup:** NoTrack (on by default), GameActivityToggle, AnonymiseFileNames, NoBlockedMessages, NoPendingCount, NoF1, NoSystemBadge, AlwaysTrust, StreamerModeOnStream, NoMiddleClickPaste (Linux)
-- **Client:** BetterSettings, BetterSessions, Experiments, ClientTheme, USRBG, Decor, QuestMaster, CharacterCounter (Windows), LoadingQuotes (Windows)
-- **Themes:** Default, High Contrast, Light, Midnight, ClearVision, system24, Catppuccin (four flavours), Cyberpunk, Modern Glass and Modern Glass Light, which update themselves with PhoeCord (a theme you edited is kept); two of them can switch by the time of day or with Windows' light and dark
+- **Messages:** MessageLogger, ClearURLs, NormalizeMessageLinks, AnsiColors, TextReplace, PreviewMessage, SilentTyping, SilentMessageToggle, NoReplyMention, ReplyTimestamp, MessageClickActions, QuickReply, QuickMention, AddAttachments, CtrlEnterSend, ComposerSelect, NoMaskedUrlPaste, NoServerEmojis, TypingTweaks, NoTypingAnimation, ViewRaw, Translate, TimezoneDB, ShikiCodeblocks, StatusPresets, ExportMessages, PdfPreview (Windows), SplitLargeMessages, FormattingBar, WriteUppercase, SpoilerMode, KeywordNotify, FixEmbeds, CustomCommands, SendTimestamps, MessageLinkEmbeds
+- **Media and nitro:** FakeNitro, ImageZoom, ViewIcons, AlwaysAnimate, NoMosaic, BetterGifAltText, GifPaste, BetterUploadButton, VoiceMessages, VoiceDownload, PictureInPicture, GreetStickerPicker, StickerPaste, StickerServerIcons, SuperReactionTweaks, MediaPlaybackSpeed, FixImagesQuality, ReverseImageSearch, HideMedia
+- **Servers, DMs and users:** PinDMs, PermissionsViewer, ShowConnections, MemberCount, PlatformIndicators, RelationshipNotifier, ForceOwnerCrown, RoleColorEverywhere, BetterRoleDot, RadialStatus, ColorSighted, MentionAvatars, IrcColors, UserVoiceShow, WhoReacted, ServerListIndicators, MutedServersActivityBadge, AccountPanelServerProfile, ReadAllNotificationsButton, EditUsers, StaffTags, BetterFriendList, ActiveAccountNotifications, ReviewDB, ShowHiddenThings, TypingIndicator, OnePingPerDM
+- **Voice and music:** CallTimer, VolumeBooster, VoiceChatDoubleClick, IgnoreCalls, StreamCodecSelector, WebScreenShare (Windows), VoiceTimeMachine (Windows), WaitForSlot, SpotifyControls, SpotifyTweaks, SpotifyShareCommands, MusicRichPresence, DisableCallIdle, FakeDeafen, FollowUser, VoiceChatUtilities, NotificationVolume (Windows, Linux), SecretRingToneEnabler (Windows, Linux), InstantScreenshare (Windows), SoundboardToVoice (Windows), VoiceChannelLog, VoiceRejoin, CustomSounds (Windows)
+- **Privacy and cleanup:** NoTrack (on by default), GameActivityToggle, AnonymiseFileNames, NoBlockedMessages, NoPendingCount, NoF1, NoSystemBadge, AlwaysTrust, StreamerModeOnStream, NoMiddleClickPaste (Linux), HideNitroClutter, BlockKeywords, AntiRickroll, NoAccidentalCalls
+- **Client:** BetterSettings, BetterSessions, Experiments, ClientTheme, USRBG, Decor, QuestMaster, CharacterCounter (Windows), LoadingQuotes (Windows), AppIcon (Windows), HorizontalServerList, CollapsibleUI, ChannelTabs
+- **Themes:** Default, High Contrast, Light, Midnight, ClearVision, system24, Catppuccin (four flavours), Cyberpunk, Modern Glass, Modern Glass Light, Dark Matter, Discord+ and NotAnotherAnimeTheme, which update themselves with PhoeCord (a theme you edited is kept); two of them can switch by the time of day or with Windows' light and dark
 
-Everything except NoTrack is off until you turn it on.
+Everything except NoTrack and GlobalBadges (PhoeCord badges on profiles) is off until you turn it on.
 
 </details>
 
 ## Community
 
 Questions, themes, plugin ideas and release news: **[discord.gg/dV3pVd2aDY](https://discord.gg/dV3pVd2aDY)**. Bugs and feature requests go to [Issues](https://github.com/Nanda070/phoecord/issues); vulnerabilities and leaks privately, see [`SECURITY.md`](SECURITY.md).
+
+## Around PhoeCord
+
+The rest lives in the [phoecord](https://github.com/phoecord) organization:
+
+| | |
+|:---|:---|
+| [phoecord-portable](https://github.com/phoecord/phoecord-portable) | Discord Phoenix with PhoeCord in one folder, no installer (Windows) |
+| [plugin-template](https://github.com/phoecord/plugin-template) | Start your own plugin |
+| [phoecord-bot](https://github.com/phoecord/phoecord-bot) | The bot of our Discord server |
 
 ## Build
 
@@ -88,7 +105,7 @@ cargo run                       # Rust 1.88+
 bash scripts/check.sh           # all checks (Windows: powershell -File scripts/check.ps1)
 ```
 
-Branches, commits and PRs: [`CONTRIBUTING.md`](CONTRIBUTING.md). Rules for people and AI agents: [`AGENTS.md`](docs/AGENTS.md). Where every file lives: [`docs/CODE_MAP.md`](docs/CODE_MAP.md). Porting a plugin into PhoeCord: [`docs/PORTING_PLUGINS.md`](docs/PORTING_PLUGINS.md). Writing your own WASM plugin (Rust or TypeScript): [`docs/plugins/`](docs/plugins/README.md).
+Branches, commits and PRs: [`CONTRIBUTING.md`](CONTRIBUTING.md). Rules for people and AI agents: [`AGENTS.md`](docs/AGENTS.md). Where every file lives: [`docs/CODE_MAP.md`](docs/CODE_MAP.md). Porting a plugin into PhoeCord: [`docs/PORTING_PLUGINS.md`](docs/PORTING_PLUGINS.md). Writing your own WASM plugin (Rust or TypeScript): the [template](https://github.com/phoecord/plugin-template) and [`docs/plugins/`](docs/plugins/README.md).
 
 ## Contributors
 
@@ -101,13 +118,16 @@ Branches, commits and PRs: [`CONTRIBUTING.md`](CONTRIBUTING.md). Rules for peopl
   <a href="https://github.com/matveee" title="matveee"><img src="https://github.com/matveee.png?size=96" width="64" height="64" alt="matveee" /></a>
   <a href="https://github.com/buslan07" title="buslan07"><img src="https://github.com/buslan07.png?size=96" width="64" height="64" alt="buslan07" /></a>
   <a href="https://github.com/Jinjer07" title="Jinjer07"><img src="https://github.com/Jinjer07.png?size=96" width="64" height="64" alt="Jinjer07" /></a>
-  <a href="https://github.com/mKonic" title="mKonic"><img src="https://github.com/mKonic.png?size=96" width="64" height="64" alt="mKonic" /></a>
   <a href="https://github.com/ibryew" title="ibryew"><img src="https://github.com/ibryew.png?size=96" width="64" height="64" alt="ibryew" /></a>
+  <a href="https://github.com/mKonic" title="mKonic"><img src="https://github.com/mKonic.png?size=96" width="64" height="64" alt="mKonic" /></a>
+  <a href="https://github.com/ElPistoleroDev" title="ElPistoleroDev"><img src="https://github.com/ElPistoleroDev.png?size=96" width="64" height="64" alt="ElPistoleroDev" /></a>
   <a href="https://github.com/Tymon3310" title="Tymon3310"><img src="https://github.com/Tymon3310.png?size=96" width="64" height="64" alt="Tymon3310" /></a>
+  <a href="https://github.com/geetcr4ck" title="geetcr4ck"><img src="https://github.com/geetcr4ck.png?size=96" width="64" height="64" alt="geetcr4ck" /></a>
+  <a href="https://github.com/trincaxt" title="trincaxt"><img src="https://github.com/trincaxt.png?size=96" width="64" height="64" alt="trincaxt" /></a>
+  <a href="https://github.com/Nescabir" title="Nescabir"><img src="https://github.com/Nescabir.png?size=96" width="64" height="64" alt="Nescabir" /></a>
   <a href="https://github.com/claude" title="claude"><img src="https://github.com/claude.png?size=96" width="64" height="64" alt="claude" /></a>
   <a href="https://github.com/u0f" title="u0f"><img src="https://github.com/u0f.png?size=96" width="64" height="64" alt="u0f" /></a>
   <a href="https://github.com/KAVALDi" title="KAVALDi"><img src="https://github.com/KAVALDi.png?size=96" width="64" height="64" alt="KAVALDi" /></a>
-  <a href="https://github.com/trincaxt" title="trincaxt"><img src="https://github.com/trincaxt.png?size=96" width="64" height="64" alt="trincaxt" /></a>
   <a href="https://github.com/ItsSKYT" title="ItsSKYT"><img src="https://github.com/ItsSKYT.png?size=96" width="64" height="64" alt="ItsSKYT" /></a>
   <a href="https://github.com/VitzS7" title="VitzS7"><img src="https://github.com/VitzS7.png?size=96" width="64" height="64" alt="VitzS7" /></a>
 </p>

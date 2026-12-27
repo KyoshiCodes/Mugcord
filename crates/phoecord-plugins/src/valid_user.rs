@@ -254,7 +254,9 @@ fn has_messages(method: &str, route: &str) -> bool {
         // The pins of a channel (new and old form) and the mentions inbox.
         | ("GET", ["channels", _, "messages", "pins"])
         | ("GET", ["channels", _, "pins"])
-        | ("GET", ["users", "@me", "mentions"]) => true,
+        | ("GET", ["users", "@me", "mentions"])
+        // The last message of each private channel.
+        | ("POST", ["channels", "preload-messages"]) => true,
         // One message (a jump target, a refetch).
         ("GET", ["channels", _, "messages", id]) => *id != "search",
         _ => false,
@@ -416,6 +418,8 @@ enum Why {
     Rate,
     /// Discord answered with an error that may pass (429, 5xx), or nothing usable.
     Failed,
+    /// This event may not ask, a timer may ([`late::asks_later`]).
+    NotHere,
 }
 
 impl Why {
@@ -424,6 +428,7 @@ impl Why {
             Why::Cap => "per-message cap",
             Why::Rate => "rate limit",
             Why::Failed => "lookup failed",
+            Why::NotHere => "asked by a timer",
         }
     }
 }
@@ -494,6 +499,13 @@ fn lookup(host: &mut dyn Host, state: &Shared<State>, id: u64, per_minute: i64) 
             } else {
                 Why::Failed
             })
+        }
+        Err(e) if late::asks_later(&e) => {
+            // Nothing was asked.
+            let mut st = state.lock();
+            st.pace.calls.pop_back();
+            st.budget.used -= 1;
+            Got::Later(Why::NotHere)
         }
         Err(e) => {
             host.log(&format!("lookup of user {id} skipped: {e}"));
@@ -689,7 +701,8 @@ impl ValidUser {
         };
         log_unscanned(host, msg);
         if !res.left.is_empty() {
-            self.keep(host, msg, RETRY_MS);
+            let soon = why == Why::NotHere;
+            self.keep(host, msg, if soon { late::SOON_MS } else { RETRY_MS });
         }
         res.changed
     }
@@ -780,7 +793,14 @@ impl Plugin for ValidUser {
                 // Authors first: a message often mentions someone who wrote on the same page.
                 each_message(body, &mut |msg| self.state.lock().learn_message(msg));
                 let mut changed = false;
-                each_message(body, &mut |msg| changed |= self.fix_loaded(host, msg));
+                if phoecord_core::route::is_preload(method, route) {
+                    // Nobody has opened these channels: only the users that are known.
+                    each_message(body, &mut |msg| {
+                        changed |= resolve(host, &mut self.state.lock(), msg).changed;
+                    });
+                } else {
+                    each_message(body, &mut |msg| changed |= self.fix_loaded(host, msg));
+                }
                 if changed {
                     Verdict::Changed
                 } else {
@@ -1174,6 +1194,38 @@ mod tests {
             let msg = &list.as_list()[0].as_list()[0];
             assert_eq!(msg.get("mentions").unwrap().as_list().len(), 1, "{route}");
         }
+    }
+
+    #[test]
+    fn where_a_page_may_not_ask_a_timer_does() {
+        let p = ValidUser::new();
+        let mut h = Rec::default().answer(
+            "GET",
+            "/users/42/profile?with_mutual_guilds=false&with_mutual_friends=false",
+            200,
+            r#"{"user":{"id":"42","username":"ann"}}"#,
+        );
+        h.settings.insert("max_per_minute".into(), Val::Int(1));
+        h.rest_refused = Some("only a timer can wait for it".into());
+        let message = r#"{"id":"1","channel_id":"7","content":"<@42>","mentions":[]}"#;
+        let mut page = j(&format!("[{message}]"));
+        let v = p.on_event(
+            &mut h,
+            Event::RestResponse {
+                method: "GET",
+                route: "/channels/7/messages",
+                status: 200,
+                body: &mut page,
+            },
+        );
+        assert_eq!((v, page), (Verdict::Pass, j(&format!("[{message}]"))));
+        assert_eq!(h.scheduled, [(late::SOON_MS, "late:0".to_string())]);
+        // The refusal has used nothing of the minute's budget.
+        h.rest_refused = None;
+        event(&p, &mut h, TIMER_EVENT, &mut j(r#"{"d":{"tag":"late:0"}}"#));
+        let update = h.dispatched.pop().unwrap();
+        let mentions = update.at(&["d", "mentions"]).unwrap().as_list();
+        assert_eq!(mentions[0].str_at(&["username"]), Some("ann"));
     }
 
     #[test]

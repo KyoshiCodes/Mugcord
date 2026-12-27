@@ -32,13 +32,22 @@ pub const AT_START: &[&str] = &[
     tweaks::ONBOARDING_ID,
     tweaks::ROUND_DOWN_ID,
     tweaks::REACTIONS_ID,
+    // Its title bar button, menu and widths are hooked at start; off again works at once.
+    phoecord_plugins::collapsible_ui::PLUGIN_ID,
     tweaks::BETTER_SETTINGS_ID,
     tweaks::COLOR_SIGHTED_ID,
+    tweaks::PLAYBACK_SPEED_ID,
     crate::hooks::no_mosaic::ID,
     crate::hooks::no_server_emojis::ID,
+    // The detour on the quick switcher's search (`hooks::quick_switcher`); its setting is live.
+    crate::hooks::quick_switcher::ID,
+    // The detours on the Friends page (`hooks::friends_page`); its settings are live.
+    crate::hooks::friends_page::ID,
     // The picker's first tab and the upload button's clicks (`hooks::gif_picker_start`,
     // `hooks::upload_button`).
     crate::hooks::gif_picker_start::ID,
+    // The filters in the search box's menu (`hooks::search_menu`); typed ones work at once.
+    crate::hooks::search_menu::ID,
     crate::hooks::upload_button::ID,
     // The rows the client copies into its list as it starts, and the quest card's view.
     "hide_nitro_clutter",
@@ -46,8 +55,13 @@ pub const AT_START: &[&str] = &[
     "no_middle_click_paste",
     // FakeNitro's `enableStreamQualityBypass` patches the client's table at start.
     tweaks::FAKE_NITRO_ID,
+    // The icon is made by `phoecord launch` and set as the window opens (`taskbar`).
+    phoecord_plugins::app_icon::PLUGIN_ID,
     // StreamCodecSelector's detour on the voice codec list (`hooks::codecs`).
     crate::hooks::codecs::ID,
+    // The detours on a stream's quality and sound (`hooks::web_screen_share`); its settings are
+    // live.
+    crate::hooks::web_screen_share::ID,
     // The detour on the sound commands (`hooks::sounds`) of NotificationVolume,
     // SecretRingToneEnabler and CustomSounds; their other settings are live.
     crate::hooks::sounds::ID,
@@ -57,9 +71,15 @@ pub const AT_START: &[&str] = &[
     phoecord_plugins::active_account_notifications::PLUGIN_ID,
     // LoadingQuotes' detour on the loading tips (`hooks::loading_tip`); its settings are live.
     crate::hooks::loading_tip::ID,
+    // The detours on the message box's length check (`hooks::send_limit`) and on the bar over
+    // selected text (`hooks::format_bar`); their settings are live.
+    crate::hooks::send_limit::ID,
+    crate::hooks::format_bar::ID,
     // SoundboardToVoice's detour in the voice engine (`hooks::mic_block`); its settings are live.
     phoecord_plugins::soundboard_to_voice::PLUGIN_ID,
     crate::oneko_window::ID,
+    crate::effects_window::ID,
+    "mugcord_name_style",
     calls::ID,
     voice_join::ID,
     attachment_size::ID,
@@ -67,6 +87,7 @@ pub const AT_START: &[&str] = &[
     cdn::ANIMATE_PLUGIN,
     cdn::PLUGINS[0],
     cdn::PLUGINS[1],
+    crate::hooks::sticker_server_icons::ID,
     // Surfaces drawn into the client's views, registered at start.
     super::call_timer::ID,
     super::spotify_player::ID,
@@ -79,14 +100,19 @@ pub const AT_START: &[&str] = &[
     "force_owner_crown",
     "role_color_everywhere",
     "irc_colors",
+    // Its tags after names (`hooks::header_nodes`, `hooks::member_nodes`); its settings are live.
+    "staff_tags",
     // The colour (`hooks::header_nodes`) and the pictures (`hooks::cdn`); names are live.
     "edit_users",
     "user_voice_show",
     "pin_dms",
+    "better_folders",
     "typing_tweaks",
     "no_typing_animation",
     "radial_status",
     "plain_folder_icon",
+    // The server list's own detours (`hooks::server_row`).
+    phoecord_plugins::horizontal_server_list::PLUGIN_ID,
     "no_system_badge",
     "mention_avatars",
     "typing_indicator",
@@ -110,6 +136,8 @@ pub const AT_START: &[&str] = &[
     "member_count",
     // The account panel's clicks (`hooks::account_profile`).
     "account_panel_server_profile",
+    // The entries of the role menus (`hooks::role_menu`); switching it off is live.
+    crate::hooks::role_menu::ID,
     // The colour dots of a profile (`hooks::role_dots`).
     "better_role_dot",
     // The provider selector in the GIF picker; the answers themselves are switched live.
@@ -122,6 +150,9 @@ pub const AT_START: &[&str] = &[
     // The buttons in the title bar (`hooks::title_bar`).
     "rmcord",
     "quest_master",
+    // Its bookmarks are there too, and the client reads its experiment when it signs in; the
+    // settings are live.
+    phoecord_plugins::channel_tabs::PLUGIN_ID,
     // Marks in a message's header: which of them are drawn is read when the rows are hooked.
     "message_latency",
     "timezone_db",
@@ -135,6 +166,12 @@ pub const AT_START: &[&str] = &[
     "fix_spotify_embeds",
     // Scripts of embedded pages, added when the loader starts (`hooks::frame_scripts`).
     "better_youtube_embeds",
+];
+
+/// The plugins of [`AT_START`] whose settings, too, are read only at start.
+pub const SETTINGS_AT_START: &[&str] = &[
+    phoecord_plugins::app_icon::PLUGIN_ID,
+    phoecord_plugins::horizontal_server_list::PLUGIN_ID,
 ];
 
 /// The plugins the message rows ask at every draw: switched live while the rows are hooked.
@@ -183,6 +220,11 @@ mod tests {
             assert!(known, "{id} is not a built-in plugin");
             assert!(!all[..i].contains(id), "{id} twice");
         }
+    }
+
+    #[test]
+    fn a_plugin_whose_settings_wait_for_a_start_waits_itself() {
+        assert!(SETTINGS_AT_START.iter().all(|id| AT_START.contains(id)));
     }
 
     #[test]

@@ -17,7 +17,9 @@
 use crate::ui::kit::{Node, Press, Size, Surface, Tone};
 use phoecord_plugins::pin_dms::Header;
 
-/// The most DMs reordered; a longer list is left as it is.
+/// The size of one rail item, as the clone is passed it.
+pub const RAIL_ITEM: usize = 0x48;
+/// The most rail items or DMs reordered; a longer list is left as it is.
 pub const MAX_ENTRIES: usize = 4096;
 /// Where 0.1.0.2208's `DmRowView` holds its channel id (live runs 9 and 12). Only UserVoiceShow's
 /// icon (archived) still reads it.
@@ -31,6 +33,7 @@ pub const DM_ROW_STATE: usize = 0x1b0;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct On {
     pub pin_dms: bool,
+    pub better_folders: bool,
 }
 
 /// What a click on a category's header does, as its key less the headers' base: the category's
@@ -98,6 +101,36 @@ fn header_node(index: usize, header: &Header, name: &str) -> Node {
 /// The category index and action of a header click's key (less the headers' base).
 pub fn header_click(key: usize) -> (usize, usize) {
     (key / HEADER_KEYS, key % HEADER_KEYS)
+}
+
+/// What one rail item is: a server (first word all ones) or a folder.
+pub fn rail_entry(item: &[u8]) -> phoecord_plugins::better_folders::Entry {
+    use phoecord_plugins::better_folders::Entry;
+    if item.len() >= 8 && item[..8] == [0xff; 8] {
+        Entry::Server
+    } else {
+        Entry::Folder
+    }
+}
+
+/// The rail items `items` (whole [`RAIL_ITEM`]-byte items) in BetterFolders' order, as a byte
+/// copy; `None` when it is off, the bytes are not whole items, or nothing moves.
+pub fn rail_order(items: &[u8], on: On) -> Option<Vec<u8>> {
+    if !on.better_folders || items.is_empty() || !items.len().is_multiple_of(RAIL_ITEM) {
+        return None;
+    }
+    if items.len() / RAIL_ITEM > MAX_ENTRIES {
+        return None;
+    }
+    let chunks: Vec<&[u8]> = items
+        .as_chunks::<RAIL_ITEM>()
+        .0
+        .iter()
+        .map(|c| &c[..])
+        .collect();
+    let entries: Vec<_> = chunks.iter().map(|c| rail_entry(c)).collect();
+    let order = phoecord_plugins::better_folders::order(&entries)?;
+    Some(order.iter().flat_map(|&i| chunks[i]).copied().collect())
 }
 
 /// The DM list's ids in PinDMs' order; `None` when it is off or nothing moves.
@@ -178,7 +211,10 @@ impl DmCache {
 mod tests {
     use super::*;
 
-    const BOTH: On = On { pin_dms: true };
+    const BOTH: On = On {
+        pin_dms: true,
+        better_folders: true,
+    };
 
     #[test]
     fn a_collapsed_categorys_rows_go_to_the_end_and_the_length_stays() {

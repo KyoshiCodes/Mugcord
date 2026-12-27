@@ -119,6 +119,10 @@ pub trait RowSource: Send + Sync + 'static {
     fn marks(&self, _id: u64) -> Vec<HeaderMark> {
         Vec::new()
     }
+    /// StaffTags' tag of the author, which goes before the marks.
+    fn staff_tag(&self, _message: &header_nodes::Message) -> Option<HeaderMark> {
+        None
+    }
 }
 
 pub use phoecord_plugins::show_timeout_duration::Timeout;
@@ -202,6 +206,12 @@ pub struct Plugins {
     pub irc_colors: bool,
     /// `edit_users` is on.
     pub edit_users: bool,
+    /// `mugcord_name_style` is on.
+    pub mugcord_name_style: bool,
+    /// `mugcord_effects` is on (its glyph rides on the live season).
+    pub mugcord_effects: bool,
+    /// `staff_tags` is on.
+    pub staff_tags: bool,
 }
 
 impl Plugins {
@@ -258,23 +268,31 @@ impl RowSource for Plugins {
     }
 
     fn name_color(&self, id: u64) -> Option<(u32, Vec<String>)> {
-        if !self.irc_colors && !self.edit_users {
+        if !self.irc_colors && !self.edit_users && !self.mugcord_name_style {
             return None;
         }
         let names = phoecord_plugins::names::shared_names();
         let (guild, author) = names.author_of(id)?;
+        let styled = self.mugcord_name_style.then(|| {
+            let secs = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs_f32())
+                .unwrap_or(0.0);
+            phoecord_plugins::mugcord_name_style::shared_style().color_at((secs * 0.25).fract())
+        });
         let edited = self.edited_color(author).filter(|&(_, over_role)| {
             over_role
                 || phoecord_plugins::role_colors::member_color(&names, guild, author).is_none()
         });
-        let color = match edited {
-            Some((color, _)) => color,
-            None if self.irc_colors => phoecord_plugins::irc_colors::message_color(
+        let color = match (styled, edited) {
+            (Some(color), _) => color,
+            (None, Some((color, _))) => color,
+            (None, None) if self.irc_colors => phoecord_plugins::irc_colors::message_color(
                 &names,
                 phoecord_plugins::irc_colors::shared_options().options(),
                 id,
             )?,
-            None => return None,
+            (None, None) => return None,
         };
         let who = names.who(guild, author)?;
         let mut shown: Vec<String> = Vec::new();
@@ -319,7 +337,7 @@ impl RowSource for Plugins {
             return HeaderColor::default();
         }
         let options = irc_colors::shared_options().options();
-        let guild = message.guild.or(known.map(|(guild, _)| guild));
+        let guild = server_of(message, &names, known.map(|(guild, _)| guild));
         let asked = irc_colors::Options {
             only_without_color: false,
             ..options
@@ -356,6 +374,7 @@ impl RowSource for Plugins {
             reactions: phoecord_plugins::who_reacted::shared_reactors()
                 .show(id)
                 .or_else(|| (REMOTE_MARKS.get()?.reactions)(id).map(|shown| (shown, false))),
+            receipt: phoecord_plugins::read_receipts::shared_receipts().of_message(id),
         }
     }
 
@@ -371,6 +390,25 @@ impl RowSource for Plugins {
             }
         }
         Some(header)
+    }
+
+    /// The author and server read off the message win, as in [`Self::header_color`].
+    fn staff_tag(&self, message: &header_nodes::Message) -> Option<HeaderMark> {
+        if !self.staff_tags {
+            return None;
+        }
+        let names = phoecord_plugins::names::shared_names();
+        let known = names.author_of(message.id);
+        let author = message.author.or(known.map(|(_, author)| author))?;
+        let guild = server_of(message, &names, known.map(|(guild, _)| guild))?;
+        let place = phoecord_plugins::staff_tags::Place::Message;
+        let mark = crate::ui::name::staff_tag(&names, place, guild, author)?;
+        let who = names.who(guild, author)?;
+        let shown = [who.nick, who.user.global_name, Some(who.user.username)];
+        Some(HeaderMark {
+            names: shown.into_iter().flatten().collect(),
+            mark,
+        })
     }
 
     fn marks(&self, id: u64) -> Vec<HeaderMark> {
@@ -392,12 +430,54 @@ impl RowSource for Plugins {
                 })
             })
         });
-        [voice, clock, zone]
+        // The seal glyph of MugcordNameStyle's icon choice, tinted with the active style colour.
+        let icon = self.mugcord_name_style.then(|| {
+            let secs = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs_f32())
+                .unwrap_or(0.0);
+            phoecord_plugins::mugcord_name_style::shared_style()
+                .icon_at((secs * 0.25).fract())
+                .map(|(text, color)| HeaderMark {
+                    names: Vec::new(),
+                    mark: phoecord_plugins::header_marks::Mark {
+                        text: text.to_string(),
+                        color,
+                    },
+                })
+        });
+        // The season glyph MugcordEffects puts after the name, when it is on and shows one.
+        let season = self.mugcord_effects.then(|| {
+            phoecord_plugins::mugcord_effects::shared_glyph().map(|(text, color)| HeaderMark {
+                names: Vec::new(),
+                mark: phoecord_plugins::header_marks::Mark {
+                    text: text.to_string(),
+                    color,
+                },
+            })
+        });
+        [voice, clock, zone, icon, season]
             .into_iter()
             .flatten()
             .flatten()
             .collect()
     }
+}
+
+/// The server `message` is on: `Some(None)` for a DM, `None` where nothing tells. A message of a
+/// server's history names no server, as one of a DM does: its channel says which it is. `known` is
+/// what the model noted for the message.
+fn server_of(
+    message: &header_nodes::Message,
+    names: &phoecord_plugins::names::Names,
+    known: Option<Option<u64>>,
+) -> Option<Option<u64>> {
+    let named = message.guild.flatten();
+    named
+        .or_else(|| message.channel.and_then(|channel| names.server_of(channel)))
+        .map(Some)
+        .or(message.guild)
+        .or(known)
 }
 
 /// IrcColors' or EditUsers' colour for a header's name ([`RowSource::header_color`]).
@@ -428,14 +508,18 @@ pub fn start_edits(config: &phoecord_transport::config::Config) {
 }
 
 /// What `message`'s header gets on a build whose headers are UI nodes ([`header_nodes`]):
-/// IrcColors' colour for the name, then the header marks and the pronouns after it.
+/// IrcColors' colour for the name, then StaffTags' tag, the header marks and the pronouns after it.
 pub fn header_decor<S: RowSource>(
     source: &S,
     message: &header_nodes::Message,
 ) -> header_nodes::Decor {
     let id = message.id;
     let header = source.header(id);
-    let marks = source.marks(id);
+    let marks = source
+        .staff_tag(message)
+        .into_iter()
+        .chain(source.marks(id));
+    let marks: Vec<HeaderMark> = marks.collect();
     let color = source.header_color(message);
     header_nodes::Decor {
         tint: color.tint,
@@ -663,6 +747,7 @@ pub unsafe fn wake_row(clicked: usize, app: usize, message: u64, dismiss: bool) 
 pub unsafe fn repaint_marked(app: usize) -> usize {
     let mut changed = super::logger_marks::take_dirty();
     changed.extend(super::translations::take_dirty());
+    changed.extend(phoecord_plugins::read_receipts::shared_receipts().take_dirty());
     let (landed, later) = take_redraws(Instant::now());
     changed.extend(landed);
     let Some(shared) = LIVE.get() else {
@@ -955,7 +1040,12 @@ impl<M: Memory + Send + Sync + 'static, S: RowSource> RowUiHook<M, S> {
     /// at `out`, and gives the name IrcColors' colour; whether the pronouns went in.
     fn place_header(&self, id: u64, out: usize) -> bool {
         let header = self.source.header(id);
-        let marks = self.source.marks(id);
+        let message = header_nodes::Message {
+            id,
+            ..header_nodes::Message::default()
+        };
+        let tag = self.source.staff_tag(&message).into_iter();
+        let marks: Vec<HeaderMark> = tag.chain(self.source.marks(id)).collect();
         let tint = self.source.name_color(id);
         if header.is_none() && marks.is_empty() && tint.is_none() {
             return false;
@@ -985,6 +1075,7 @@ impl<M: Memory + Send + Sync + 'static, S: RowSource> RowUiHook<M, S> {
         let kit = KitDraw {
             builders: &self.builders,
             key_base: ROW_KEYS,
+            secondary: None,
         };
         let nodes: Vec<Node> = marks
             .iter()
@@ -1163,6 +1254,7 @@ impl<M: Memory + Send + Sync + 'static, S: RowSource> RowUiHook<M, S> {
         let kit = KitDraw {
             builders: &self.builders,
             key_base: ROW_KEYS,
+            secondary: None,
         };
         let mut before = Vec::new();
         let mut after = Vec::new();
@@ -1540,6 +1632,7 @@ impl<M: Memory + Send + Sync + 'static, S: RowSource> ViewHook for RowUiHook<M, 
         let kit = KitDraw {
             builders: &self.builders,
             key_base: ROW_KEYS,
+            secondary: None,
         };
         // Under the message's content (or above its body), else first under the row (in the
         // text's column, as the lines below are): never above the row. When `plan.hide` hides the
@@ -2883,6 +2976,9 @@ mod tests {
                 role_colors: false,
                 irc_colors,
                 edit_users,
+                mugcord_name_style: false,
+                mugcord_effects: false,
+                staff_tags: false,
             };
             plugins.header_color(&header_nodes::Message {
                 id: 5,
@@ -2904,5 +3000,73 @@ mod tests {
         assert_eq!(color(true, false, OTHER), HeaderColor::default());
         assert!(color(true, true, OTHER).tint.is_some(), "IrcColors' own");
         assert_eq!(color(false, false, OVER), HeaderColor::default());
+    }
+    /// The author and server read off a history's message are enough: the gateway never told it.
+    #[test]
+    fn a_staff_tag_comes_first_after_the_name() {
+        const SERVER: u64 = 1_410_000_000_000_000_001;
+        const OWNER: u64 = 1_410_000_000_000_000_002;
+        const CHANNEL: u64 = 1_410_000_000_000_000_003;
+        let json = serde_json::json!({
+            "id": SERVER.to_string(), "owner_id": OWNER.to_string(), "roles": [],
+            "channels": [{ "id": CHANNEL.to_string() }],
+            "members": [{ "user": { "id": OWNER.to_string(), "username": "o" }, "roles": [] }],
+        });
+        phoecord_plugins::names::shared_names()
+            .observe("GUILD_CREATE", &phoecord_core::Val::from_json(json));
+        let texts = |staff_tags: bool, guild: Option<u64>, channel: Option<u64>| {
+            let plugins = Plugins {
+                voice: false,
+                latency: false,
+                role_colors: false,
+                irc_colors: false,
+                edit_users: false,
+                mugcord_name_style: false,
+                mugcord_effects: false,
+                staff_tags,
+            };
+            let message = header_nodes::Message {
+                id: SERVER + 5,
+                author: Some(OWNER),
+                guild: Some(guild),
+                channel,
+                ..Default::default()
+            };
+            let decor = header_decor(&plugins, &message);
+            decor.pieces.into_iter().map(|p| p.text).collect::<Vec<_>>()
+        };
+        assert_eq!(texts(true, Some(SERVER), None), [" [Owner]"]);
+        assert_eq!(texts(true, None, Some(CHANNEL)), [" [Owner]"], "history");
+        assert!(texts(true, None, Some(CHANNEL + 1)).is_empty(), "a DM");
+        assert!(texts(true, None, None).is_empty(), "nothing tells");
+        assert!(texts(false, Some(SERVER), None).is_empty(), "off");
+    }
+
+    #[test]
+    fn a_name_style_icon_rides_after_the_name() {
+        let model = phoecord_plugins::mugcord_name_style::shared_style();
+        let original = model.get();
+        let mut cfg = original.clone();
+        cfg.pattern = "solid".into();
+        cfg.icon = "war-fan".into();
+        model.set(cfg.clone());
+        let plugins = Plugins {
+            voice: false,
+            latency: false,
+            role_colors: false,
+            irc_colors: false,
+            edit_users: false,
+            mugcord_name_style: true,
+            mugcord_effects: false,
+            staff_tags: false,
+        };
+        let marks = plugins.marks(7);
+        assert_eq!(marks.len(), 1);
+        assert_eq!(marks[0].mark.text, "\u{6247}");
+        assert_eq!(marks[0].mark.color, cfg.primary_rgb);
+        cfg.icon = "none".into();
+        model.set(cfg);
+        assert!(plugins.marks(7).is_empty());
+        model.set(original);
     }
 }

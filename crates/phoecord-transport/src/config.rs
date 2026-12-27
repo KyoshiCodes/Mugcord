@@ -9,8 +9,22 @@ use std::path::{Path, PathBuf};
 /// The host SpotifyTweaks' Free Listen Along reads the profile from.
 const SPOTIFY_API: &str = "api.spotify.com";
 
+/// Whether this process runs no plugin whatever `config.toml` says ([`hold_plugins`]).
+static HOLDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Safe mode: from now on every config this process loads runs no plugin ([`Config::is_enabled`]),
+/// and still tells which ones the user has on ([`Config::switched_on`]). The file is not touched.
+pub fn hold_plugins(on: bool) {
+    HOLDING.store(on, std::sync::atomic::Ordering::Release);
+}
+
+/// Whether [`hold_plugins`] is on in this process.
+pub fn holding_plugins() -> bool {
+    HOLDING.load(std::sync::atomic::Ordering::Acquire)
+}
+
 /// Plugins that are on until the user switches them off. Everything else is off by default.
-pub const DEFAULT_ON: &[&str] = &["no_track"];
+pub const DEFAULT_ON: &[&str] = &["no_track", "global_badges"];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -43,6 +57,9 @@ pub struct Config {
     pub bypass: phoecord_bypass::Settings,
     /// One table per plugin id; `enabled` is a key inside it, the rest are the plugin's own settings.
     pub plugins: BTreeMap<String, toml::Table>,
+    /// Safe mode ([`hold_plugins`]): no plugin runs with this config. Never in the file.
+    #[serde(skip)]
+    pub held: bool,
     /// Anything else in the file is kept as it is when the config is saved.
     #[serde(flatten)]
     pub extra: toml::Table,
@@ -77,6 +94,7 @@ impl Default for Config {
             phoenix: Phoenix::default(),
             bypass: Default::default(),
             plugins,
+            held: holding_plugins(),
             extra: toml::Table::new(),
         }
     }
@@ -121,7 +139,7 @@ pub struct Phoenix {
     pub full_ready: bool,
     /// Make `ClientAccessGate`'s reader always answer "no gate" (task 2.4.26;
     /// `hooks::access_gate`, live-verified against real Phoenix 0.1.0.2498, 2026-12-05). On by
-    /// default, like `full_ready`. The owner lifted `docs/phase-2/AGENTS.md`'s "no access-gate
+    /// default, like `full_ready`. The owner lifted Phase 2's "no access-gate
     /// bypass" rule for this task specifically (ledger, 2026-12-05).
     pub access_gate: bool,
     /// Gate-only (2.4.30): start Phoenix with the access gate's bypass (its message alerts
@@ -129,6 +147,9 @@ pub struct Phoenix {
     /// signature table for, where its other hooks would stay off or miss; `on` always, `off` never.
     /// `phoecord launch --gate-only` and `--full` override it for one launch.
     pub gate_only: GateOnly,
+    /// After two starts in a row that crashed or froze, start once with every plugin off
+    /// (`phoecord_loader::safe_mode`). On by default; `phoecord launch --safe` works either way.
+    pub safe_mode: bool,
     /// Which Phoenix build `phoecord launch --channel phoenix` starts (2.4.30): `None` (the
     /// default) or `latest` follows `release` (2.4.31; `latest` downloads a newer build before
     /// starting), `installed` is the installed one, a version one of the builds kept beside it
@@ -191,6 +212,7 @@ impl Default for Phoenix {
             full_ready: true,
             access_gate: true,
             gate_only: GateOnly::Auto,
+            safe_mode: true,
             build: None,
             release: PhoenixRelease::Stable,
             share_data: false,
@@ -295,6 +317,7 @@ impl Config {
         let config: Config =
             toml::from_str(&text).with_context(|| format!("parsing {}", path.display()))?;
         let mut config = config;
+        config.held = holding_plugins();
         config.drop_stale_aliases();
         config.warn_archived();
         Ok(config)
@@ -331,10 +354,17 @@ impl Config {
         Ok(())
     }
 
-    /// Whether a plugin runs: its `enabled` key, else the default (only [`DEFAULT_ON`] are on, and
-    /// none while all plugins are turned off, so an update that adds one does not start it).
-    /// An archived plugin ([`phoecord_core::archived`]) never runs.
+    /// Whether a plugin runs: the user has it on ([`Config::switched_on`]) and this is not a safe
+    /// start ([`Config::held`]).
     pub fn is_enabled(&self, id: &str) -> bool {
+        !self.held && self.switched_on(id)
+    }
+
+    /// Whether the user has a plugin on: its `enabled` key, else the default (only [`DEFAULT_ON`]
+    /// are on, and none while all plugins are turned off, so an update that adds one does not
+    /// start it). An archived plugin ([`phoecord_core::archived`]) never is. What the pages with
+    /// the switches show; whether it runs is [`Config::is_enabled`].
+    pub fn switched_on(&self, id: &str) -> bool {
         if phoecord_core::archived::reason(id).is_some() {
             return false;
         }
@@ -362,7 +392,7 @@ impl Config {
     /// stay. Done again while some are remembered, it adds the ones turned on since.
     pub fn turn_all_off<'a>(&mut self, ids: impl IntoIterator<Item = &'a str>) -> Result<()> {
         // Which are on is read before the first is remembered: that changes the defaults.
-        let on: Vec<&str> = ids.into_iter().filter(|id| self.is_enabled(id)).collect();
+        let on: Vec<&str> = ids.into_iter().filter(|id| self.switched_on(id)).collect();
         for id in on {
             self.set_enabled(id, false)?;
             self.plugins_off.push(id.to_string());
@@ -376,7 +406,7 @@ impl Config {
         self.plugins_off
             .iter()
             .map(String::as_str)
-            .filter(|id| self.plugins.contains_key(*id) && !self.is_enabled(id))
+            .filter(|id| self.plugins.contains_key(*id) && !self.switched_on(id))
     }
 
     /// Turns the plugins on again that [`Config::turn_all_off`] turned off, and forgets them.
@@ -445,8 +475,8 @@ impl Config {
     }
 }
 
-/// A setting value as TOML; `None` for shapes a setting never has (a map, `null`, a float that
-/// is not finite, an integer past `i64`).
+/// A setting value as TOML; `None` for shapes a setting never has (`null`, a float that
+/// is not finite, an integer past `i64`, or a map with a non-string key).
 /// `camelCase` as `snake_case` (`ignoreSelf` is `ignore_self`); a name without capitals is itself.
 pub fn snake_of(key: &str) -> String {
     let mut out = String::with_capacity(key.len() + 2);
@@ -495,6 +525,14 @@ pub fn toml_of(v: &phoecord_core::Val) -> Option<toml::Value> {
         Val::Float(f) if f.is_finite() => toml::Value::Float(*f),
         Val::Str(s) => toml::Value::String(s.clone()),
         Val::List(items) => toml::Value::Array(items.iter().map(toml_of).collect::<Option<_>>()?),
+        Val::Map(entries) => {
+            let mut table = toml::Table::new();
+            for (k, val) in entries {
+                let key = k.as_str()?.to_string();
+                table.insert(key, toml_of(val)?);
+            }
+            toml::Value::Table(table)
+        }
         _ => return None,
     })
 }
@@ -566,6 +604,28 @@ mod tests {
         let paths = Paths::resolve_with(Some("a".into()), Some("b".into()), None);
         assert_eq!(paths.config, Path::new("a"));
         assert_eq!(paths.data, Path::new("b"));
+    }
+
+    #[test]
+    fn a_held_config_runs_nothing_and_keeps_what_the_user_has_on() {
+        let dir = temp("held");
+        let path = dir.join("config.toml");
+        let mut c = Config::default();
+        c.set_enabled("clear_urls", true).unwrap();
+        c.held = true;
+        assert!(!c.is_enabled("clear_urls") && !c.is_enabled("no_track"));
+        assert!(c.switched_on("clear_urls") && c.switched_on("no_track"));
+        // Saved from a safe start, the file is the user's own.
+        c.save(&path).unwrap();
+        assert!(!std::fs::read_to_string(&path).unwrap().contains("held"));
+        let back = Config::load(&path).unwrap();
+        assert!(back.is_enabled("clear_urls") && back.is_enabled("no_track"));
+        // "Keep them off": the ones that were on are remembered though none of them ran.
+        c.turn_all_off(["clear_urls", "no_track", "translate"])
+            .unwrap();
+        assert_eq!(c.plugins_off, ["clear_urls", "no_track"]);
+        assert_eq!(c.turned_off().count(), 2);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -865,5 +925,32 @@ access_gate = false
         assert!(path.exists() && c.is_enabled("no_track"));
         std::fs::write(&path, "listen = [").unwrap();
         assert!(Config::load(&path).is_err());
+    }
+
+    #[test]
+    fn toml_of_converts_rule_maps_and_round_trips_through_config() {
+        use phoecord_core::Val;
+        let rule = Val::Map(vec![
+            (Val::Str("name".into()), Val::Str("typo".into())),
+            (Val::Str("find".into()), Val::Str("teh".into())),
+            (Val::Str("replace".into()), Val::Str("the".into())),
+            (Val::Str("only_if_includes".into()), Val::Str(String::new())),
+        ]);
+        let list = Val::List(vec![rule]);
+        let value = toml_of(&list).expect("list of rule maps converts to TOML");
+        assert!(matches!(value, toml::Value::Array(_)));
+
+        let dir = temp("cfg-rule-maps");
+        let path = dir.join("config.toml");
+        let mut cfg = Config::default();
+        cfg.set_enabled("text_replace", true).unwrap();
+        cfg.set_plugin_setting("text_replace", "string_rules", value.clone())
+            .unwrap();
+        cfg.save(&path).unwrap();
+        let loaded = Config::load(&path).unwrap();
+        assert_eq!(
+            loaded.plugins["text_replace"].get("string_rules"),
+            Some(&value)
+        );
     }
 }

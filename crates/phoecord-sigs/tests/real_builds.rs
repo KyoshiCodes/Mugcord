@@ -52,22 +52,26 @@ fn the_core_targets_are_found_on_the_given_linux_builds() {
         let ix = Index::new(image, Isa::X86_64 { win64: false });
         let targets = phoecord_sigs::targets::Targets::locate(&ix);
         assert!(targets.core_found(), "{name}: {:#?}", targets.report());
+        // Translate's toolbar button (P.96) is optional: only say whether this build has it.
+        let toolbar = targets
+            .hover_bar
+            .as_ref()
+            .map(|h| h.mount.is_some() && h.node_component.is_some());
+        eprintln!("{name}: message toolbar node ABI {toolbar:?}");
     }
 }
 
 /// MessageClickActions (#1183): where the `App` keeps its reference counts is found on each given
-/// build that has the reply and edit commands (`+0x68` on Stable 2.0.101989).
+/// build that has the reply and edit commands (`+0x68` on every one read, Windows and Linux).
 #[test]
 fn the_apps_reference_counts_are_found_on_the_given_builds() {
-    let Some(paths) = std::env::var_os("PHOECORD_PHOENIX_EXE") else {
-        eprintln!("PHOECORD_PHOENIX_EXE is not set: nothing to check");
-        return;
-    };
-    for path in std::env::split_paths(&paths) {
+    let builds = ["PHOECORD_PHOENIX_EXE", "PHOECORD_PHOENIX_ELF"].map(std::env::var_os);
+    for path in builds.iter().flatten().flat_map(std::env::split_paths) {
         let name = path.display().to_string();
         let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
         let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
-        let ix = Index::new(parsed.image(), Isa::X86_64 { win64: true });
+        let isa = parsed.desktop_isa().expect("desktop Phoenix build");
+        let ix = Index::new(parsed.image(), isa);
         let found = match phoecord_sigs::locate::chat::pane_commands(&ix) {
             Ok(found) => found,
             Err(e) => {
@@ -76,7 +80,8 @@ fn the_apps_reference_counts_are_found_on_the_given_builds() {
             }
         };
         eprintln!("{name}: reference counts at {:x?}", found.ref_counts);
-        assert!(found.ref_counts.is_some(), "{name}");
+        // Any other value is another map of the `App`: the focus handles were taken once.
+        assert_eq!(found.ref_counts, Some(0x68), "{name}");
     }
 }
 
@@ -225,6 +230,25 @@ fn the_system_badge_hooks_are_found_on_the_given_builds() {
     }
 }
 
+/// The animated background: the drawing of a frame, whose background argument the loader changes, is
+/// found on Discord 2.0.102170 and later for Windows.
+#[test]
+fn the_frame_drawing_is_found_on_the_given_builds() {
+    let Some(paths) = std::env::var_os("PHOECORD_PHOENIX_EXE") else {
+        eprintln!("PHOECORD_PHOENIX_EXE is not set: nothing to check");
+        return;
+    };
+    for path in std::env::split_paths(&paths) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let ix = Index::new(parsed.image(), Isa::X86_64 { win64: true });
+        let draw = phoecord_sigs::locate::frame_draw::frame_draw(&ix);
+        eprintln!("{name}: frame drawing {draw:x?}");
+        assert!(draw.is_ok(), "{name}: {draw:?}");
+    }
+}
+
 /// NoMosaic (2.4.15): the mosaic's item stride covers every field it reads of an item. On Stable
 /// 2.0.101652 the stride of another list (0x238) was taken for the items' (0x2d8), and Discord
 /// aborted when a message with several pictures was drawn. The values are printed
@@ -268,6 +292,41 @@ fn the_voice_join_is_found_on_the_given_builds() {
             !found.joins.is_empty() && found.joins.len() <= 4,
             "{name}: {found:x?}"
         );
+    }
+}
+
+/// PlatformIndicators' phone in every status: the avatar picks the kind of its mark once on each
+/// given build, and the patch rewrites the test of the status there with one store.
+#[test]
+fn the_phone_mark_patch_is_found_on_the_given_builds() {
+    let Some(paths) = std::env::var_os("PHOECORD_PHOENIX_EXE") else {
+        eprintln!("PHOECORD_PHOENIX_EXE is not set: nothing to check");
+        return;
+    };
+    for path in std::env::split_paths(&paths) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let ix = Index::new(parsed.image(), Isa::X86_64 { win64: true });
+        let patch = phoecord_sigs::locate::phone_mark::any_status(&ix)
+            .unwrap_or_else(|e| panic!("{name}: phone_mark: {e}"));
+        eprintln!("{name}: phone_mark at {:#x}: {patch:02x?}", patch.site);
+        assert!(patch.site % 64 + 4 <= 64, "{name}");
+        // The second avatar was read on 2.0.102170 only: older builds may not have it.
+        match phoecord_sigs::locate::phone_mark::any_status_view(&ix) {
+            Ok(view) => {
+                eprintln!("{name}: phone_mark_view at {:#x}: {view:02x?}", view.site);
+                assert!(view.site % 64 + 4 <= 64, "{name}");
+            }
+            Err(e) => eprintln!("{name}: phone_mark_view: {e}"),
+        }
+        match phoecord_sigs::locate::phone_mark::mark_shape(&ix) {
+            Ok(shape) => eprintln!("{name}: mark_shape at {shape:#x}"),
+            Err(e) => eprintln!("{name}: mark_shape: {e}"),
+        }
+        let rest = phoecord_sigs::locate::phone_mark::mark_at_rest(&ix)
+            .unwrap_or_else(|e| panic!("{name}: mark_at_rest: {e}"));
+        eprintln!("{name}: mark_at_rest at {rest:#x}");
     }
 }
 
@@ -426,6 +485,7 @@ fn the_member_nodes_have_their_icon_leaf_on_the_given_builds() {
             .unwrap_or_else(|| panic!("{name}: no node SVG leaf"));
         eprintln!("{name}: {svg:x?}");
         assert!(svg.color + 8 <= svg.size && svg.size <= 0x100, "{name}");
+        eprintln!("{name}: {:x?}", nodes.phones);
     }
 }
 
@@ -874,7 +934,10 @@ fn the_member_list_header_builder_is_found_on_the_given_builds() {
         let name = path.display().to_string();
         let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
         let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
-        let ix = Index::new(parsed.image(), Isa::X86_64 { win64: true });
+        let isa = parsed
+            .desktop_isa()
+            .unwrap_or_else(|| panic!("{name}: not a desktop client"));
+        let ix = Index::new(parsed.image(), isa);
         let stable = name.contains("phoenix-2.0.") || name.contains("2.0.");
         let found = match phoecord_sigs::locate::member_header::member_header(&ix) {
             Ok(found) => found,
@@ -950,15 +1013,42 @@ fn go_live_on_the_given_builds() {
         let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
         let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
         let ix = Index::new(parsed.image(), Isa::X86_64 { win64: true });
-        eprintln!(
-            "{name}: {:x?}",
-            phoecord_sigs::locate::go_live::go_live(&ix)
-        );
+        let go = phoecord_sigs::locate::go_live::go_live(&ix);
+        eprintln!("{name}: {go:x?}");
+        if let Ok(go) = &go {
+            let cameras = phoecord_sigs::locate::go_live::cameras(&ix, go);
+            eprintln!("{name}: {cameras:x?}");
+        }
         let mute = phoecord_sigs::locate::self_mute::self_mute(&ix);
         eprintln!("{name}: {mute:x?}");
-        if let (Ok(go), Ok(mute)) = (phoecord_sigs::locate::go_live::go_live(&ix), &mute) {
+        if let (Ok(go), Ok(mute)) = (&go, &mute) {
             assert_eq!(go.connection, mute.connection, "{name}");
         }
+    }
+}
+
+/// WebScreenShare (P.104): what a stream's quality and sound go through is found on each given build.
+#[test]
+fn the_stream_policy_on_the_given_builds() {
+    let Some(paths) = std::env::var_os("PHOECORD_PHOENIX_EXE") else {
+        eprintln!("PHOECORD_PHOENIX_EXE is not set: nothing to check");
+        return;
+    };
+    for path in std::env::split_paths(&paths) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let isa = parsed.desktop_isa().unwrap_or_else(|| panic!("{name}"));
+        if isa != (Isa::X86_64 { win64: true }) {
+            continue;
+        }
+        let ix = Index::new(parsed.image(), isa);
+        let found = phoecord_sigs::locate::stream_policy::stream_policy(&ix);
+        eprintln!("{name}: {found:x?}");
+        assert!(
+            found.as_ref().is_ok_and(|found| found.sound.is_ok()),
+            "{name}: {found:?}"
+        );
     }
 }
 
@@ -978,5 +1068,152 @@ fn the_alert_hold_on_the_given_builds() {
         let hold = phoecord_sigs::locate::alert_hold::alert_hold(&ix);
         eprintln!("{name}: {hold:x?}");
         assert!(hold.is_ok(), "{name}: {hold:?}");
+    }
+}
+
+/// The client page PhoeCord's settings pages are shown on is found on each given build (28 on
+/// Stable 2.0.101989 and 2.0.102170, 25 on Canary 2.0.102020 to 2.0.102196).
+#[test]
+fn the_settings_carrier_on_the_given_builds() {
+    let Some(paths) = std::env::var_os("PHOECORD_PHOENIX_EXE") else {
+        eprintln!("PHOECORD_PHOENIX_EXE is not set: nothing to check");
+        return;
+    };
+    for path in std::env::split_paths(&paths) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let ix = Index::new(parsed.image(), Isa::X86_64 { win64: true });
+        let section = phoecord_sigs::locate::settings::settings_section(&ix)
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        let carrier = phoecord_sigs::locate::settings::settings_carrier(&ix, &section);
+        eprintln!("{name}: {carrier:?}");
+        assert!(carrier.is_ok(), "{name}: {carrier:?}");
+    }
+}
+
+/// The message box (CtrlEnterSend, P.87) read from the field's render alone, as on Canary
+/// 2.0.102201, which has no mention action any more: on every build that still has the action,
+/// both ways name the same render and editor.
+#[test]
+fn the_message_box_is_read_from_its_render_on_the_given_builds() {
+    use phoecord_sigs::locate::gpui::composer_input::{message_box, message_box_drawn};
+    let builds = ["PHOECORD_PHOENIX_EXE", "PHOECORD_PHOENIX_ELF"].map(std::env::var_os);
+    for path in builds.iter().flatten().flat_map(std::env::split_paths) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let isa = parsed.desktop_isa().expect("desktop Phoenix build");
+        let ix = Index::new(parsed.image(), isa);
+        let found = message_box(&ix).unwrap_or_else(|e| panic!("{name}: {e}"));
+        eprintln!("{name}: {found:x?}");
+        if !found.bar {
+            assert_eq!(message_box_drawn(&ix), Ok(found), "{name}");
+        }
+    }
+}
+
+/// A server folder's drawing function read from its menu's id, as on Canary 2.0.102209, where no
+/// code loads `rail-folder` any more: on every build that still loads it, both ids name the same
+/// one function.
+#[test]
+fn the_folder_menu_id_names_the_folder_renderer_on_the_given_builds() {
+    let builds = ["PHOECORD_PHOENIX_EXE", "PHOECORD_PHOENIX_ELF"].map(std::env::var_os);
+    for path in builds.iter().flatten().flat_map(std::env::split_paths) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let isa = parsed.desktop_isa().expect("desktop Phoenix build");
+        let ix = Index::new(parsed.image(), isa);
+        let loaders = |id: &[u8]| {
+            let sites = ix
+                .text(id)
+                .into_iter()
+                .flat_map(|at| ix.loads_of(at..at + 1))
+                .map(|(site, _)| site)
+                .collect::<Vec<_>>();
+            ix.funcs(sites)
+                .iter()
+                .map(|func| func.start)
+                .collect::<Vec<_>>()
+        };
+        let (folder, menu) = (loaders(b"rail-folder"), loaders(b"folder-menu"));
+        eprintln!("{name}: rail-folder {folder:x?}, folder-menu {menu:x?}");
+        assert_eq!(menu.len(), 1, "{name}");
+        if !folder.is_empty() {
+            assert_eq!(folder, menu, "{name}");
+        }
+        let item = phoecord_sigs::locate::rail::item(&ix).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert!(
+            ix.func(menu[0]).is_ok_and(|func| func.start == item
+                || func.callers().iter().all(|caller| caller.start == item)),
+            "{name}"
+        );
+    }
+}
+
+/// The open server's word pair and the VA scaler lookup's skip, as on Linux Canary 2.0.102216,
+/// where the rail is loaded again before a call and a failed lookup goes on through its own copy
+/// of the skip's way: one of each on every build given, the skip a `jne` made a jump.
+#[test]
+fn the_open_server_and_the_va_scaler_skip_are_one_place_on_the_given_builds() {
+    let Some(builds) = std::env::var_os("PHOECORD_PHOENIX_ELF") else {
+        return;
+    };
+    for path in std::env::split_paths(&builds) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let isa = parsed.desktop_isa().expect("desktop Phoenix build");
+        let ix = Index::new(parsed.image(), isa);
+        let open =
+            phoecord_sigs::locate::rail::open_server(&ix).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let skip =
+            phoecord_sigs::locate::video::va_scaler(&ix).unwrap_or_else(|e| panic!("{name}: {e}"));
+        eprintln!(
+            "{name}: open server {:#x} +{:#x}, VA scaler skip {:#x}",
+            open.item, open.field, skip.site
+        );
+        assert_eq!(open.field % 8, 0, "{name}");
+        assert!(
+            matches!(skip.shipped[..skip.len], [0x75] | [0x0F, 0x85]),
+            "{name}: {:x?}",
+            skip.shipped
+        );
+    }
+}
+
+/// MediaPlaybackSpeed: the video slider's and the voice message button's patches are found, none
+/// overlaps another, and each is a store the loader can write whole.
+#[test]
+fn the_playback_speed_controls_are_found_on_the_given_builds() {
+    use phoecord_sigs::locate::playback_speed::{ALLOWED_LEN, video, voice};
+    let builds = ["PHOECORD_PHOENIX_EXE", "PHOECORD_PHOENIX_ELF"].map(std::env::var_os);
+    for path in builds.iter().flatten().flat_map(std::env::split_paths) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let isa = parsed.desktop_isa().expect("desktop Phoenix build");
+        let ix = Index::new(parsed.image(), isa);
+        for (what, found) in [("video", video(&ix)), ("voice", voice(&ix))] {
+            let mut patches = found.unwrap_or_else(|why| panic!("{name}: {what}: {why}"));
+            patches.sort_by_key(|p| p.site);
+            for p in &patches {
+                eprintln!(
+                    "{name}: {what} {:#x} {:02x?} -> {:02x?}",
+                    p.site,
+                    &p.shipped[..p.len],
+                    &p.patched[..p.len]
+                );
+                assert!(matches!(p.len, 1 | 2 | 4) && p.site % p.len == 0, "{name}");
+            }
+            for pair in patches.windows(2) {
+                assert!(pair[0].site + pair[0].len <= pair[1].site, "{name}");
+            }
+            if what == "voice" {
+                let (first, last) = (patches[0].site, patches[patches.len() - 1].site);
+                assert!(last - first < 2 * ALLOWED_LEN + 0x18, "{name}");
+            }
+        }
     }
 }

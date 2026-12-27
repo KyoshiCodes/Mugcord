@@ -71,6 +71,7 @@ pub fn engine_from(
     let notify = crate::hooks::overlay::notifier(crate::hooks::overlay::shared(), desktop_notify);
     let mut shared =
         Shared::with_network_and_notifier(paths.data.join("plugins"), net, Box::new(notify));
+    phoecord_plugins::outside::set_toaster(crate::hooks::overlay::toaster);
     shared.messages = phoecord_plugins::late::saw_frame;
     shared.config_path = paths.config.clone();
     // A plugin's modal is shown by the layer host's hook, once that is installed (2.3.12).
@@ -88,7 +89,8 @@ pub fn engine_from(
         cfg,
     ));
     phoecord_plugins::register_strings(&engine.shared.strings);
-    // VoiceMessages records from the default input device (P.14), only while it runs.
+    // VoiceMessages records from an input device (P.14), only while it runs; its chat bar button
+    // is for the channel on screen. (On a proxy launch `phoecord.exe` lends its own.)
     #[cfg(windows)]
     {
         let running = Arc::downgrade(&engine);
@@ -100,6 +102,7 @@ pub fn engine_from(
         };
         let microphone = crate::microphone::WaveIn::new(wanted);
         phoecord_plugins::voice_messages::set_microphone(Arc::new(microphone));
+        phoecord_plugins::voice_messages::set_shown_channel(crate::hooks::typing::shown_channel);
     }
     // SoundboardToVoice adds sounds to the microphone inside the voice engine (P.72).
     if soundboard {
@@ -108,14 +111,14 @@ pub fn engine_from(
         #[cfg(not(all(windows, target_arch = "x86_64")))]
         log("soundboard_to_voice: off (Windows x64 only)");
     }
-    match WasmRuntime::new() {
+    match WasmRuntime::shared() {
         Ok(rt) => {
             engine.watch_packages(
                 PackageSet::new(rt, paths.data.join("plugins"))
                     .with_strings(engine.shared.strings.clone()),
             );
         }
-        Err(e) => log(&format!("WASM plugins are off: {e:#}")),
+        Err(e) => log(&format!("WASM plugins are off: {e}")),
     }
     log_enabled(&engine, paths, log);
     Ok(engine)
@@ -578,6 +581,9 @@ mod tests {
                 role_colors: false,
                 irc_colors: false,
                 edit_users: false,
+                mugcord_name_style: false,
+                mugcord_effects: false,
+                staff_tags: false,
             };
             assert_eq!(rows.rickroll(id), Some(hit), "this process's own");
             let far = rows.rickroll(old).expect("the proxy's");

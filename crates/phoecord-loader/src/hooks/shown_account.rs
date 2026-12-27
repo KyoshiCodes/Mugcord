@@ -50,9 +50,9 @@ fn ids_in(mem: &dyn Memory, state: usize) -> Vec<u64> {
         .collect()
 }
 
-/// The one account of `known` in the state at `state` or in what it points to, and where it is
-/// first; `None` when none or several are there.
-fn search(mem: &dyn Memory, state: usize, known: &[u64]) -> Option<(u64, Place)> {
+/// Every place an account of `known` is at in the state at `state` or in what it points to: those
+/// of the state itself first.
+fn places(mem: &dyn Memory, state: usize, known: &[u64]) -> Vec<(u64, Place)> {
     let own = words(mem, state, STATE_BYTES);
     let inline = own.iter().enumerate().map(|(i, &word)| {
         let at = i * 8;
@@ -69,15 +69,46 @@ fn search(mem: &dyn Memory, state: usize, known: &[u64]) -> Option<(u64, Place)>
                 (word as u64, Place { at: i * 8, inside })
             })
         });
-    let mut found: Option<(u64, Place)> = None;
-    for (id, place) in inline.chain(boxed).filter(|(id, _)| known.contains(id)) {
-        match found {
-            Some((other, _)) if other != id => return None,
-            Some(_) => {}
-            None => found = Some((id, place)),
+    inline
+        .chain(boxed)
+        .filter(|(id, _)| known.contains(id))
+        .collect()
+}
+
+/// The account `found` tells, and where it is first. The panel has its own account's id in a dozen
+/// places, and what is read goes past its state into what lies behind it, where another account's
+/// may turn up: the account with [`AHEAD`] times the places of any other is the panel's.
+fn told_by(found: &[(u64, Place)]) -> Option<(u64, Place)> {
+    let times = |id: u64| found.iter().filter(|(other, _)| *other == id).count();
+    found.iter().copied().find(|&(id, _)| {
+        let others = found.iter().filter(|(other, _)| *other != id);
+        others
+            .map(|(other, _)| times(*other))
+            .all(|other| times(id) >= other * AHEAD)
+    })
+}
+
+/// How many times the places of another account the panel's own has.
+const AHEAD: usize = 3;
+
+/// `found` for the log: the accounts by number, never their ids.
+fn places_line(found: &[(u64, Place)], known: &[u64]) -> String {
+    let say = |(id, place): &(u64, Place)| {
+        let number = known.iter().position(|k| k == id).map_or(0, |n| n + 1);
+        match place.inside {
+            None => format!("#{number} at +{:#x}", place.at),
+            Some(inside) => format!("#{number} at +{:#x} -> +{inside:#x}", place.at),
         }
+    };
+    if found.is_empty() {
+        return "none".to_owned();
     }
     found
+        .iter()
+        .take(12)
+        .map(say)
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 #[derive(Default)]
@@ -89,6 +120,8 @@ struct Seen {
     early: Vec<u64>,
     /// The miss was logged.
     missed: bool,
+    /// Where the id was first read was logged.
+    said: bool,
 }
 
 /// Above every address, below any flag word: what an id of this decade looks like.
@@ -152,11 +185,21 @@ impl<M: Memory> ShownAccount<M> {
             .is_none_or(|at| now.saturating_duration_since(at) >= SEARCH_EVERY);
         if account.is_none() || due {
             seen.searched = Some(now);
-            if let Some((id, place)) = search(&self.memory, state, &known) {
-                seen.place = Some(place);
+            let found = places(&self.memory, state, &known);
+            if let Some((id, place)) = told_by(&found) {
+                if seen.place.replace(place) != Some(place)
+                    && !std::mem::replace(&mut seen.said, true)
+                {
+                    let at = places_line(&found, &known);
+                    (self.note)(&format!("shown account: read off the panel, {at}"));
+                }
                 account = Some(id);
             } else if account.is_none() && !std::mem::replace(&mut seen.missed, true) {
-                (self.note)("shown account: the panel names none of the accounts, or several");
+                (self.note)(&format!(
+                    "shown account: the panel names none of the {} accounts, or several: {}",
+                    known.len(),
+                    places_line(&found, &known)
+                ));
             }
         }
         if let Some(id) = account
@@ -205,25 +248,75 @@ impl<M: Memory + Send + Sync + 'static> ViewHook for Arc<ShownAccount<M>> {
     }
 }
 
+/// The account on screen among the `known` ones; `None` when nobody can say.
+pub fn among(known: &std::collections::BTreeSet<u64>) -> Option<u64> {
+    if known.len() < 2 {
+        return known.first().copied();
+    }
+    match phoecord_transport::on_screen::shown(known, None)[..] {
+        [account] => Some(account),
+        _ => None,
+    }
+}
+
 /// How often the account is said again: the proxy may have started anew.
 const AGAIN_EVERY: Duration = Duration::from_secs(10);
 
 /// Starts the thread that tells the proxy; the returned function gives it the account. The
 /// connection stays open, so the proxy forgets the account when this client goes.
 pub fn proxy_teller() -> impl Fn(u64) + Send + Sync + 'static {
-    let (accounts, taken) = std::sync::mpsc::channel::<u64>();
+    teller("phoecord-shown-account", Duration::ZERO, |user| {
+        crate::ipc::Msg::AccountShown { user }
+    })
+}
+
+/// How long a channel stays the last one told: with a thread open beside its channel, both are
+/// drawn in every frame.
+const CHANNEL_PAUSE: Duration = Duration::from_millis(200);
+
+/// As [`proxy_teller`], for the channel on screen (`channel.shown`). In an in-process launch it
+/// tells nobody.
+pub fn channel_teller() -> impl Fn(u64) + Send + Sync + 'static {
+    teller("phoecord-shown-channel", CHANNEL_PAUSE, |channel| {
+        crate::ipc::Msg::ChannelShown { channel }
+    })
+}
+
+fn teller(
+    name: &str,
+    pause: Duration,
+    say: fn(u64) -> crate::ipc::Msg,
+) -> impl Fn(u64) + Send + Sync + 'static {
+    let (ids, taken) = std::sync::mpsc::channel::<u64>();
     let spawned = std::thread::Builder::new()
-        .name("phoecord-shown-account".into())
-        .spawn(move || tell_proxy(&taken));
+        .name(name.into())
+        .spawn(move || tell_proxy(&taken, pause, say));
     if let Err(e) = spawned {
-        crate::log::Logger::from_env().log(&format!("shown account: no thread ({e})"));
+        crate::log::Logger::from_env().log(&format!("{name}: no thread ({e})"));
     }
-    move |account| {
-        let _ = accounts.send(account);
+    move |id| {
+        let _ = ids.send(id);
     }
 }
 
-fn tell_proxy(accounts: &std::sync::mpsc::Receiver<u64>) {
+/// Whether this process runs the plugins itself: there is no proxy to tell then. Known by the time
+/// the client draws a channel or its account panel.
+fn no_proxy() -> bool {
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    {
+        crate::start::running().is_some()
+    }
+    #[cfg(not(all(windows, target_arch = "x86_64")))]
+    {
+        false
+    }
+}
+
+fn tell_proxy(
+    accounts: &std::sync::mpsc::Receiver<u64>,
+    pause: Duration,
+    say: fn(u64) -> crate::ipc::Msg,
+) {
     use crate::{ipc, pipe};
     use std::io::Write;
     use std::sync::mpsc::RecvTimeoutError;
@@ -232,6 +325,9 @@ fn tell_proxy(accounts: &std::sync::mpsc::Receiver<u64>) {
         return;
     };
     loop {
+        if no_proxy() {
+            return;
+        }
         // Only the newest matters.
         while let Ok(newer) = accounts.try_recv() {
             account = newer;
@@ -241,7 +337,7 @@ fn tell_proxy(accounts: &std::sync::mpsc::Receiver<u64>) {
             connection = name.and_then(|name| pipe::connect_waiting(&name)).ok();
         }
         if let Some(to) = &mut connection
-            && let Ok(line) = ipc::encode_line(&ipc::Msg::AccountShown { user: account })
+            && let Ok(line) = ipc::encode_line(&say(account))
             && to
                 .write_all(line.as_ref())
                 .and_then(|()| to.flush())
@@ -253,6 +349,7 @@ fn tell_proxy(accounts: &std::sync::mpsc::Receiver<u64>) {
                 .and_then(|mut to| to.write_all(line.as_ref()).map(|()| to))
                 .ok();
         }
+        std::thread::sleep(pause);
         match accounts.recv_timeout(AGAIN_EVERY) {
             Ok(newer) => account = newer,
             Err(RecvTimeoutError::Timeout) => {}
@@ -306,6 +403,17 @@ mod tests {
             |_| {},
         );
         (hook, told)
+    }
+
+    #[test]
+    fn another_accounts_id_behind_the_panel_does_not_hide_its_own() {
+        let at = |at| Place { at, inside: None };
+        let own = [(1, at(8)), (1, at(16)), (1, at(24))];
+        assert_eq!(told_by(&own), Some((1, at(8))));
+        let stray = [(2, at(0)), own[0], own[1], own[2]];
+        assert_eq!(told_by(&stray), Some((1, at(8))));
+        assert_eq!(told_by(&stray[..3]), None, "too close to tell");
+        assert_eq!(told_by(&[]), None);
     }
 
     #[test]

@@ -900,6 +900,47 @@ fn a_deleted_message_goes_back_into_the_history_the_client_loads() {
     assert_eq!(v, Verdict::Pass);
 }
 
+/// The last messages of private channels keep their earlier versions, but a deleted message does
+/// not go among them: they are no page of one channel.
+#[test]
+fn preloaded_messages_have_their_earlier_versions_and_no_deleted_ones() {
+    let (p, _) = text_mode();
+    let mut h = host();
+    create(&p, &mut h, 160, 9, 2, "one");
+    edit(&p, &mut h, 160, 9, "two");
+    create(&p, &mut h, 170, 9, 2, "gone");
+    delete(&p, &mut h, 170, 9);
+    let mut body = j(
+        r#"[{"id":"160","channel_id":"9","content":"two","author":{"id":"2"}},
+        {"id":"161","channel_id":"8","content":"new","author":{"id":"2"}}]"#,
+    );
+    let mut preload = |body: &mut Val| {
+        let event = Event::RestResponse {
+            method: "POST",
+            route: "/channels/preload-messages",
+            status: 200,
+            body,
+        };
+        p.on_event(&mut h, event)
+    };
+    assert_eq!(preload(&mut body), Verdict::Changed);
+    let texts: Vec<_> = body
+        .as_list()
+        .iter()
+        .map(|m| m.str_at(&["content"]).unwrap())
+        .collect();
+    assert_eq!(texts.len(), 2);
+    assert!(
+        texts[0].contains("one") && texts[0].contains("two"),
+        "{texts:?}"
+    );
+    assert_eq!(texts[1], "new");
+    // What was preloaded is known from now on.
+    let (v, d) = delete(&p, &mut h, 161, 8);
+    assert_eq!(v, Verdict::Changed);
+    assert_eq!(d.str_at(&["t"]), Some("MESSAGE_UPDATE"));
+}
+
 /// Discord's refusal of a history request (a rate limit, no access) reaches the client as it is:
 /// the wait it asks for is in the body.
 #[test]
@@ -1074,6 +1115,37 @@ fn remove_deleted_message_takes_it_off_the_screen() {
     menu(&p, &mut h, MENU_REMOVE_DELETED, 201);
     assert_eq!(h.local.len(), before);
     assert!(marks.get(201).is_some());
+}
+
+/// On Android, where the message's text has the lines and no window can ask.
+#[test]
+fn clear_this_messages_history_forgets_one_and_leaves_the_others() {
+    let p = MessageLogger::new().clearing_one();
+    let ids: Vec<&str> = p.manifest().menu.iter().map(|m| m.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [MENU_REMOVE_DELETED, MENU_CLEAR_ONE, MENU_CLEAR_DELETED]
+    );
+    let mut h = host();
+    for id in [210, 211] {
+        create(&p, &mut h, id, 9, 2, "old");
+        let edit = format!(
+            r#"{{"op":0,"t":"MESSAGE_UPDATE","d":{{"id":"{id}","channel_id":"9","content":"new",
+                "edited_timestamp":"2026-12-25T00:00:00+00:00","author":{{"id":"2","username":"u"}}}}}}"#
+        );
+        dispatch(&p, &mut h, &edit);
+    }
+    assert_eq!(p.marks.ids(), [210, 211]);
+    h.local.clear();
+    menu(&p, &mut h, MENU_CLEAR_ONE, 210);
+    assert_eq!(p.marks.ids(), [211]);
+    // The client gets the text without the lines.
+    assert_eq!(h.local.len(), 1);
+    assert_eq!(h.local[0].str_at(&["t"]), Some("MESSAGE_UPDATE"));
+    assert_eq!(h.local[0].str_at(&["d", "content"]), Some("new"));
+    h.local.clear();
+    menu(&p, &mut h, MENU_CLEAR_ONE, 210);
+    assert!(h.local.is_empty(), "nothing is left of it");
 }
 
 fn user_menu(p: &MessageLogger, h: &mut TestHost, user_id: u64, channel_id: Option<u64>) {

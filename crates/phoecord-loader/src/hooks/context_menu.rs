@@ -47,7 +47,7 @@ use crate::hook::{HookError, HookSet};
 use crate::linux::detour::redirect_call;
 use crate::ui::context_menu::{self as layout, ClosureIds, ITEM_MAX};
 use phoecord_core::{MenuKind, MenuWhen};
-use phoecord_plugins::{fake_deafen, permissions_viewer, pin_dms, status_presets, timezone_db};
+use phoecord_plugins::{fake_deafen, permissions_viewer, pin_dms, timezone_db, volume_booster};
 use phoecord_transport::menu::MenuClick;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
@@ -82,6 +82,7 @@ macro_rules! sysv_saved {
 }
 
 mod grow;
+mod place;
 
 /// Where a menu's ids come from.
 pub enum IdSource {
@@ -129,28 +130,22 @@ pub struct Records {
 }
 
 /// The record size the 2.0.x server menu's record-to-item pass at `entry` multiplies its Vec's
-/// length by: the immediate of its `imul reg, [records + 0x10], size` among its first bytes (what
-/// `phoecord-sigs` checked against the builder). The records are the second argument: `rdx` on
-/// Windows, `rsi` on Linux.
+/// length by, from its first bytes (what `phoecord-sigs` checked against the builder): in one
+/// `imul`, or as 0x500 on Canary 2.0.102222 in a `lea` and a `shl`. The records are the second
+/// argument: `rdx` on Windows, `rsi` on Linux.
 pub fn record_pass_size(mem: &dyn Memory, entry: usize) -> Option<usize> {
+    use phoecord_sigs::x86::{Register, vec_stride};
     const PROLOGUE: usize = 0x60;
-    /// The ModRM bits of `[records + disp8]`.
-    const RECORDS_DISP8: u8 = if cfg!(target_os = "linux") {
-        0x46
+    let records = if cfg!(target_os = "linux") {
+        Register::RSI
     } else {
-        0x42
+        Register::RDX
     };
     let mut code = [0u8; PROLOGUE];
     if !mem.read(entry, &mut code) {
         return None;
     }
-    // REX.W (any of R/X/B), 69 /r, ModRM mod=01 rm=records (disp8), disp8 0x10, imm32.
-    code.windows(8).find_map(|w| {
-        let rex_w = w[0] & 0xf8 == 0x48;
-        let records = w[2] & 0xc7 == RECORDS_DISP8;
-        (rex_w && w[1] == 0x69 && records && w[3] == 0x10)
-            .then(|| u32::from_le_bytes([w[4], w[5], w[6], w[7]]) as usize)
-    })
+    vec_stride(&code, records)
 }
 
 /// One menu to hook, as absolute addresses in the running client.
@@ -215,10 +210,7 @@ struct Slot {
 /// of a native one, so without writing it they show that entry's icon (the speaker of "Speak
 /// Message" on 2.0.101321).
 pub struct MenuIcons {
-    /// The icon `u16` in a record.
-    pub field: usize,
-    /// The client's no-icon value.
-    pub none: u16,
+    pub fields: layout::IconFields,
     /// The id of an icon name, `None` for a name the client has no icon of.
     pub id: IconId,
 }
@@ -516,6 +508,7 @@ const LOG_TRANSLATE_OFFER: u32 = 1 << 25;
 const LOG_TRANSLATE_APPEND: u32 = 1 << 26;
 const LOG_DISMISS_APPEND: u32 = 1 << 27;
 const LOG_HANDLERS_FULL: u32 = 1 << 28;
+const LOG_OWNED: u32 = 1 << 29;
 
 /// How often the entry list is asked for again (plugins turned on or off, a language change).
 const REFRESH: Duration = Duration::from_secs(3);
@@ -681,6 +674,11 @@ pub unsafe fn prepare(
             "the entry record of {item_size:#x} bytes does not fit the hook's buffers"
         )));
     }
+    let Some(item_shape) = layout::RecordShape::item(item_size) else {
+        return Err(HookError::Detour(format!(
+            "the entry records are {item_size:#x} bytes, a size no build was read with"
+        )));
+    };
     let vtable: &'static [usize; 6] = Box::leak(Box::new([
         noop_drop as *const () as usize,
         16, // size of the value: the slot index and a spare word
@@ -742,7 +740,7 @@ pub unsafe fn prepare(
                 continue;
             }
         };
-        let mut shape = layout::RecordShape::ITEM.sized(item_size);
+        let mut shape = item_shape;
         let mut dispatched = false;
         let closure = match t.ids {
             IdSource::BuildCall(site, context) => {
@@ -828,8 +826,8 @@ pub unsafe fn prepare(
     if grows {
         grow::GROW_SIZE.store(item_size, Ordering::Release);
     }
-    let icons = icons.filter(|i| i.field.checked_add(2).is_some_and(|end| end <= item_size));
-    let group_shape = submenu_shape(item_size, icons.as_ref().map(|i| i.field), &log);
+    let icons = icons.filter(|i| i.fields.inside(&(0..item_size)));
+    let group_shape = submenu_shape(item_size, icons.as_ref().map(|i| i.fields), &log);
     let state = State {
         sink,
         log,
@@ -980,7 +978,7 @@ pub unsafe fn prepare(
 /// line saying why) leaves PhoeCord's entries flat, as before.
 fn submenu_shape(
     item_size: usize,
-    icon: Option<usize>,
+    icon: Option<layout::IconFields>,
     log: &LogFn,
 ) -> Option<layout::SubmenuShape> {
     let found = crate::structural::layouts().map(|l| &l.menu_submenu);
@@ -1192,12 +1190,13 @@ unsafe extern "C" fn build_entry() {
     );
 }
 
-/// Linux: the user menu's builder takes the user's id in `rsi` and the server's in `rcx`.
+/// Linux: the user menu's builder takes the user's id in `rsi`, the server's in `rcx` and its
+/// options in `r8`.
 #[cfg(target_os = "linux")]
 #[unsafe(naked)]
 unsafe extern "C" fn user_entry() {
     std::arch::naked_asm!(
-        sysv_saved!("mov rdi, rsi", "mov rsi, rcx", "xor edx, edx"; "{hook}"),
+        sysv_saved!("mov rdi, rsi", "mov rsi, rcx", "mov rdx, r8"; "{hook}"),
         "jmp qword ptr [rip + {original}]",
         hook = sym on_user,
         original = sym USER_ORIGINAL,
@@ -1720,6 +1719,9 @@ fn insert_record(state: &State, vec: usize) {
 /// The offset of the byte that says so in a user menu's options, plus one ([`know_voice_menus`]);
 /// 0: not known on this build.
 static VOICE_MENU_AT: AtomicUsize = AtomicUsize::new(0);
+/// The offset of the word that says the options name a voice channel, plus one
+/// ([`know_voice_channels`]); 0: not known on this build.
+static VOICE_CHANNEL_AT: AtomicUsize = AtomicUsize::new(0);
 /// The user menu built last is a voice row's.
 static VOICE_MENU: AtomicBool = AtomicBool::new(false);
 
@@ -1727,6 +1729,23 @@ static VOICE_MENU: AtomicBool = AtomicBool::new(false);
 /// voice row's (`phoecord_sigs::table::voice::voice_menu`).
 pub fn know_voice_menus(at: usize) {
     VOICE_MENU_AT.store(at + 1, Ordering::Relaxed);
+}
+
+/// The options of the user menu's builder name a voice channel when the word at `+at` is 1, its id
+/// the next word: how a row of Discord's new channel list says it is a voice row's
+/// (`phoecord_sigs::table::voice::voice_menu_channel`).
+pub fn know_voice_channels(at: usize) {
+    VOICE_CHANNEL_AT.store(at + 1, Ordering::Relaxed);
+}
+
+/// Whether the `options` a user menu is built with name a voice channel; `known` is
+/// [`VOICE_CHANNEL_AT`].
+fn names_voice_channel(mem: &dyn Memory, options: usize, known: usize) -> bool {
+    let word = |at: usize| mem.word(options.checked_add(at)?);
+    options != 0
+        && known
+            .checked_sub(1)
+            .is_some_and(|at| word(at) == Some(1) && word(at + 8).is_some_and(|id| id != 0))
 }
 
 /// Whether the `options` a user menu is built with say it is a voice row's; `known` is
@@ -1765,6 +1784,10 @@ extern "C" fn on_user(user: u64, guild: u64, options: usize) {
                     &ProcessMemory,
                     options,
                     VOICE_MENU_AT.load(Ordering::Relaxed),
+                ) || names_voice_channel(
+                    &ProcessMemory,
+                    options,
+                    VOICE_CHANNEL_AT.load(Ordering::Relaxed),
                 ),
                 Ordering::Relaxed,
             );
@@ -2464,8 +2487,17 @@ fn offered(slot: &Slot, click: &MenuClick, grouped: bool) -> bool {
     let target = match click {
         MenuClick::Message { message_id, .. } => Some(*message_id),
         MenuClick::Channel { channel_id, .. } => Some(*channel_id),
-        // The one user entry with a gate: only on your own accounts.
-        MenuClick::User { user_id, .. } if slot.plugin == status_presets::ID => Some(*user_id),
+        MenuClick::User {
+            user_id,
+            guild_id,
+            channel_id,
+        } => phoecord_plugins::menu_gate::user_target(
+            &slot.plugin,
+            &slot.entry,
+            *user_id,
+            *guild_id,
+            *channel_id,
+        ),
         _ => None,
     };
     if let MenuClick::Message { message_id, .. } = click
@@ -2487,6 +2519,13 @@ fn offered(slot: &Slot, click: &MenuClick, grouped: bool) -> bool {
     }
     match click {
         MenuClick::User { guild_id: None, .. } if slot.plugin == permissions_viewer::PLUGIN_ID => {
+            false
+        }
+        // Vencord has "View Banner" in a server's menu only; the profile's banner runs this entry.
+        MenuClick::User { .. }
+            if slot.plugin == phoecord_plugins::view_icons::PLUGIN_ID
+                && slot.entry == phoecord_plugins::view_icons::MENU_BANNER =>
+        {
             false
         }
         // ExportMessages' user entry is for a DM's menu; a server's channels have their own.
@@ -2521,13 +2560,16 @@ fn offered(slot: &Slot, click: &MenuClick, grouped: bool) -> bool {
 }
 
 /// What `slot`'s entry says in the menu of `click`: its own label, except TimezoneDB's, which has
-/// the user's local time in it. `None` leaves the entry out.
+/// the user's local time in it, and VolumeBooster's, which have their volume. `None` leaves the entry out.
 fn label_for(slot: &Slot, click: &MenuClick) -> Option<&'static str> {
     match *click {
         MenuClick::User { user_id, .. }
             if slot.plugin == timezone_db::PLUGIN_ID && slot.entry == timezone_db::MENU_TIME =>
         {
             super::user_time::label(slot.label, user_id)
+        }
+        MenuClick::User { user_id, .. } if slot.plugin == volume_booster::PLUGIN_ID => {
+            super::user_volume::label(&slot.entry, slot.label, user_id, voice_menu_open())
         }
         _ => Some(slot.label),
     }
@@ -2596,7 +2638,7 @@ fn append(state: &State, menu: &Menu, vec: usize) {
 // Never clone the uninitialised payload or use an empty element id as proof.
 fn section_boundary(tags: &[usize], anchor: usize, size: usize) -> Option<(Vec<u8>, bool)> {
     let tag = phoecord_sigs::layout::MENU_ITEM_SEPARATOR_TAG;
-    if size != 0x220
+    if !matches!(size, 0x220 | 0x270)
         || tags.get(anchor) != Some(&2)
         || tags.iter().filter(|&&t| t == tag as usize).count() < 2
     {
@@ -2689,6 +2731,15 @@ fn append_from(state: &State, menu: &Menu, vec: usize, template_at: Option<usize
     } else {
         template
     };
+    // A copy of a record that owns memory would free it a second time.
+    if !shape.copyable(look) {
+        return once(state, LOG_OWNED, || {
+            format!(
+                "context menu: the {} menu's copied entry holds a field PhoeCord cannot copy; its PhoeCord entries are left out",
+                menu.kind.name()
+            )
+        });
+    }
     if shown.iter().any(|s| s.plugin == pin_dms::PLUGIN_ID) {
         log_pin_menu(state, &click);
     }
@@ -2915,7 +2966,7 @@ fn entry_record(
     if !menu.dispatched
         && let Some(icons) = &state.icons
     {
-        layout::write_icon(&mut record, icons.field, slot.icon.unwrap_or(icons.none));
+        icons.fields.write(&mut record, slot.icon);
     }
     Some(record)
 }
@@ -2961,7 +3012,6 @@ fn group_row(
             }
         }
     };
-    let icon = state.icons.as_ref().map(|i| icon.unwrap_or(i.none));
     let record = shape.build(
         look,
         (group.rc, state.group_vtable),
@@ -3385,6 +3435,21 @@ mod tests {
         code[12] = 0x51;
         assert_eq!(record_pass_size(&Code(code), 0x1000), None);
         assert_eq!(record_pass_size(&Code(vec![0; 8]), 0x1000), None);
+        // Canary 2.0.102222: `mov r9, [rdx + 8]; mov rdx, [rdx + 0x10]; lea r10, [rdx + rdx*4];
+        // shl r10, 8; add r10, r9`, Linux: the same from `rsi`.
+        let mut code = if cfg!(target_os = "linux") {
+            vec![
+                0x48, 0x8b, 0x7e, 0x08, 0x48, 0x8b, 0x76, 0x10, 0x4c, 0x8d, 0x04, 0xb6, 0x49, 0xc1,
+                0xe0, 0x08, 0x49, 0x01, 0xf8,
+            ]
+        } else {
+            vec![
+                0x4c, 0x8b, 0x4a, 0x08, 0x48, 0x8b, 0x52, 0x10, 0x4c, 0x8d, 0x14, 0x92, 0x49, 0xc1,
+                0xe2, 0x08, 0x4d, 0x01, 0xca,
+            ]
+        };
+        code.resize(0x60, 0xcc);
+        assert_eq!(record_pass_size(&Code(code), 0x1000), Some(0x500));
     }
 
     fn user_menu() -> Menu {
@@ -3416,6 +3481,21 @@ mod tests {
         assert!(!voice(0x40, 0xb7), "not a bool");
         assert!(!voice(1, 0), "not known on this build");
         assert!(!is_voice_menu(&ProcessMemory, 0, 0xb7));
+    }
+
+    #[test]
+    fn a_voice_rows_menu_is_told_by_the_channel_its_options_name() {
+        let names = |tag: usize, id: usize, known| {
+            let mut options = [0usize; 0x18];
+            (options[14], options[15]) = (tag, id);
+            let options = std::hint::black_box(options);
+            names_voice_channel(&ProcessMemory, options.as_ptr() as usize, known)
+        };
+        assert!(names(1, 77, 0x71));
+        assert!(!names(0, 77, 0x71), "no channel");
+        assert!(!names(1, 0, 0x71));
+        assert!(!names(1, 77, 0), "not known on this build");
+        assert!(!names_voice_channel(&ProcessMemory, 0, 0x71));
     }
 
     #[test]
@@ -3461,6 +3541,11 @@ mod tests {
         assert!(section_boundary(&[2, 4], 0, 0x220).is_none());
         assert!(section_boundary(&[4, 2, 4], 1, 0x218).is_none());
         assert!(section_boundary(&[4, 1, 4], 1, 0x220).is_none());
+        // Canary 2.0.102222's records.
+        assert_eq!(
+            section_boundary(&[4, 2, 4], 1, 0x270).unwrap().0.len(),
+            0x270
+        );
     }
 
     #[test]

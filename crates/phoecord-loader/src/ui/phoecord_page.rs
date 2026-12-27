@@ -27,6 +27,8 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("ru", "Русский"),
     ("pl", "Polski"),
     ("es", "Español"),
+    ("tr", "Türkçe"),
+    ("id", "Bahasa Indonesia"),
 ];
 
 /// The keys of the page's strings, so a test can check both languages have them.
@@ -46,6 +48,8 @@ pub const KEYS: &[&str] = &[
     "phoenix-pc-language-system",
     "phoenix-pc-upstream",
     "phoenix-pc-upstream-hint",
+    "phoenix-pc-safe-mode",
+    "phoenix-pc-safe-mode-hint",
     "phoenix-pc-full-ready",
     "phoenix-pc-full-ready-hint",
     "phoenix-pc-analytics",
@@ -141,6 +145,8 @@ pub enum Setting {
     Language,
     Upstream,
     FullReady,
+    /// `[phoenix] safe_mode` ([`crate::safe_mode`]).
+    SafeMode,
     /// `[phoenix] no_expiry`.
     NoExpiry,
     /// NoTrack on or off: Vencord's "Block Discord Analytics".
@@ -259,11 +265,21 @@ pub fn page(config: &Config, ui: &dyn Fn(&str) -> String) -> Page {
             warning: bad_language.then(|| ui("phoenix-pc-err-language")),
         },
         Field {
+            setting: Setting::SafeMode,
+            label: ui("phoenix-pc-safe-mode"),
+            hint: Some(ui("phoenix-pc-safe-mode-hint")),
+            input: Input::Switch {
+                on: config.phoenix.safe_mode,
+            },
+            restart_note: None,
+            warning: None,
+        },
+        Field {
             setting: Setting::Analytics,
             label: ui("phoenix-pc-analytics"),
             hint: Some(ui("phoenix-pc-analytics-hint")),
             input: Input::Switch {
-                on: config.is_enabled("no_track"),
+                on: config.switched_on("no_track"),
             },
             restart_note: None,
             warning: None,
@@ -340,11 +356,16 @@ pub enum Edit {
     Upstream(String),
     FullReady(bool),
     NoExpiry(bool),
+    SafeMode(bool),
     Analytics(bool),
     AutoUpdate(bool),
     Transport(PhoenixTransport),
     /// From the Themes page.
     ThemeSchedule(super::theme_schedule::Edit),
+    /// From the Themes page: the animated background.
+    Backdrop(crate::backdrop::settings::Edit),
+    /// From the Themes page.
+    Looks(crate::theme::looks::Edit),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -392,12 +413,15 @@ pub fn apply(config: &mut Config, edit: &Edit) -> Result<(), EditError> {
         }
         Edit::FullReady(on) => config.phoenix.full_ready = *on,
         Edit::NoExpiry(on) => config.phoenix.no_expiry = *on,
+        Edit::SafeMode(on) => config.phoenix.safe_mode = *on,
         Edit::Analytics(on) => config
             .set_enabled("no_track", *on)
             .map_err(|e| EditError::Config(format!("{e:#}")))?,
         Edit::AutoUpdate(on) => set_auto_update(config, *on),
         Edit::Transport(t) => config.phoenix.transport = *t,
         Edit::ThemeSchedule(edit) => super::theme_schedule::Schedule::apply(config, edit),
+        Edit::Backdrop(edit) => crate::backdrop::settings::Settings::apply(config, edit),
+        Edit::Looks(edit) => crate::theme::looks::apply(config, edit),
     }
     Ok(())
 }
@@ -517,6 +541,12 @@ mod tests {
         ));
         apply(&mut config, &Edit::Analytics(false)).unwrap();
         apply(&mut config, &Edit::AutoUpdate(false)).unwrap();
+        assert_eq!(
+            field(&p, Setting::SafeMode).input,
+            Input::Switch { on: true }
+        );
+        apply(&mut config, &Edit::SafeMode(false)).unwrap();
+        assert!(!config.phoenix.safe_mode);
         apply(&mut config, &Edit::Transport(PhoenixTransport::Proxy)).unwrap();
         assert!(!config.is_enabled("no_track"));
         assert!(!auto_update(&config));
@@ -585,8 +615,8 @@ mod tests {
     }
 
     #[test]
-    fn every_string_of_the_page_is_in_english_and_russian() {
-        for lang in ["en", "ru"] {
+    fn every_string_of_the_page_is_in_every_language() {
+        for lang in ["en", "ru", "pl", "es", "tr", "id"] {
             let tr = phoecord_i18n::Localizer::new(lang);
             for key in KEYS {
                 assert!(tr.try_t(key).is_some(), "{lang}: {key} missing");

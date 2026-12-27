@@ -1,5 +1,5 @@
 // Tiny inline formatter for the FAQ and wiki copy: `code`, **bold** and [text](url).
-// The input is our own text from faq.ts / wiki.ts; it is escaped first, so nothing is trusted as HTML.
+// The input is our own text from faq.ts, wiki/ and guides/; it is escaped first, so nothing is trusted as HTML.
 
 import { page } from "./links.ts";
 
@@ -14,6 +14,14 @@ export function inline(text: string): string {
       const external = href.startsWith("http");
       return `<a href="${external ? href : page(href)}"${external ? ' rel="noopener"' : ""}>${label}</a>`;
     });
+}
+
+/** The same text without its formatting, for search engines. */
+export function plain(text: string): string {
+  return text
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\[([^\]]+)\]\((?:https?:\/\/|[\/#])[^)\s]*\)/g, "$1");
 }
 
 export type Block =

@@ -392,7 +392,7 @@ FunctionEnd
 {{#each language_files}}
   !include "{{this}}"
 {{/each}}
-; PhoeCord: its own string; the Russian one is in Russian.nsh.
+; PhoeCord: its own string; the Russian, Turkish and Indonesian ones are in Russian.nsh, Turkish.nsh and Indonesian.nsh.
 LangString phoecordSetupRunning ${LANG_ENGLISH} "${PRODUCTNAME} is being installed or updated right now. Wait until it is done, then try again."
 
 !macro SetContext
@@ -434,6 +434,25 @@ LangString phoecordSetupRunning ${LANG_ENGLISH} "${PRODUCTNAME} is being install
   ${EndIf}
 !macroend
 
+; PhoeCord: `/WARMCLIENT` installs nothing. The PhoeCord that downloaded this setup starts it while
+; Discord runs, so this version's phoecord.exe reads the client ahead of its own first start: it is
+; unpacked into the setup's temporary folder, under a name that a setup which comes meanwhile does
+; not end, and the folder goes when it is done. nsExec: no console window.
+!macro PhoeCordWarmClient
+  ClearErrors
+  ${GetOptions} $CMDLINE "/WARMCLIENT" $R0
+  ${IfNot} ${Errors}
+    InitPluginsDir
+    {{#each binaries}}
+      File /a "/oname=$PLUGINSDIR\warm-{{this}}" "{{@key}}"
+    {{/each}}
+    nsExec::Exec '"$PLUGINSDIR\warm-phoecord.exe" warm-client'
+    Pop $R0
+    Quit
+  ${EndIf}
+  ClearErrors
+!macroend
+
 ; PhoeCord: one setup at a time. Two at once (two starts that found the same update, from a
 ; PhoeCord that has no lock of its own yet) ended each other's phoecord.exe. The mutex goes with the
 ; process, so a setup that crashed blocks nobody. A silent second setup waits for the first and
@@ -459,6 +478,8 @@ LangString phoecordSetupRunning ${LANG_ENGLISH} "${PRODUCTNAME} is being install
 
 Var PassiveMode
 Function .onInit
+  !insertmacro PhoeCordWarmClient
+
   ${GetOptions} $CMDLINE "/P" $PassiveMode
   IfErrors +2 0
     StrCpy $PassiveMode 1
@@ -634,9 +655,35 @@ Section Install
   {{/each}}
 
   ; Copy external binaries
+  ; PhoeCord: seconds have passed since phoecord.exe was moved aside, and one started or opened in
+  ; the meantime (sign-in, a scanner) locks it again. A silent setup would skip the file and leave
+  ; the old phoecord.exe beside the new loader: end it, move it aside and copy again.
+  SetOverwrite try
   {{#each binaries}}
+    StrCpy $R2 0
+    phoecord_copy_{{@index}}:
+    ClearErrors
     File /a "/oname={{this}}" "{{@key}}"
+    IfErrors 0 phoecord_copied_{{@index}}
+    IntOp $R2 $R2 + 1
+    IntCmp $R2 20 phoecord_held_{{@index}} 0 phoecord_held_{{@index}}
+    nsis_tauri_utils::KillProcess "{{this}}"
+    Pop $R0
+    Sleep 250
+    !insertmacro PhoeCordMoveAside "$INSTDIR\\{{this}}"
+    Goto phoecord_copy_{{@index}}
+    phoecord_held_{{@index}}:
+    ; Still held after all tries: the plain copy, which asks (Abort, Retry, Ignore) in a setup with
+    ; windows. A silent one cannot ask and ends with 3, so a caller can see that it is incomplete.
+    SetOverwrite on
+    ClearErrors
+    File /a "/oname={{this}}" "{{@key}}"
+    IfErrors 0 phoecord_copied_{{@index}}
+    SetErrorLevel 3
+    phoecord_copied_{{@index}}:
+    SetOverwrite try
   {{/each}}
+  SetOverwrite on
 
   ; Create file associations
   {{#each file_associations as |association| ~}}
@@ -729,6 +776,13 @@ Function .onInstSuccess
   ; PhoeCord: `/LAUNCHCLIENT` (an update `phoecord launch` handed over to) starts Discord the way
   ; that click asked, through the new phoecord.exe.
   !insertmacro PhoeCordResumeLaunch
+
+  ; PhoeCord: read Discord Phoenix now, in the background, so its first start does not have to. A
+  ; client that was started just now ($R1, set above) does it itself.
+  ${If} $R1 <> 1
+  ${AndIf} ${FileExists} "$INSTDIR\phoecord.exe"
+    ExecShell "open" '$INSTDIR\phoecord.exe' 'warm-client' SW_HIDE
+  ${EndIf}
 FunctionEnd
 
 ; PhoeCord: an update that fails still ends the user's click with Discord open, through the

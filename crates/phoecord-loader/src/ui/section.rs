@@ -21,6 +21,13 @@
 //! it is drawn as its value, and the search not at all. What is typed goes to [`State::typed`].
 
 mod languages;
+pub(super) mod text_replace;
+
+pub use text_replace::{
+    Edit as TextReplaceEdit, Field as TextReplaceField, Press as TextReplacePress,
+    RuleField as TextReplaceRuleField, RuleKind as TextReplaceRuleKind,
+    apply_edit as apply_text_replace,
+};
 
 use super::backup::{self, Plan};
 use super::chat_buttons::ChatButton;
@@ -28,10 +35,14 @@ use super::packages::Ui;
 use super::phoecord_page::{self, QuickAction};
 use super::plugins_page::{self, Card, Dialog, Filter};
 use super::restart;
+use super::safe_mode;
 use super::settings::{self, Control, Source, Stored};
 use super::theme_schedule::{self, Mode, Slot};
 use super::themes_page;
+use crate::safe_mode::Choice;
 use crate::theme::Hsla;
+use crate::theme::link::Preview;
+use crate::theme::looks;
 use phoecord_core::Layer;
 use phoecord_core::{Modal as Modal_, ModalItem, SettingKind, Val};
 use phoecord_transport::config::Config;
@@ -99,6 +110,23 @@ pub const KEYS: &[&str] = &[
     "phoenix-backup-contents-theme",
     "phoenix-backup-contents-own",
     "phoenix-backup-contents-never",
+    "phoenix-text-replace-test-title",
+    "phoenix-text-replace-test-hint",
+    "phoenix-text-replace-test-input",
+    "phoenix-text-replace-test-output",
+    "phoenix-text-replace-string-title",
+    "phoenix-text-replace-regex-title",
+    "phoenix-text-replace-search",
+    "phoenix-text-replace-no-match",
+    "phoenix-text-replace-unnamed",
+    "phoenix-text-replace-name",
+    "phoenix-text-replace-find",
+    "phoenix-text-replace-find-regex",
+    "phoenix-text-replace-replace",
+    "phoenix-text-replace-only-if",
+    "phoenix-text-replace-add",
+    "phoenix-text-replace-delete",
+    "phoenix-text-replace-bad-regex",
 ];
 
 /// One of the section's pages.
@@ -160,6 +188,20 @@ pub enum FieldId {
         plugin: String,
         field: String,
     },
+    TextReplace(text_replace::Field),
+    /// The link a theme is installed from.
+    ThemeLink,
+    /// The user's own CSS.
+    QuickCss,
+    /// The link an icon pack is installed from.
+    IconPackLink,
+}
+
+impl FieldId {
+    /// How many lines the field shows, for one that holds more than one.
+    pub fn lines(&self) -> Option<u8> {
+        matches!(self, FieldId::QuickCss).then_some(12)
+    }
 }
 
 /// The icon beside a plugin card's switch: both open the plugin's modal.
@@ -315,6 +357,10 @@ pub enum Press {
     Language(Option<String>),
     FullReady,
     NoExpiry,
+    /// Safe mode on or off.
+    SafeMode,
+    /// A button of a safe start's card.
+    Safe(Choice),
     Filter(Filter),
     /// The filter's bar: opens or closes its list.
     FilterMenu,
@@ -353,10 +399,28 @@ pub enum Press {
     },
     Theme(String),
     ThemeAction(themes_page::Action),
+    /// Shows what the link typed in [`FieldId::ThemeLink`] holds.
+    ThemeLook,
+    /// "Check for updates" of the theme of this id, which came from a link.
+    ThemeUpdate(String),
+    /// Whether that theme updates by itself.
+    ThemeAuto(String),
+    /// Quick CSS on or off.
+    QuickCss,
+    /// Quick CSS's file in an editor.
+    QuickCssOpen,
+    /// An icon pack from the typed link, and from a file.
+    IconPackInstall,
+    IconPackFile,
+    /// An icon pack in use or not.
+    IconPack(String),
+    IconPackRemove(String),
     /// The theme by the time of day: a mode, a half's theme, or its start moved.
     Schedule(theme_schedule::Edit),
     /// The list of themes for a half: opens or closes it.
     ScheduleMenu(Slot),
+    /// The animated background.
+    Backdrop(crate::backdrop::settings::Edit),
     Export,
     Import,
     /// Of a confirm step.
@@ -390,6 +454,7 @@ pub enum Press {
         key: String,
         text: String,
     },
+    TextReplace(text_replace::Press),
 }
 
 /// What the host has to do for a click.
@@ -399,6 +464,8 @@ pub enum Effect {
     /// Open this `https://` link.
     Link(String),
     Own(phoecord_page::Edit),
+    /// What to do about the safe start this is.
+    Safe(Choice),
     Plugin(settings::Edit),
     /// An option picked: the host knows the options ([`choose`]).
     Choose {
@@ -433,6 +500,20 @@ pub enum Effect {
     },
     SelectTheme(String),
     ThemeAction(themes_page::Action),
+    /// Fetch this link and show what it holds ([`Pending::ThemeInstall`]).
+    ThemeLook(String),
+    ThemeInstall(Box<Preview>),
+    ThemeUpdate(String),
+    ThemeAuto {
+        id: String,
+        on: bool,
+    },
+    /// The user's own CSS was typed.
+    QuickCss(String),
+    QuickCssOpen,
+    IconPackInstall(String),
+    IconPackFile,
+    IconPackRemove(String),
     Export,
     PickBackup,
     Restore(Box<Plan>),
@@ -442,6 +523,7 @@ pub enum Effect {
         action: String,
         fields: Vec<(String, String)>,
     },
+    TextReplace(text_replace::Edit),
 }
 
 /// A confirm step waiting for the user.
@@ -456,6 +538,8 @@ pub enum Pending {
         name: String,
     },
     Restore(Box<Plan>),
+    /// Install the theme a link holds.
+    ThemeInstall(Box<Preview>),
 }
 
 /// How something went, shown at the top of the page until closed.
@@ -469,6 +553,7 @@ pub struct Notice {
 #[derive(Default)]
 pub struct State {
     languages: languages::Picker,
+    text_replace: text_replace::Editor,
     page: Option<SectionPage>,
     pub view: plugins_page::View,
     /// The filter's list is open.
@@ -487,8 +572,14 @@ pub struct State {
     pub buttons: Vec<(ChatButton, bool)>,
     pub pending: Option<Pending>,
     pub notice: Option<Notice>,
+    /// This is a safe start and the user picked nothing yet.
+    pub safe: Option<safe_mode::Notice>,
     /// What is typed in the fields of plugins' windows, by plugin and field.
     window_typed: std::collections::BTreeMap<(String, String), String>,
+    /// The link typed on the Themes page.
+    theme_link: String,
+    /// What is typed as the link of an icon pack.
+    icon_link: String,
     /// Counts the plugin modals opened and the settings reset: a hidden field drawn for an
     /// earlier count starts empty ([`State::opening`]).
     opening: u64,
@@ -501,6 +592,7 @@ impl State {
             self.pending = None;
             self.notice = None;
             self.languages = Default::default();
+            self.text_replace = Default::default();
             self.open = None;
             self.buttons_open = false;
             self.filter_open = false;
@@ -529,6 +621,7 @@ impl State {
     pub fn escape(&mut self) -> bool {
         let was = self.modal_open();
         self.languages = Default::default();
+        self.text_replace = Default::default();
         self.open = None;
         self.buttons_open = false;
         self.pending = None;
@@ -543,8 +636,30 @@ impl State {
         }
     }
 
+    /// A setting of `plugin`, which is on, was changed: one read only at start asks for a restart.
+    pub fn set(&mut self, plugin: &str) {
+        if restart::SETTINGS_AT_START.contains(&plugin) {
+            // Beside the switch's own entry, which goes when the plugin is switched back.
+            self.restart.insert(format!("{plugin}/settings"));
+        }
+    }
+
     pub fn tell(&mut self, failed: bool, lines: Vec<String>) {
         self.notice = Some(Notice { failed, lines });
+    }
+
+    /// The theme of the typed link is installed: its field is empty again. Until then the link
+    /// stays, so that one that failed can be tried again.
+    pub fn theme_installed(&mut self) {
+        self.theme_link.clear();
+    }
+
+    /// As [`State::theme_installed`], for the icon pack of `link`; another link typed meanwhile
+    /// stays.
+    pub fn icons_installed(&mut self, link: &str) {
+        if self.icon_link.trim() == link {
+            self.icon_link.clear();
+        }
     }
 
     /// A click on `press`; `on` is what a switch shows after it.
@@ -582,6 +697,12 @@ impl State {
                 }
                 return self.languages.press(press);
             }
+            Press::TextReplace(p) => {
+                if self.open.as_deref() != Some(phoecord_plugins::text_replace::PLUGIN_ID) {
+                    return None;
+                }
+                return self.text_replace.press(p, &mut self.opening);
+            }
             Press::FilterMenu => {
                 self.filter_open = !self.filter_open;
                 return None;
@@ -602,6 +723,7 @@ impl State {
             Press::Favorite(id) => Effect::Favorite(id.clone()),
             Press::ManageButtons => {
                 self.open = None;
+                self.text_replace = Default::default();
                 self.buttons_open = true;
                 return None;
             }
@@ -620,6 +742,11 @@ impl State {
             }
             Press::FullReady => Effect::Own(phoecord_page::Edit::FullReady(on)),
             Press::NoExpiry => Effect::Own(phoecord_page::Edit::NoExpiry(on)),
+            Press::SafeMode => Effect::Own(phoecord_page::Edit::SafeMode(on)),
+            Press::Safe(choice) => {
+                self.safe = None;
+                Effect::Safe(*choice)
+            }
             Press::Analytics => Effect::Own(phoecord_page::Edit::Analytics(on)),
             Press::AutoUpdate => Effect::Own(phoecord_page::Edit::AutoUpdate(on)),
             Press::Transport(name) => Effect::Own(phoecord_page::Edit::Transport(
@@ -632,6 +759,7 @@ impl State {
             Press::Filter(filter) => {
                 self.view.filter = *filter;
                 self.open = None;
+                self.text_replace = Default::default();
                 return None;
             }
             // Always opens: a second click on the same icon must not close what the first
@@ -639,12 +767,14 @@ impl State {
             Press::Cog(id) => {
                 if self.open.as_ref() != Some(id) {
                     self.opening += 1;
+                    self.text_replace = Default::default();
                 }
                 self.open = Some(id.clone());
                 return None;
             }
             Press::Close => {
                 self.open = None;
+                self.text_replace = Default::default();
                 self.buttons_open = false;
                 return None;
             }
@@ -693,7 +823,31 @@ impl State {
             }
             Press::Theme(id) => Effect::SelectTheme(id.clone()),
             Press::ThemeAction(action) => Effect::ThemeAction(*action),
+            Press::ThemeLook => {
+                let link = self.theme_link.trim();
+                if link.is_empty() {
+                    return None;
+                }
+                Effect::ThemeLook(link.to_string())
+            }
+            Press::ThemeUpdate(id) => Effect::ThemeUpdate(id.clone()),
+            Press::ThemeAuto(id) => Effect::ThemeAuto { id: id.clone(), on },
+            Press::QuickCss => Effect::Own(phoecord_page::Edit::Looks(looks::Edit::QuickCss(on))),
+            Press::QuickCssOpen => Effect::QuickCssOpen,
+            Press::IconPackInstall => {
+                let link = self.icon_link.trim().to_string();
+                if link.is_empty() {
+                    return None;
+                }
+                Effect::IconPackInstall(link)
+            }
+            Press::IconPackFile => Effect::IconPackFile,
+            Press::IconPack(id) => Effect::Own(phoecord_page::Edit::Looks(looks::Edit::IconPack(
+                on.then(|| id.clone()),
+            ))),
+            Press::IconPackRemove(id) => Effect::IconPackRemove(id.clone()),
             Press::Schedule(edit) => Effect::Own(phoecord_page::Edit::ThemeSchedule(edit.clone())),
+            Press::Backdrop(edit) => Effect::Own(phoecord_page::Edit::Backdrop(*edit)),
             Press::ScheduleMenu(slot) => {
                 self.schedule_menu = (menu != Some(*slot)).then_some(*slot);
                 return None;
@@ -708,6 +862,7 @@ impl State {
                     Effect::Remove { id, name }
                 }
                 Pending::Restore(plan) => Effect::Restore(plan),
+                Pending::ThemeInstall(preview) => Effect::ThemeInstall(preview),
             },
             Press::No | Press::Dismiss => return None,
             Press::Window { plugin, action } => {
@@ -737,6 +892,12 @@ impl State {
                 self.languages.search(key, text);
                 return None;
             }
+            FieldId::TextReplace(f) => {
+                if self.open.as_deref() != Some(phoecord_plugins::text_replace::PLUGIN_ID) {
+                    return None;
+                }
+                return self.text_replace.typed(f, text);
+            }
             FieldId::Search => {
                 self.view.query = text.to_string();
                 self.open = None;
@@ -747,6 +908,15 @@ impl State {
                     .insert((plugin.clone(), field.clone()), text.to_string());
                 return None;
             }
+            FieldId::ThemeLink => {
+                self.theme_link = text.to_string();
+                return None;
+            }
+            FieldId::IconPackLink => {
+                self.icon_link = text.to_string();
+                return None;
+            }
+            FieldId::QuickCss => Effect::QuickCss(text.to_string()),
             FieldId::Upstream => Effect::Own(phoecord_page::Edit::Upstream(text.to_string())),
             FieldId::Setting { plugin, key } => Effect::Typed {
                 plugin: plugin.clone(),
@@ -1060,9 +1230,25 @@ fn restart_modal(ui: Ui<'_>) -> Node {
     )
 }
 
-/// Title, subtitle and the notice, which every page starts with.
+/// A safe start, with its choices.
+fn safe_card(notice: &safe_mode::Notice) -> Node {
+    let mut children = vec![Node::Heading(notice.title.clone())];
+    children.extend(notice.lines.iter().cloned().map(Node::Text));
+    let buttons = notice.buttons.iter().map(|(choice, label, tone)| {
+        let tone = match tone {
+            phoecord_core::modal::ButtonTone::Primary => ButtonTone::Primary,
+            _ => ButtonTone::Plain,
+        };
+        button(label.clone(), tone, Press::Safe(*choice))
+    });
+    children.push(Node::Buttons(buttons.collect()));
+    toned(CardTone::Warning, children)
+}
+
+/// Title, subtitle, a safe start's card and the notice, which every page starts with.
 fn top(state: &State, title: String, subtitle: String, ui: Ui<'_>) -> Vec<Node> {
     let mut out = vec![Node::Title(title), Node::Muted(subtitle)];
+    out.extend(state.safe.as_ref().map(safe_card));
     if let Some(notice) = &state.notice {
         let (tone, line): (_, fn(String) -> Node) = if notice.failed {
             (CardTone::Warning, Node::Alert)
@@ -1125,6 +1311,7 @@ pub fn phoecord(state: &State, config: &Config, ui: Ui<'_>) -> Vec<Node> {
                 on,
                 press: match field.setting {
                     phoecord_page::Setting::NoExpiry => Press::NoExpiry,
+                    phoecord_page::Setting::SafeMode => Press::SafeMode,
                     phoecord_page::Setting::Analytics => Press::Analytics,
                     phoecord_page::Setting::AutoUpdate => Press::AutoUpdate,
                     _ => Press::FullReady,
@@ -1298,7 +1485,7 @@ pub fn plugins(state: &State, src: &Source<'_>, loaded: bool, ui: Ui<'_>) -> Vec
 /// The ids of the plugins that are on, whatever the search and the filter show.
 fn on<'a>(src: &'a Source<'_>) -> impl Iterator<Item = &'a str> {
     let ids = src.manifests.iter().map(|m| m.id.as_str());
-    ids.filter(|id| src.config.is_enabled(id))
+    ids.filter(|id| src.config.switched_on(id))
 }
 
 /// The confirm step of "Turn all plugins off": how many go, that they can come back, and how many
@@ -1361,7 +1548,14 @@ fn plugin_modal(state: &State, src: &Source<'_>, remove_label: &str, ui: Ui<'_>)
     }
     let id = state.open.as_deref()?;
     let dialog = plugins_page::dialog(src, id)?;
-    Some(settings_modal(dialog, remove_label, ui, &state.languages))
+    Some(settings_modal(
+        dialog,
+        remove_label,
+        ui,
+        &state.languages,
+        &state.text_replace,
+        src.config,
+    ))
 }
 
 /// A plugin's name as the site's URL segment, as the site's `slugOf`: runs of anything but ASCII
@@ -1395,6 +1589,8 @@ fn settings_modal(
     remove_label: &str,
     ui: Ui<'_>,
     languages: &languages::Picker,
+    text_replace: &text_replace::Editor,
+    config: &Config,
 ) -> Node {
     let plain = |key: &str| ui(key, &[]);
     let mut children = vec![Node::Text(dialog.description.clone())];
@@ -1431,7 +1627,9 @@ fn settings_modal(
         children.push(Node::Muted(plain("phoenix-section-restart-note")));
     }
     children.push(Node::Heading(plain("phoenix-plugins-settings")));
-    if dialog.fields.is_empty() {
+    if dialog.id == phoecord_plugins::text_replace::PLUGIN_ID {
+        text_replace.draw(&mut children, &text_replace::Rules::from_config(config), ui);
+    } else if dialog.fields.is_empty() {
         children.push(Node::Muted(plain("phoenix-plugins-settings-none")));
     }
     let mut read_only = false;
@@ -1742,6 +1940,229 @@ fn schedule_card(state: &State, page: &themes_page::Page, ui: Ui<'_>) -> Node {
     card(out)
 }
 
+/// What moves behind the client: the choice, and while something may, how fast, how much of it
+/// shows and when it stops.
+fn backdrop_card(view: &crate::backdrop::settings::View, ui: Ui<'_>) -> Node {
+    use crate::backdrop::Status;
+    use crate::backdrop::settings::{Choice, Edit, FPS_STEP, PANELS_STEP};
+    let text =
+        |key: &str, args: &[(&str, &str)]| ui(&format!("phoenix-themes-backdrop-{key}"), args);
+    let settings = view.settings;
+    let choices = Choice::all().map(|choice| {
+        let tone = if choice == settings.choice {
+            ButtonTone::Selected
+        } else {
+            ButtonTone::Plain
+        };
+        button(
+            text(choice.name(), &[]),
+            tone,
+            Press::Backdrop(Edit::Choice(choice)),
+        )
+    });
+    let mut out = vec![
+        Node::Heading(text("title", &[])),
+        Node::Muted(text("hint", &[])),
+        Node::Buttons(choices.collect()),
+    ];
+    if settings.choice == Choice::Off {
+        return card(out);
+    }
+    if view.status == Status::Failed {
+        out.push(Node::Alert(text("failed", &[])));
+    }
+    let steps = |edit: fn(i32) -> Edit, by: i32| {
+        let step = |label: &str, by| {
+            button(
+                label.to_string(),
+                ButtonTone::Plain,
+                Press::Backdrop(edit(by)),
+            )
+        };
+        Node::Buttons(vec![step("−", -by), step("+", by)])
+    };
+    out.push(Node::Text(text(
+        "fps",
+        &[("fps", &settings.fps.to_string())],
+    )));
+    out.push(steps(Edit::Fps, FPS_STEP));
+    if matches!(settings.choice, Choice::Effect(_)) {
+        let percent = settings.panels.to_string();
+        out.push(Node::Text(text("panels", &[("percent", &percent)])));
+        out.push(steps(Edit::Panels, PANELS_STEP));
+    }
+    out.push(Node::Switch {
+        label: text("pause", &[]),
+        on: settings.pause_unfocused,
+        press: Press::Backdrop(Edit::PauseUnfocused(!settings.pause_unfocused)),
+    });
+    out.push(Node::Muted(text("stops", &[])));
+    card(out)
+}
+
+/// Where a theme is installed from a link.
+fn theme_link_card(state: &State, ui: Ui<'_>) -> Node {
+    let plain = |key: &str| ui(&format!("phoenix-themes-link-{key}"), &[]);
+    let value = state.theme_link.clone();
+    card(vec![
+        Node::Heading(plain("title")),
+        Node::Muted(plain("hint")),
+        Node::Field {
+            id: FieldId::ThemeLink,
+            shown: match value.is_empty() {
+                true => plain("empty"),
+                false => value.clone(),
+            },
+            value,
+        },
+        Node::Buttons(vec![button(
+            plain("look"),
+            ButtonTone::Primary,
+            Press::ThemeLook,
+        )]),
+        Node::NoInput(ui("phoenix-section-read-only", &[])),
+    ])
+}
+
+/// The user's own CSS: its switch, its text and what of it is left out.
+fn quick_css_card(quick: &themes_page::Quick, ui: Ui<'_>) -> Node {
+    /// How many mistakes are listed.
+    const LISTED: usize = 8;
+    let plain = |key: &str| ui(&format!("phoenix-quick-css-{key}"), &[]);
+    let mut out = vec![
+        Node::Heading(plain("title")),
+        Node::Muted(plain("hint")),
+        Node::Switch {
+            label: plain("on"),
+            on: quick.on,
+            press: Press::QuickCss,
+        },
+    ];
+    out.push(match &quick.css {
+        Some(css) => Node::Field {
+            id: FieldId::QuickCss,
+            value: css.clone(),
+            shown: match css.is_empty() {
+                true => plain("empty"),
+                false => css.clone(),
+            },
+        },
+        None => Node::Muted(plain("long")),
+    });
+    let more = quick.problems.len().saturating_sub(LISTED);
+    out.extend(quick.problems.iter().take(LISTED).map(|p| {
+        Node::Alert(match p.line {
+            0 => ui("phoenix-quick-css-whole", &[("why", &p.why)]),
+            line => {
+                let line = line.to_string();
+                let args = [("line", line.as_str()), ("why", p.why.as_str())];
+                ui("phoenix-quick-css-line", &args)
+            }
+        })
+    }));
+    if more > 0 {
+        let count = more.to_string();
+        out.push(Node::Muted(ui(
+            "phoenix-section-more",
+            &[("count", &count)],
+        )));
+    }
+    out.push(Node::Buttons(vec![
+        button(plain("open"), ButtonTone::Plain, Press::QuickCssOpen),
+        button(
+            plain("help"),
+            ButtonTone::Plain,
+            Press::Link(format!(
+                "{}/blob/main/docs/element-rules.md",
+                phoecord_page::SOURCE_URL.trim_end_matches('/')
+            )),
+        ),
+    ]));
+    out.push(Node::NoInput(ui("phoenix-section-read-only", &[])));
+    card(out)
+}
+
+/// The icon packs: where one is installed from, then each with its switch.
+fn icon_packs(state: &State, icons: &themes_page::IconPacks, ui: Ui<'_>) -> Vec<Node> {
+    let plain = |key: &str| ui(&format!("phoenix-icon-packs-{key}"), &[]);
+    let value = state.icon_link.clone();
+    let mut top = vec![Node::Heading(plain("title")), Node::Muted(plain("hint"))];
+    if let Some(why) = &icons.off {
+        top.push(Node::Alert(ui("phoenix-icon-packs-off", &[("why", why)])));
+    }
+    top.extend([
+        Node::Field {
+            id: FieldId::IconPackLink,
+            shown: match value.is_empty() {
+                true => plain("empty"),
+                false => value.clone(),
+            },
+            value,
+        },
+        Node::Buttons(vec![
+            button(
+                plain("install"),
+                ButtonTone::Primary,
+                Press::IconPackInstall,
+            ),
+            button(plain("file"), ButtonTone::Plain, Press::IconPackFile),
+        ]),
+        Node::NoInput(ui("phoenix-section-read-only", &[])),
+    ]);
+    let cards = icons.packs.iter().map(|pack| {
+        let count = pack.icons.to_string();
+        let mut children = vec![
+            Node::Heading(pack.name.clone()),
+            Node::Muted(ui("phoenix-icon-packs-about", &[("count", &count)])),
+        ];
+        if !pack.author.is_empty() {
+            let args = [("author", pack.author.as_str())];
+            children.push(Node::Muted(ui("phoenix-icon-packs-author", &args)));
+        }
+        children.push(Node::Switch {
+            label: plain("use"),
+            on: icons.active.as_ref() == Some(&pack.id),
+            press: Press::IconPack(pack.id.clone()),
+        });
+        children.push(Node::Buttons(vec![button(
+            plain("remove"),
+            ButtonTone::Danger,
+            Press::IconPackRemove(pack.id.clone()),
+        )]));
+        card(children)
+    });
+    let mut out = vec![card(top)];
+    out.extend(pairs(cards.collect()));
+    out
+}
+
+/// The themes that came from a link: each with its update button and the switch that lets it
+/// update by itself.
+fn linked_themes(linked: &[themes_page::Linked], ui: Ui<'_>) -> Vec<Node> {
+    if linked.is_empty() {
+        return Vec::new();
+    }
+    let mut out = vec![Node::Heading(ui("phoenix-themes-linked-title", &[]))];
+    let cards = linked.iter().map(|theme| {
+        card(vec![
+            Node::Heading(theme.name.clone()),
+            Node::Muted(ui("phoenix-themes-linked-from", &[("host", &theme.host)])),
+            Node::Switch {
+                label: ui("phoenix-themes-linked-auto", &[]),
+                on: theme.auto,
+                press: Press::ThemeAuto(theme.id.clone()),
+            },
+            Node::Buttons(vec![button(
+                ui("phoenix-themes-linked-check", &[]),
+                ButtonTone::Plain,
+                Press::ThemeUpdate(theme.id.clone()),
+            )]),
+        ])
+    });
+    out.extend(pairs(cards.collect()));
+    out
+}
+
 /// The Themes page, from its model, after Vencord's: the actions as tiles, then the themes as
 /// cards two to a row; a click on one applies it.
 pub fn themes(state: &State, page: themes_page::Page, ui: Ui<'_>) -> Vec<Node> {
@@ -1753,7 +2174,9 @@ pub fn themes(state: &State, page: themes_page::Page, ui: Ui<'_>) -> Vec<Node> {
         .into_iter()
         .map(|(action, label)| button(label, ButtonTone::Plain, Press::ThemeAction(action)));
     out.push(card(vec![Node::Tiles(actions.collect())]));
+    out.push(theme_link_card(state, ui));
     out.push(schedule);
+    out.extend(page.backdrop.as_ref().map(|view| backdrop_card(view, ui)));
     out.extend(page.empty.map(Node::Muted));
     out.extend(page.conflict.map(Node::Alert));
     let cards = page.entries.into_iter().map(|entry| {
@@ -1777,7 +2200,19 @@ pub fn themes(state: &State, page: themes_page::Page, ui: Ui<'_>) -> Vec<Node> {
         }
     });
     out.extend(pairs(cards.collect()));
+    out.extend(linked_themes(&page.linked, ui));
+    out.push(quick_css_card(&page.quick, ui));
+    out.extend(icon_packs(state, &page.icons, ui));
     out.push(Node::Muted(page.note));
+    if let Some(Pending::ThemeInstall(preview)) = &state.pending {
+        out.push(confirm_modal(
+            ui("phoenix-themes-link-ask", &[("name", &preview.name)]),
+            preview.lines(ui),
+            ui("phoenix-themes-link-yes", &[]),
+            ui("phoenix-themes-link-no", &[]),
+            ButtonTone::Primary,
+        ));
+    }
     out
 }
 

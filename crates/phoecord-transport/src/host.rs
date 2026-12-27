@@ -31,6 +31,12 @@ pub trait Network: Send + Sync {
     /// Whether the client's session is known, so `rest` can be made as the client.
     fn signed_in(&self) -> bool;
 
+    /// Why `rest` and `rest_files` cannot be called from this event at all, where a transport has
+    /// such events. Asked first, so that a call refused for it is not counted by the limits.
+    fn refusal(&self) -> Option<&'static str> {
+        None
+    }
+
     /// A Discord API call as the client's own session of `account`, never another account's;
     /// `None`: the account is unknown, the session seen last.
     fn rest(
@@ -294,6 +300,37 @@ type Notifier = Box<dyn Fn(&str, &str) + Send + Sync>;
 pub const PLUGIN_REST_BURST: usize = 5;
 pub const PLUGIN_REST_WINDOW: Duration = Duration::from_secs(5);
 
+/// WhoReacted reads the reactors of each reaction on screen, one call each, as Vencord's does with
+/// a pause of 250 ms between them. These reads have a budget of their own, for that plugin and
+/// that route only; [`GLOBAL_PER_SECOND`] still covers them.
+const REACTORS_PLUGIN: &str = "who_reacted";
+pub const REACTORS_BURST: usize = 3;
+pub const REACTORS_WINDOW: Duration = Duration::from_secs(1);
+
+/// `GET /channels/{id}/messages/{id}/reactions/{emoji}`.
+fn reads_reactors(method: &str, route: &str) -> bool {
+    let path = route.split('?').next().unwrap_or_default();
+    method == "GET"
+        && matches!(
+            path.trim_matches('/').split('/').collect::<Vec<_>>()[..],
+            ["channels", _, "messages", _, "reactions", _]
+        )
+}
+
+/// SuperReactionTweaks' `alwaysSuper` sends the user's reactions itself, one call for each the
+/// user adds: `PUT .../reactions/{emoji}/@me`. They have the reactors' pace, counted apart from
+/// them as each plugin's calls are.
+const SUPER_REACTIONS_PLUGIN: &str = "super_reaction_tweaks";
+
+fn adds_reaction(method: &str, route: &str) -> bool {
+    let path = route.split('?').next().unwrap_or_default();
+    method == "PUT"
+        && matches!(
+            path.trim_matches('/').split('/').collect::<Vec<_>>()[..],
+            ["channels", _, "messages", _, "reactions", _, "@me"]
+        )
+}
+
 /// Links one plugin may open in the client (`Host::open_link_in_client`) per
 /// [`CLIENT_LINK_WINDOW`]: a person clicking about, not a loop.
 pub const CLIENT_LINK_BURST: usize = 5;
@@ -306,6 +343,7 @@ pub struct Shared {
     /// supplied by the transport.
     pub net: Arc<dyn Network>,
     rest_global: Mutex<RateLimiter>,
+    reactors_limit: Mutex<RateLimiter>,
     kv: Mutex<KvStore>,
     plugins_dir: PathBuf,
     /// `config.toml`, for `Host::set_plugin_enabled` (empty in tests that never toggle).
@@ -332,6 +370,9 @@ pub struct Shared {
     /// each deletion as it came, and whether the frame was dropped. A host that runs the built-in
     /// plugins puts `phoecord_plugins::late::saw_frame` here.
     pub messages: fn(&str, &Val, bool),
+    /// The menu of a message does not say its channel here (Android), so the engine remembers the
+    /// channels while a plugin has entries in that menu (`message_facts::MessageFacts::place`).
+    pub menu_needs_places: bool,
     /// The account whose event opened each window, by plugin and window id.
     modal_accounts: Mutex<HashMap<(String, String), u64>>,
     /// Where `Host::message_command` sends the client's own reply and edit commands (task
@@ -497,6 +538,7 @@ impl Shared {
             notify_limit: Mutex::new(RateLimiter::new(5, Duration::from_secs(60))),
             // Discord API calls per plugin: 1 a second on average, in bursts of up to 5.
             rest_limit: Mutex::new(RateLimiter::new(PLUGIN_REST_BURST, PLUGIN_REST_WINDOW)),
+            reactors_limit: Mutex::new(RateLimiter::new(REACTORS_BURST, REACTORS_WINDOW)),
             client_link_limit: Mutex::new(RateLimiter::new(CLIENT_LINK_BURST, CLIENT_LINK_WINDOW)),
             notifier,
             timers: Arc::new(Timers::default()),
@@ -506,6 +548,7 @@ impl Shared {
             os_lang: OnceLock::new(),
             modals: Arc::new(NoModals),
             messages: |_, _, _| {},
+            menu_needs_places: false,
             modal_accounts: Mutex::default(),
             message_commands: Arc::new(NoMessageCommands),
             client_links: Arc::new(NoClientLinks),
@@ -690,6 +733,7 @@ fn is_data_name(file: &str) -> bool {
     const OWN: &[&str] = &[
         "plugin.toml",
         "plugin.wasm",
+        "plugin.js",
         "kv.json",
         "kv.json.tmp",
         ".catalog.json",
@@ -950,7 +994,12 @@ impl Host for ProxyHost<'_> {
         route: &str,
         body: Option<&Val>,
     ) -> Result<HostResponse, String> {
-        self.rest_gate()?;
+        let reactions = match self.plugin.as_str() {
+            REACTORS_PLUGIN => reads_reactors(method, route),
+            SUPER_REACTIONS_PLUGIN => adds_reaction(method, route),
+            _ => false,
+        };
+        self.rest_gate(reactions)?;
         let account = self.self_id();
         self.shared
             .net
@@ -964,7 +1013,7 @@ impl Host for ProxyHost<'_> {
         payload: Option<&Val>,
         files: &[FilePart],
     ) -> Result<HostResponse, String> {
-        self.rest_gate()?;
+        self.rest_gate(false)?;
         let account = self.self_id();
         self.shared
             .net
@@ -1033,25 +1082,33 @@ impl Host for ProxyHost<'_> {
 
 impl ProxyHost<'_> {
     /// Sign-in and the per-plugin and global caps shared by `rest` and `rest_files`.
-    fn rest_gate(&mut self) -> Result<(), String> {
+    fn rest_gate(&mut self, reactors: bool) -> Result<(), String> {
+        if let Some(why) = self.shared.net.refusal() {
+            return Err(why.into());
+        }
         if !self.shared.net.signed_in() {
             return Err("client not signed in yet".into());
         }
-        self.rest_limits(Instant::now())
+        self.limits(reactors, Instant::now())
     }
 
     /// The per-plugin and global caps at `now`. A refusal says how long to wait, like a 429.
-    fn rest_limits(&mut self, now: Instant) -> Result<(), String> {
-        let per_plugin = self
-            .shared
-            .rest_limit
-            .lock()
-            .unwrap()
-            .check(&self.plugin, now);
+    /// `reactors`: one of WhoReacted's lookups, on its own budget.
+    fn limits(&mut self, reactors: bool, now: Instant) -> Result<(), String> {
+        let (limiter, burst, window) = if reactors {
+            (&self.shared.reactors_limit, REACTORS_BURST, REACTORS_WINDOW)
+        } else {
+            (
+                &self.shared.rest_limit,
+                PLUGIN_REST_BURST,
+                PLUGIN_REST_WINDOW,
+            )
+        };
+        let per_plugin = limiter.lock().unwrap().check(&self.plugin, now);
         if let Err(wait) = per_plugin {
             return Err(format!(
-                "rate limited: at most {PLUGIN_REST_BURST} Discord API calls per {} s per plugin, retry in {:.1}s",
-                PLUGIN_REST_WINDOW.as_secs(),
+                "rate limited: at most {burst} Discord API calls per {} s per plugin, retry in {:.1}s",
+                window.as_secs(),
                 wait.as_secs_f32()
             ));
         }
@@ -1077,6 +1134,12 @@ impl ProxyHost<'_> {
 mod tests {
     use super::*;
     use std::sync::Arc;
+
+    impl ProxyHost<'_> {
+        fn rest_limits(&mut self, now: Instant) -> Result<(), String> {
+            self.limits(false, now)
+        }
+    }
 
     fn temp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("phoecord-test-{name}-{}", std::process::id()));
@@ -1314,6 +1377,7 @@ fetch_hosts = [\"LB.example.org \", \"*.evil.com\",              \"https://x.org
             "NUL",
             "com1.txt",
             "plugin.wasm",
+            "plugin.js",
             "kv.json",
             ".catalog.json",
             "i18n",
@@ -1618,6 +1682,37 @@ fetch_hosts = [\"LB.example.org \", \"*.evil.com\",              \"https://x.org
             ),
             "{err}"
         );
+    }
+
+    #[test]
+    fn only_a_reactors_lookup_has_the_reactors_budget() {
+        let route = "/channels/1/messages/2/reactions/party:5?limit=100&type=0";
+        assert!(reads_reactors("GET", route));
+        for (method, route) in [
+            ("PUT", route),
+            ("GET", "/channels/1/messages/2"),
+            ("GET", "/channels/1/messages?limit=50"),
+            ("GET", "/channels/1/messages/2/reactions/party:5/@me"),
+        ] {
+            assert!(!reads_reactors(method, route), "{method} {route}");
+        }
+        let mine = "/channels/1/messages/2/reactions/party:5/@me?type=1";
+        assert!(adds_reaction("PUT", mine) && !adds_reaction("DELETE", mine));
+        assert!(!adds_reaction("PUT", route), "somebody else's");
+        let shared = Shared::new(temp("reactors-limit"));
+        let cfg = Config::default();
+        let mut h = ProxyHost::new(&shared, &cfg);
+        h.begin_plugin(REACTORS_PLUGIN);
+        let t = Instant::now();
+        for _ in 0..REACTORS_BURST {
+            h.limits(true, t).unwrap();
+        }
+        assert!(h.limits(true, t).is_err());
+        h.limits(true, t + REACTORS_WINDOW).unwrap();
+        // Its other calls keep the budget every plugin has.
+        for _ in 0..PLUGIN_REST_BURST - 1 {
+            h.rest_limits(t + Duration::from_secs(2)).unwrap();
+        }
     }
 
     #[test]

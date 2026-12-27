@@ -11,6 +11,11 @@
 //! client draw the row from other values ([`Part::record`]: the builder then gets a copy, the
 //! client's own record stays as it is) and can draw over the element the builder wrote
 //! ([`Part::after`]).
+//!
+//! Discord's new channel list has a row builder of its own, which never sees the record: another
+//! function makes the row's values out of it first (`phoecord_sigs::table::voice::list_row`, the
+//! record its sixth argument). [`install_list`] detours that one, for [`Part::record`] alone:
+//! there is no element yet.
 
 use crate::hooks::abi::Memory;
 use std::sync::OnceLock;
@@ -116,10 +121,10 @@ pub fn edited(mem: &dyn Memory, from: usize, edits: &[(usize, u8)], copy: &mut C
     true
 }
 
-#[cfg(all(windows, target_arch = "x86_64"))]
-pub use hook::install;
+#[cfg(all(any(windows, target_os = "linux"), target_arch = "x86_64"))]
+pub use hook::{install, install_list};
 
-#[cfg(all(windows, target_arch = "x86_64"))]
+#[cfg(all(any(windows, target_os = "linux"), target_arch = "x86_64"))]
 mod hook {
     use super::*;
     use crate::hook::{HookError, HookSet};
@@ -127,9 +132,10 @@ mod hook {
     use std::panic::{AssertUnwindSafe, catch_unwind};
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    /// Windows x64: the row builder takes four registers and at least five stack words. Twelve
-    /// words are passed on, so that none it reads is lost; the spare ones are the caller's own
-    /// stack, which it never looks at.
+    /// The row builder takes nine words: on Windows x64 four in registers and five on the stack,
+    /// on Linux (System V, 2.0.101989 to 2.0.102037) six and three. Twelve are passed on, so that
+    /// none it reads is lost; the spare ones are the caller's own stack, which it never looks at.
+    /// On Linux the locator refuses a builder with more, or with a float among them.
     pub(super) type RowFn = unsafe extern "C-unwind" fn(
         usize,
         usize,
@@ -145,7 +151,16 @@ mod hook {
         usize,
     ) -> usize;
 
+    /// What makes the new channel list's row values: `make(out, app, has_guild, guild, viewer,
+    /// &record, scale)`.
+    #[cfg(windows)]
+    pub(super) type ListFn = RowFn;
+    #[cfg(target_os = "linux")]
+    pub(super) type ListFn =
+        unsafe extern "C-unwind" fn(usize, usize, usize, usize, usize, usize, f32) -> usize;
+
     pub(super) static ORIGINAL: AtomicUsize = AtomicUsize::new(0);
+    pub(super) static LIST_ORIGINAL: AtomicUsize = AtomicUsize::new(0);
 
     /// Prepares the hook over the row builder at `target`, unless it is prepared already; the
     /// caller installs the set.
@@ -162,6 +177,95 @@ mod hook {
         let hook = unsafe { set.add(target as *const (), row as RowFn as *const ()) }?;
         ORIGINAL.store(hook.original() as usize, Ordering::Release);
         Ok(())
+    }
+
+    /// Prepares the hook over what makes the values of the new channel list's rows at `target`,
+    /// unless it is prepared already; the caller installs the set.
+    ///
+    /// # Safety
+    /// `target` must be the entry of that function, found by its locator, which only reads the
+    /// record its sixth argument points at and takes no more than [`ListFn`] passes on.
+    pub unsafe fn install_list(set: &mut HookSet, target: usize) -> Result<(), HookError> {
+        if LIST_ORIGINAL.load(Ordering::Acquire) != 0 {
+            return Ok(());
+        }
+        // SAFETY: forwarded from the caller's contract; `list_row` passes its arguments on as they
+        // came, but for the record.
+        let hook = unsafe { set.add(target as *const (), list_row as ListFn as *const ()) }?;
+        LIST_ORIGINAL.store(hook.original() as usize, Ordering::Release);
+        Ok(())
+    }
+
+    /// The new channel list's: seven arguments, the last a float (`scale`), which goes on the stack
+    /// on Windows x64 and so is one of the words passed on.
+    #[cfg(windows)]
+    #[allow(clippy::too_many_arguments)]
+    pub(super) unsafe extern "C-unwind" fn list_row(
+        out: usize,
+        a2: usize,
+        flag: usize,
+        guild: usize,
+        a5: usize,
+        record: usize,
+        a7: usize,
+        a8: usize,
+        a9: usize,
+        a10: usize,
+        a11: usize,
+        a12: usize,
+    ) -> usize {
+        let mut copy = Copied([0; RECORD_MAX]);
+        let drawn = list_record(flag, guild, record, &mut copy);
+        // SAFETY: the trampoline stored before install, called with the arguments given here;
+        // `drawn` is the caller's record or a copy of all of it, alive until this returns.
+        unsafe {
+            let original: ListFn = std::mem::transmute(LIST_ORIGINAL.load(Ordering::Acquire));
+            original(out, a2, flag, guild, a5, drawn, a7, a8, a9, a10, a11, a12)
+        }
+    }
+
+    /// The same on Linux: six words in registers and `scale` in `xmm0`, which the hook's own code
+    /// may write over and so has to be named. The locator refuses a build that takes any more.
+    #[cfg(target_os = "linux")]
+    pub(super) unsafe extern "C-unwind" fn list_row(
+        out: usize,
+        a2: usize,
+        flag: usize,
+        guild: usize,
+        a5: usize,
+        record: usize,
+        scale: f32,
+    ) -> usize {
+        let mut copy = Copied([0; RECORD_MAX]);
+        let drawn = list_record(flag, guild, record, &mut copy);
+        // SAFETY: as on Windows.
+        unsafe {
+            let original: ListFn = std::mem::transmute(LIST_ORIGINAL.load(Ordering::Acquire));
+            original(out, a2, flag, guild, a5, drawn, scale)
+        }
+    }
+
+    /// The record the new channel list's row is made of: the client's own at `record`, or `copy`
+    /// where a part draws the row from other values.
+    fn list_record(flag: usize, guild: usize, record: usize, copy: &mut Copied) -> usize {
+        let copied = catch_unwind(AssertUnwindSafe(|| {
+            let row = Row {
+                user: row_user(&ProcessMemory, record),
+                flag,
+                guild,
+                record,
+                arg6: 0,
+                arg9: 0,
+            };
+            let edits: Vec<_> = parts().flat_map(|p| p.record(&row)).collect();
+            edited(&ProcessMemory, record, &edits, copy)
+        }))
+        .unwrap_or(false);
+        if copied {
+            std::ptr::from_ref(copy) as usize
+        } else {
+            record
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -229,13 +333,13 @@ mod hook {
 mod tests {
     use super::*;
     use crate::hooks::ProcessMemory;
-    #[cfg(all(windows, target_arch = "x86_64"))]
+    #[cfg(all(any(windows, target_os = "linux"), target_arch = "x86_64"))]
     use std::sync::{Mutex, PoisonError};
 
     const USER: u64 = 1_315_719_335_662_190_733;
 
     /// The original and the parts are the process's: the tests that call the detour take turns.
-    #[cfg(all(windows, target_arch = "x86_64"))]
+    #[cfg(all(any(windows, target_os = "linux"), target_arch = "x86_64"))]
     static TURN: Mutex<()> = Mutex::new(());
 
     /// Readable up to `len` bytes past `at`.
@@ -310,7 +414,7 @@ mod tests {
 
     /// The detour over a stand-in builder: the builder draws from the edited copy, gets every
     /// other argument as it came, and the parts then see the element.
-    #[cfg(all(windows, target_arch = "x86_64"))]
+    #[cfg(all(any(windows, target_os = "linux"), target_arch = "x86_64"))]
     #[test]
     fn the_builder_draws_from_the_copy_and_the_parts_see_its_element() {
         use std::sync::atomic::{AtomicUsize, Ordering};
@@ -342,6 +446,42 @@ mod tests {
                 ];
             }
             out
+        }
+
+        #[cfg(windows)]
+        #[allow(clippy::too_many_arguments)]
+        unsafe extern "C-unwind" fn list_values(
+            out: usize,
+            a2: usize,
+            a3: usize,
+            a4: usize,
+            a5: usize,
+            record: usize,
+            a7: usize,
+            a8: usize,
+            a9: usize,
+            a10: usize,
+            a11: usize,
+            a12: usize,
+        ) -> usize {
+            // SAFETY: the test's own buffers, the record where the other builder has it.
+            unsafe { builder(out, a2, a3, a4, record, a5, a7, a8, a9, a10, a11, a12) }
+        }
+
+        /// The scale has to arrive in its own register: 1.25 counts as 57.
+        #[cfg(target_os = "linux")]
+        unsafe extern "C-unwind" fn list_values(
+            out: usize,
+            a2: usize,
+            a3: usize,
+            a4: usize,
+            a5: usize,
+            record: usize,
+            scale: f32,
+        ) -> usize {
+            let rest = if scale == 1.25 { 57 } else { 0 };
+            // SAFETY: the test's own buffers, the record where the other builder has it.
+            unsafe { builder(out, a2, a3, a4, record, a5, rest, 0, 0, 0, 0, 0) }
         }
 
         struct Yours;
@@ -377,11 +517,21 @@ mod tests {
             assert_eq!(out, [flags, 0x1000 + 68]);
             assert_eq!(SEEN.load(Ordering::SeqCst), flags + 0x1000);
             assert_eq!(r.0[0x71..0x73], [0, 0], "the client's own record");
+            // The new channel list's: the record is the sixth argument.
+            hook::LIST_ORIGINAL.store(list_values as hook::ListFn as usize, Ordering::SeqCst);
+            // SAFETY: as above.
+            #[cfg(windows)]
+            let ret = unsafe { hook::list_row(at, 2, 3, 0x1000, 5, record, 7, 8, 9, 10, 11, 12) };
+            // SAFETY: as above.
+            #[cfg(target_os = "linux")]
+            let ret = unsafe { hook::list_row(at, 2, 3, 0x1000, 5, record, 1.25) };
+            assert_eq!((ret, out), (at, [flags, 0x1000 + 67]));
+            assert_eq!(r.0[0x71..0x73], [0, 0], "the client's own record");
         }
     }
     /// What [`Part::during`] returns lives exactly as long as the builder runs: it is given back
     /// before any [`Part::after`], and also when the builder unwinds.
-    #[cfg(all(windows, target_arch = "x86_64"))]
+    #[cfg(all(any(windows, target_os = "linux"), target_arch = "x86_64"))]
     #[test]
     fn what_a_part_holds_is_given_back_right_after_the_builder() {
         use std::panic::{AssertUnwindSafe, catch_unwind};

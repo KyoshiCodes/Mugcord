@@ -99,12 +99,12 @@ impl Picker {
             value: self.query.clone(),
             shown: self.query.clone(),
         });
-        let query = self.query.trim().to_lowercase();
+        let query = phoecord_i18n::fold(self.query.trim());
         let mut matches: Vec<_> = codes(key)
             .filter_map(|(code, english)| {
                 let text = label(code, ui);
-                (text.to_lowercase().contains(&query)
-                    || english.to_lowercase().contains(&query)
+                (phoecord_i18n::fold(&text).contains(&query)
+                    || phoecord_i18n::fold(english).contains(&query)
                     || code.eq_ignore_ascii_case(&query))
                 .then_some((code, text))
             })
@@ -171,8 +171,23 @@ mod tests {
         assert!(picker.press(&pick(&key, "ru")).is_none());
     }
     #[test]
+    fn search_finds_a_turkish_name_typed_in_lower_case() {
+        let mut picker = Picker::default();
+        let key = "sentOutput".to_string();
+        let tr = phoecord_i18n::Localizer::new("tr");
+        assert!(picker.press(&Press::LanguageMenu(key.clone())).is_none());
+        for query in ["ingilizce", "İNGİLİZCE", "English"] {
+            picker.search(&key, query);
+            let mut nodes = vec![];
+            picker.draw(&mut nodes, &key, "interface", &|id, _| tr.t(id));
+            assert!(nodes.iter().any(
+                |node| matches!(node,Node::Buttons(b) if b.iter().any(|v|v.label=="İngilizce · en"))
+            ));
+        }
+    }
+    #[test]
     fn languages_are_localized_and_target_never_offers_source_detection() {
-        for lang in ["ru", "en", "pl", "es"] {
+        for lang in ["ru", "en", "pl", "es", "tr", "id"] {
             let l = phoecord_i18n::Localizer::new(lang);
             for k in ["sentInput", "receivedOutput"] {
                 for (code, _) in codes(k) {

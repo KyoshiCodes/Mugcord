@@ -1,0 +1,146 @@
+# Mugcord — Project Handoff & Continuity Guide
+
+> **Last updated:** 2026-12-27
+> **Repo:** `https://github.com/KyoshiCodes/Mugcord` (**Private**)
+> **Active branch:** `mugcord/restore-deleted-plugins`
+> **Upstream remote:** `https://github.com/Nanda070/phoecord.git` (v1.5.10, GPL-3.0)
+
+This document lets any AI agent or human pick up Mugcord immediately with zero lost context. Update this file locally and push to GitHub after every meaningful task.
+
+**2026-12-27 — CI green-up:** `cargo fmt --all`; clippy clean (dropped the duplicate `better_role_context` setting arm left by the v1.5.10 merge, `season_for_month` ranges, `TAU`, test struct update). Removed the duplicate `better_role_context` builtin registration; added gateway flags to `summaries`, `full_user_in_chatbox`, `mugcord_name_style`, `mugcord_effects`; `summaries` menu icon is now `ImageSparkle`. `open_in_app` layers are `Network + Ui`; added `setting-open-links-in-app` and the missing Studio option strings to en/ru; added `SHIPPED` 1.5.10 marks and `docs/PLUGINS.md` rows for the six restored/new plugins. `mugcord_effects` uses `current_month()` instead of a hard-coded 12 (plugin and overlay) and the overlay `ID` is a literal so non-`dll` loader builds work; two new preset/month tests.
+
+---
+
+## 1. Local Machine Paths
+
+| Purpose | Path |
+| :--- | :--- |
+| **Project / Repo** | `C:\Projects\Mugcord` |
+| **Discord Phoenix binary (active)** | `C:\Users\Kyosh\AppData\Local\Discord\phoenix-2.0.101989\Discord.exe` |
+| **PhoeCord installed binaries & loader (v1.5.1)** | `C:\Users\Kyosh\AppData\Local\PhoeCord` |
+| **PhoeCord live config, themes & plugin data** | `C:\Users\Kyosh\AppData\Roaming\phoecord` |
+| **Previous Vencord settings (reference)** | `C:\Users\Kyosh\AppData\Roaming\Vencord\settings\settings.json` |
+| **Winlibs `dlltool.exe` (required for GNU target builds)** | `C:\Users\Kyosh\Documents\Codex\2026-12-22\i-r\work\gcc\mingw64\bin` |
+
+> **Security Rule:** Never commit `ca.key`, `ca.pem`, `dev-token`, `access-gate.json`, `*.log`, `kv.json`, `messages.jsonl`, `deletions.jsonl`, `questmaster.log`, or `updates/` from `%APPDATA%\phoecord`.
+
+---
+
+## 2. Build & Test Commands
+
+Always prepend winlibs `mingw64\bin` to `PATH` when building/testing crates that link `windows-sys` or `getrandom`:
+
+```powershell
+$env:PATH = "C:\Users\Kyosh\Documents\Codex\2026-12-22\i-r\work\gcc\mingw64\bin;$env:PATH"
+
+# Fast plugin check + targeted tests
+cargo test -p phoecord-plugins -- summaries better_role_context better_folders open_in_app
+
+# Loader check
+cargo check -p phoecord-loader
+
+# Build debug binaries (already built once)
+cargo build -p phoecord-loader -p phoecord-cli
+
+# Release build (for live deployment, ~50 MB instead of ~800 MB–1 GB debug)
+cargo build --release -p phoecord-loader -p phoecord-cli
+```
+
+---
+
+## 3. Completed Work (Chronological)
+
+1. **Repo & Profile Setup (`c083494b`, `main`)**
+   - Cloned `Nanda070/phoecord` into `C:\Projects\Mugcord`, renamed upstream to `upstream`, created private `KyoshiCodes/Mugcord` as `origin`.
+   - Snapshotted non-secret config, `kyoshi` theme, and 4 third-party WASM plugins (`copy_sticker_links`, `deleted_history_manager`, `server_info`, `show_hidden_channels`) into `mugcord-profile/`.
+2. **Enabled 3 Installed WASM Plugins (`bb3b06d0`, `main`)**
+   - Added `enabled = true` for `copy_sticker_links`, `server_info`, and `show_hidden_channels` in both live and repo `config.toml`; confirmed hot-reload in `phoecord.log`.
+3. **Vencord Parity Audit & Config Sync (`c616f91a`, `mugcord/restore-deleted-plugins`)**
+   - Compared all 105 enabled plugins in `Vencord\settings\settings.json`:
+     - 73 matched built-in & enabled; 3 matched installed WASM; 21 internal/replaced/N/A; `better_youtube_embeds` covers both `FixYoutubeEmbeds` (`fixBlockedEmbeds=true`) and `YoutubeAdblock` (`blockAds=true`).
+   - Synced exact valid keys in both live & repo `config.toml`:
+     - `spotify_tweaks`: `freeListenAlong=true`, `keepPlayingInVoice=true`, `keepActivityWhenIdle=false`
+     - `better_settings`: `disableFade=true`, `organizeMenu=true`
+     - `server_list_indicators`: `mode="both"`
+     - `typing_indicator`: `indicatorMode="both"`
+     - `better_youtube_embeds`: `fixBlockedEmbeds=true`, `blockAds=true`
+4. **Restored Deleted Upstream Plugins (`c616f91a`, `b38f844c`)**
+   - Restored **`better_role_context`**, **`better_folders`** (including full rail-order loader hook in `ui/lists.rs`, `hooks/lists.rs`, `entry.rs`, `worker.rs`, `ui/restart.rs`, and `ask_settings` in `full_ready.rs`), and **`open_in_app`** (including `APP_OPENER`, `may_open_app`, `open_app_url`).
+   - Left `BlurNSFW`, `CollapseChannels`, and `FontChanger` removed.
+   - Built debug `target\debug\phoecord.exe` and `target\debug\phoecord_loader.dll`.
+5. **New Plugin: `summaries.rs` + Hook-Order Bug Fix (`1fe1e7ae`)**
+   - Implemented `crates/phoecord-plugins/src/summaries.rs` (+ `en`/`ru` `.ftl` files): zero external APIs, bounded memory (`MAX_CHANNELS=64`, `MAX_MESSAGES=60`, `MAX_CONTENT_CHARS=240`), time-gap topic clustering, keyword ranking, jump links via `MenuKind::ChatBar` and `MenuKind::Channel`.
+   - Fixed a real hook-install ordering bug in `crates/phoecord-loader/src/entry.rs` (`set.install_since(before)` was running before `prepare_rail_order`). Zero warnings in `phoecord-loader`.
+   - Unit tests: **19 passed; 0 failed** (`summaries`, `better_folders`, `better_role_context`, `open_in_app`).
+6. **Theme Suite & Higgsfield Assets (current commit)**
+   - **Installed live & repo theme presets** (Obsidian-Emerald `#06100c`, War-Fan Gold `#e6b84c`, Spirit Jade `#3bff9c`):
+     - `kyoshi.toml` (`kyoshi.jpg` — original)
+     - `kyoshi-shrine.toml` (`Main-App-Background.png` / `kyoshi-shrine.png`)
+     - `kyoshi-dawn.toml` (`Kyoshi-Dawn-(Warm-Gold).png` / `kyoshi-dawn.png`)
+     - `kyoshi-storm.toml` (`Kyoshi-Storm-(Cyber-HUD).png` / `kyoshi-storm.png`)
+   - **Brand/UI icons in `mugcord-profile/themes/`:**
+     - `Custom-Mugcord-+-Kyoshi-Server-App-Icon.png`
+     - `icons/mugcord.ico` (256×256 Windows icon, 91 KB)
+     - `icons/war-fan.png`, `icons/jade-seal.png`, `icons/spirit-lantern.png` (256×256 transparent cutouts from the white-background glyphs)
+   - **Banner asset (ready):** `Custom-Profile-Modal-Banner-V2.png` (widescreen, seamless, gold fan ribs + jade veins + calm dark center). *(Supersedes v1 `Custom-Profile-Modal-Banner.png`.)*
+7. **Performance Fix: `member_count.rs` + Transparent Icons (current commit)**
+   - Fixed a real timer bug in `crates/phoecord-plugins/src/member_count.rs`: it previously handled *every* `PHOECORD_TIMER` event regardless of `d.tag`, triggering `GET /users/@me/guilds?with_counts=true` on unrelated plugin timers (causing the `800–1358 ms` spikes seen in live `phoecord.log`). Now ignores any timer whose `tag != "member_count_counts"`.
+   - Added unit test `ignores_unrelated_plugin_timers`.
+   - Flood-fill cut out white backgrounds and downsampled `war-fan.png`, `jade-seal.png`, and `spirit-lantern.png` to 256×256 transparent PNGs, plus built `mugcord.ico` (256×256 PNG-in-ICO) in `mugcord-profile/themes/icons/`.
+8. **New Plugin: `full_user_in_chatbox.rs` Stage 1 (`2995c946`)**
+   - Implemented `crates/phoecord-plugins/src/full_user_in_chatbox.rs` (+ `en`/`ru` `.ftl` files, wired into `lib.rs`, `settings.rs`, `phoecord-i18n`).
+   - Strictly bounded memory (`MAX_CHANNELS=64`, `MAX_USERS_PER_CHANNEL=32`, `MAX_GLOBAL_USERS=256`, `MAX_NAME_CHARS=64`), zero external network calls, zero loader hooks.
+   - Adds a `MenuKind::ChatBar` button ("Recent Users") for a local roster of `Display Name (@username · id) — <@id>` and a `MenuKind::User` entry ("Insert Full Mention") that pastes `<@id> ` (with clipboard fallback).
+11. **Kyoshi `#user-panels` Overlap Fix + Mugcord Studio Design (`255d561e`)**
+    - Removed `#user-panels::after` (`AVATAR` label) and added solid `rgba(6, 16, 12, 0.94)` backing, `padding-top: 6px`, `overflow: hidden`, and aligned `::before` inset across all 4 Kyoshi theme presets (repo + live + active `theme.toml`) so Quest cards and Call Timer never collide with the label or bleed onto the channel list.
+    - Activated `kyoshi-shrine.toml` as live `%APPDATA%\phoecord\theme.toml`.
+    - Added `docs/MUGCORD_STUDIO_DESIGN.md` specifying **`mugcord_name_style`** and **`mugcord_effects`**.
+12. **Built MVP 1 (`mugcord_name_style.rs`) & MVP 2 (`mugcord_effects.rs`) (`aeddd947`)**
+    - `crates/phoecord-plugins/src/mugcord_name_style.rs` (+ `en`/`ru` `.ftl` files): presets (`kyoshi_gold_jade`, `sakura_dawn`, `storm_cyan`, `obsidian_gold`, `custom`), patterns (`solid`, `gradient`, `pulse`, `shimmer`), client-side icon glyph choices (`war-fan`, `jade-seal`, `spirit-lantern`), shared `StyleModel`, and titlebar preview entry.
+    - `crates/phoecord-plugins/src/mugcord_effects.rs` (+ `en`/`ru` `.ftl` files): seasonal/event presets (`auto`, `winter`, `spring`, `summer`, `autumn`, `storm`, `kyoshi`, `celebration`, `off`), strict caps (`MAX_PARTICLES_CAP=40`, `FPS_CAP=30`, `pauseWhenUnfocused=true`, `audioEnabled=false`, `audioVolume<=25`), winter panel-top accumulation flag, shared `EffectsModel`, and titlebar cycle entry.
+    - Verified: **4 passed; 0 failed** (`mugcord_name_style` + `mugcord_effects`).
+13. **Shortcuts Fixed + `mugcord_name_style` Hook Wired (`3f33d249`)**
+    - Updated **both** Start Menu (`Programs\Discord Phoenix (PhoeCord).lnk`) and **Pinned TaskBar** (`User Pinned\TaskBar\Discord Phoenix (PhoeCord).lnk`) to target `C:\Users\Kyosh\AppData\Local\PhoeCord\phoecord.exe` with `launch --channel phoenix` (required for `version.dll` injection; raw `launch -- <path>` skips loader injection) and custom icon `C:\Projects\Mugcord\mugcord-profile\themes\icons\mugcord.ico`.
+    - Wired `mugcord_name_style::shared_style()` live into `crates/phoecord-loader/src/hooks/row_ui.rs` (`Plugins::name_color`) and `crates/phoecord-loader/src/worker.rs` so colors/gradients/patterns animate across message headers (`47 passed; 0 failed` in `phoecord-loader -- row_ui`).
+15. **TitleBar Clicks, Interactive Weather/Snowdrift, `#user-panels` Clip & Taskbar `WM_SETICON` (current commit)**
+    - Registered Mugcord in `C:\Projects\Kyoshi-Island\10-Projects\mugcord\` (`STATE.md`, `CONVENTIONS.md`, `TASKS.md`, `10-Projects/README.md`, `00-Meta/PROJECTS.md`).
+    - Fixed `#user-panels` clipping in all 4 `kyoshi*.toml` themes (removed `padding-top: 6px; overflow: hidden;` so Quest cards are unclipped).
+    - Fixed `UiEvent::TitleBarAction` handling in `mugcord_name_style.rs` and `mugcord_effects.rs` so **Name Style Preview** and **Cycle Seasonal Effect** titlebar buttons work.
+    - Upgraded `mugcord_effects.rs` & `effects_window.rs`: growing organic snowdrift accumulation (`snow_bins`), cursor-reactive wind repulsion, and presets `christmas`, `blizzard`, `halloween`, `lightning` (flash + bolt), `sandstorm`, `tornado`, `hurricane` (`5 passed; 0 failed`).
+    - Updated `crates/phoecord-loader/src/taskbar.rs` to set Discord's main `HWND` icon via `WM_SETICON` (`ICON_BIG` / `ICON_SMALL`) from `%APPDATA%\phoecord\mugcord.ico` + `RelaunchIconResource`.
+    - Rebuilt `--release` and deployed `phoecord.exe` & `loader\version.dll` to `%LOCALAPPDATA%\PhoeCord`.
+
+---
+
+16. **In-App Cycle Feedback, `#user-panels` Spacing, `CLAUDE.md` & `AGENT_WORKFLOW.md` (`f261d5a1`)**
+    - Updated `mugcord_effects.rs` so clicking **Cycle Seasonal Effect** posts a local-only in-chat confirmation message (`local_message`) inside Discord in addition to the Windows toast.
+    - Updated `#user-panels` spacing (`padding: 4px 6px;`, removed negative `margin-right: -4px`) across all 4 `kyoshi*.toml` themes (repo + live + active `theme.toml`).
+    - Added `CLAUDE.md` (low-token startup rules) and `docs/AGENT_WORKFLOW.md` (ChatGPT 5.2 Instant + ML.ai 7-day unlimited + Claude Code Pro + Antigravity routing + single copy-paste prompts).
+17. **Merged Upstream PhoeCord `v1.5.10` for Discord `2.0.102170` & Redeployed (current commit)**
+    - Merged tag `v1.5.10` (`c3473fcb`) bringing updated locators/signatures for `phoenix-2.0.102170`, `AppIcon` window-icon support (with `mugcord.ico` fallback in `taskbar.rs`), and upstream `better_role_context` role-menu support.
+    - Fixed `ICON_FORMATS` → `FORMATS` in `crates/phoecord-plugins/src/settings.rs`.
+    - Verified: **24 passed; 0 failed** (`phoecord-plugins`), `phoecord-loader` check passed, `--release` built & deployed to `%LOCALAPPDATA%\PhoeCord`.
+
+18. **Multi-Size `mugcord.ico`, Cross-Process `Cycle Seasonal Effect` Sync & Seasonal Companions (current commit)**
+    - Regenerated `mugcord-profile/themes/icons/mugcord.ico` (and `%APPDATA%\phoecord\mugcord.ico`) with **16×16, 32×32, 48×48, and 256×256** frames so Win32 `LoadImageW` (`SM_CXICON` / `SM_CXSMICON`) renders cleanly instead of a blank page.
+    - Added cross-process preset sync (`%APPDATA%\phoecord\effects-preset.txt` written by `mugcord_effects.rs` and polled every 1s by `effects_window.rs`) so **Cycle Seasonal Effect** immediately changes live weather in `Discord.exe`.
+    - Upgraded `effects_window.rs` with two-tone layered snowdrifts (`snow_bins`) and corner companions (scarf snowman + Christmas tree in `Christmas`, Jack-o'-lantern in `Halloween`, Spirit Shrine Lantern in `Kyoshi`/`Spring`/`Summer`).
+
+## 4. Machine Side-Note (AntiPod Updater)
+
+Unrelated to Mugcord code, resolved during this session:
+- Both Windows Scheduled Tasks (`AntiPod English Pending Update` & `AntiPod English Upstream Check`) were flashing a terminal window because they ran `powershell.exe -WindowStyle Hidden` directly.
+- Fixed by wrapping them in `C:\Windows\System32\wscript.exe //B //Nologo "C:\Users\Kyosh\Documents\Codex\2026-12-22\i-r\work\run-hidden.vbs" <pending|upstream>`.
+- Changed `AntiPod English Pending Update` from **every 15 minutes** to **daily at 10:05 AM** (right after the 10:00 AM upstream check).
+
+---
+
+## 5. Next Steps / Backlog
+
+1. **Live smoke test:** Click your pinned taskbar icon to verify:
+   - `mugcord.ico` on the running taskbar button
+   - Unclipped Quest card in `#user-panels`
+   - Working **Name Style Preview** & **Cycle Seasonal Effect** titlebar buttons
+   - Growing snowdrift accumulation & cursor-reactive wind
+2. **Themed UI decorations (next):** Santa hat on Friends icon, Christmas trees / winter decor, Halloween elements, and username icon glyph rendering in `row_ui.rs`.
+3. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once satisfied with live testing.

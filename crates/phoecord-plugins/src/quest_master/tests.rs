@@ -879,6 +879,32 @@ fn autostart_opens_the_picker_and_logs_to_the_file() {
     assert_eq!(st.lock().phase, Phase::Running);
 }
 
+/// The newest DM is where a play is told from, wherever Discord listed it.
+#[test]
+fn a_dm_that_comes_after_ready_is_a_heartbeat_channel() {
+    let (p, st) = plugin();
+    let mut h = Rec::default();
+    let mut tell = |name: &str, d: &str| {
+        assert!(p.wants(&EventKind::Dispatch { name }), "{name}");
+        let mut payload = j(&format!(r#"{{"op":0,"t":"{name}","d":{d}}}"#));
+        p.on_event(
+            &mut h,
+            Event::Dispatch {
+                name,
+                payload: &mut payload,
+                extra: &mut Vec::new(),
+            },
+        );
+        st.lock().heartbeat_channel()
+    };
+    let ready = r#"{"private_channels":[{"id":"20","type":1,"last_message_id":"5"}]}"#;
+    assert_eq!(tell("READY", ready), Some(20));
+    let rest = r#"{"lazy_private_channels":[{"id":"21","type":1,"last_message_id":"6"}]}"#;
+    assert_eq!(tell("READY_SUPPLEMENTAL", rest), Some(21));
+    let older = r#"{"lazy_private_channels":[{"id":"22","type":3,"last_message_id":"4"}]}"#;
+    assert_eq!(tell("READY_SUPPLEMENTAL", older), Some(21));
+}
+
 /// Two accounts signed in: the quests listed at the start are those of the one on screen.
 #[test]
 fn autostart_is_the_account_on_screens() {
@@ -1339,6 +1365,20 @@ fn empty_states_say_why_and_offer_retry() {
     assert!(body_text(&m).starts_with("QuestMaster is not running"));
     assert_eq!(button_labels(&m), ["RETRY", "Close"].map(String::from));
     s.phase = Phase::Finished;
+    assert!(body_text(&ui::window(&s, &h)).starts_with("Discord has no quests"));
+    s.set_quests(&j(&quests_body(&[quest(
+        "1",
+        r#"{"SOMETHING_NEW":{"target":9}}"#,
+        false,
+        "",
+    )])));
+    assert!(body_text(&ui::window(&s, &h)).starts_with("There are open quests"));
+    s.set_quests(&j(&quests_body(&[quest(
+        "1",
+        r#"{"WATCH_VIDEO":{"target":60}}"#,
+        true,
+        r#","completed_at":"2020-01-01T00:00:00Z""#,
+    )])));
     assert!(body_text(&ui::window(&s, &h)).starts_with("All available quests"));
     s.selected.insert("1".into());
     assert!(body_text(&ui::window(&s, &h)).starts_with("Cycle finished"));

@@ -17,6 +17,17 @@ themselves (`phoecord_installer::update::asset_name`).
 
 The Windows `phoecord-<tag>-windows-x86_64.zip` (no installer, for PhoeCord Portable) is packed by `scripts/package/windows-zip.sh` and the command-line archives by `package.yml`, all from the same built files as the installers.
 
+The installers and the Windows zip also carry `libpcl.so`, PhoeCord's library for an Android phone,
+when it is at `target/android/libpcl.so` (`package.yml` builds it there and fails without it; see
+`docs/RUNBOOK.md`, §3e). A local build without it has no Android page. To have it in a local
+`.rpm` too, take `#android# ` off its line in `Cargo.toml`.
+
+The programs carry the engine for plugins written as one `.js` file when `PHOECORD_JS_ENGINE` names
+it at build time ([`docs/plugins/javascript.md`](../../docs/plugins/javascript.md), "Building").
+`package.yml` builds it, sets the variable and checks every program with
+`scripts/package/check-js-engine.py`; set it yourself for a local build, or that build refuses such
+plugins.
+
 Both binaries go in: the window (`phoecord-installer`) and the proxy (`phoecord`), side by side,
 because the window looks for `phoecord` next to itself.
 
@@ -30,7 +41,7 @@ cargo packager --release -f app -f dmg      # macOS (or, from the repository roo
 cargo packager --release -f nsis            # Windows (downloads NSIS on first run)
 cargo packager --release -f deb             # Linux; then, from the repository root:
 #   cargo install cargo-generate-rpm --locked --version 0.21.1
-#   cargo generate-rpm -p crates/phoecord-installer-gui -o target/packages/
+#   cargo generate-rpm -p crates/phoecord-installer-gui -o target/packages/ --auto-req scripts/package/find-requires.sh
 cd ../.. && bash scripts/package/name-files.sh
 ```
 
@@ -41,7 +52,7 @@ leaves a half-made `rw.*.dmg` and a mounted volume behind. `scripts/package/buil
 after that failure and builds again with `CI=true`, which makes create-dmg skip the Finder step: the
 .dmg is complete and opens, its window just has no background picture. CI sets `CI=true` itself, so
 the released .dmg is built this way. Then run `bash scripts/package/sign-macos.sh` (ad-hoc
-signature) like CI does.
+signature). CI signs with PhoeCord's own certificate, from the repository's secrets.
 
 Results land in `target/packages/`. cargo-packager names the `.exe` and `.deb` after the main
 binary (`phoecord-installer_…`) and cargo-generate-rpm writes `phoecord-<version>-1.x86_64.rpm`;
@@ -69,5 +80,6 @@ what `phoecord setup` did. CLI archives are never updated automatically.
 
 ## Not signed
 
-Releases are not code-signed (rulings, 1.4.5 and 2.4.5 Q8). Windows SmartScreen and macOS Gatekeeper
+Releases have no publisher certificate (rulings, 1.4.5 and 2.4.5 Q8); the Mac app's own one only keeps
+its identity between versions. Windows SmartScreen and macOS Gatekeeper
 warn on first start: on macOS, right-click PhoeCord.app → Open. Check downloads against `SHA256SUMS`.

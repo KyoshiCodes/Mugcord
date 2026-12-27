@@ -27,6 +27,7 @@
 use crate::late::{self, Late};
 use crate::state::{Shared, dispatch_data_mut};
 use phoecord_core::plugin::TIMER_EVENT;
+use phoecord_core::route::{is_preload, lists_messages};
 use phoecord_core::{Event, EventKind, Host, Manifest, Plugin, Val, Verdict};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
@@ -102,11 +103,6 @@ impl Default for Dearrow {
     fn default() -> Self {
         Self::new()
     }
-}
-
-fn is_history(method: &str, route: &str) -> bool {
-    let seg: Vec<&str> = route.trim_matches('/').split('/').collect();
-    method == "GET" && matches!(seg.as_slice(), ["channels", _, "messages"])
 }
 
 fn is_message_event(name: &str) -> bool {
@@ -189,6 +185,23 @@ fn branding(video: &str, answer: &Val) -> Branding {
     Branding { title, thumbnail }
 }
 
+/// What one event may ask DeArrow.
+struct Budget {
+    /// New videos.
+    left: usize,
+    /// This event may not ask, a timer may ([`late::asks_later`]).
+    refused: bool,
+}
+
+impl Budget {
+    fn of(left: usize) -> Budget {
+        Budget {
+            left,
+            refused: false,
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Replace {
     titles: bool,
@@ -212,7 +225,7 @@ fn what_to_replace(host: &dyn Host) -> Option<Replace> {
 impl Dearrow {
     /// The cached or fetched branding; `None` when it could not be had (not remembered, but
     /// DeArrow is paused for [`PAUSE`]).
-    fn lookup(&self, host: &mut dyn Host, id: &str, budget: &mut usize) -> Option<Branding> {
+    fn lookup(&self, host: &mut dyn Host, id: &str, budget: &mut Budget) -> Option<Branding> {
         {
             let cache = self.cache.lock();
             if let Some(known) = cache.by_id.get(id) {
@@ -222,10 +235,10 @@ impl Dearrow {
                 return None;
             }
         }
-        if *budget == 0 {
+        if budget.left == 0 {
             return None;
         }
-        *budget -= 1;
+        budget.left -= 1;
         let url = format!("https://{API_HOST}/api/branding?videoID={id}");
         let found = match host.fetch("GET", &url, None) {
             Ok(r) if r.status == 200 => branding(id, r.body.as_ref()?),
@@ -234,14 +247,21 @@ impl Dearrow {
             Ok(r) => {
                 host.log(&format!("DeArrow answered {}", r.status));
                 self.pause();
-                *budget = 0;
+                budget.left = 0;
+                return None;
+            }
+            Err(e) if late::asks_later(&e) => {
+                *budget = Budget {
+                    left: 0,
+                    refused: true,
+                };
                 return None;
             }
             Err(e) => {
                 host.log(&format!("DeArrow: {e}"));
                 // Do not wait for an unreachable service once per video.
                 self.pause();
-                *budget = 0;
+                budget.left = 0;
                 return None;
             }
         };
@@ -263,7 +283,7 @@ impl Dearrow {
     /// The timer: asks for the videos of the messages that wait, and gives the client what came.
     fn look_up_late(&self, host: &mut dyn Host) {
         let replace = what_to_replace(host);
-        let mut budget = MAX_LOOKUPS;
+        let mut budget = Budget::of(MAX_LOOKUPS);
         let mut left = false;
         // All lookups first: what is sent leaves only after this whole round, and by then the
         // client may have got a newer version of a message settled before a slow lookup.
@@ -277,7 +297,7 @@ impl Dearrow {
             self.late.settle(PLUGIN_ID, id, |message| {
                 let Some(replace) = replace else { return false };
                 // No budget: only what is known by now.
-                if self.message(host, message, replace, &mut 0) {
+                if self.message(host, message, replace, &mut Budget::of(0)) {
                     host.emit_dispatch(late::update(message, &["embeds"]));
                 }
                 let more = self.has_unknown(message);
@@ -296,7 +316,7 @@ impl Dearrow {
         host: &mut dyn Host,
         message: &mut Val,
         replace: Replace,
-        budget: &mut usize,
+        budget: &mut Budget,
     ) -> bool {
         let Some(embeds) = message.get_mut("embeds").and_then(Val::as_list_mut) else {
             return false;
@@ -338,7 +358,7 @@ impl Plugin for Dearrow {
     fn wants(&self, event: &EventKind) -> bool {
         match event {
             EventKind::Dispatch { name } => is_message_event(name) || *name == TIMER_EVENT,
-            EventKind::RestResponse { method, route } => is_history(method, route),
+            EventKind::RestResponse { method, route } => lists_messages(method, route),
             _ => false,
         }
     }
@@ -348,7 +368,7 @@ impl Plugin for Dearrow {
     }
 
     fn on_event(&self, host: &mut dyn Host, event: Event<'_>) -> Verdict {
-        let mut budget = MAX_LOOKUPS;
+        let mut budget = Budget::of(MAX_LOOKUPS);
         let changed = match event {
             Event::Dispatch { name, payload, .. } if name == TIMER_EVENT => {
                 if self.late.is_due(host, PLUGIN_ID, name, payload) {
@@ -361,7 +381,7 @@ impl Plugin for Dearrow {
                     return Verdict::Pass;
                 };
                 let message = dispatch_data_mut(payload);
-                let changed = self.message(host, message, replace, &mut 0);
+                let changed = self.message(host, message, replace, &mut Budget::of(0));
                 if self.has_unknown(message) {
                     self.late.wait(host, PLUGIN_ID, message, late::SOON_MS);
                 }
@@ -372,13 +392,20 @@ impl Plugin for Dearrow {
                 route,
                 status: 200,
                 body,
-            } if is_history(method, route) => {
+            } if lists_messages(method, route) => {
                 let Some(replace) = what_to_replace(host) else {
                     return Verdict::Pass;
                 };
+                if is_preload(method, route) {
+                    // Nobody has opened these channels: only what is known.
+                    budget.left = 0;
+                }
                 let mut any = false;
                 for message in body.as_list_mut().into_iter().flatten() {
                     any |= self.message(host, message, replace, &mut budget);
+                    if budget.refused && self.has_unknown(message) {
+                        self.late.wait(host, PLUGIN_ID, message, late::SOON_MS);
+                    }
                 }
                 any
             }
@@ -528,9 +555,9 @@ mod tests {
         assert!(!p.wants(&EventKind::Dispatch {
             name: "MESSAGE_DELETE"
         }));
-        assert!(is_history("GET", "/channels/1/messages"));
-        assert!(!is_history("POST", "/channels/1/messages"));
-        assert!(!is_history("GET", "/channels/1/messages/2"));
+        assert!(lists_messages("GET", "/channels/1/messages"));
+        assert!(!lists_messages("POST", "/channels/1/messages"));
+        assert!(!lists_messages("GET", "/channels/1/messages/2"));
         assert_eq!(p.manifest().fetch, ["sponsor.ajay.app"]);
     }
 
@@ -650,6 +677,8 @@ mod tests {
             ("ru", "названия"),
             ("pl", "tytuły"),
             ("es", "títulos"),
+            ("tr", "başlıklar"),
+            ("id", "judul"),
         ] {
             let name = |n: i64| {
                 let key = format!("setting-replace-elements-option-{n}");
@@ -704,6 +733,36 @@ mod tests {
         let out = chain.rest_response(&mut h, "GET", "/channels/1/messages", 200, &mut body);
         assert_eq!(out, Outcome::Changed);
         assert_eq!(h.urls.len(), MAX_LOOKUPS);
+    }
+
+    #[test]
+    fn a_page_that_may_not_ask_gets_its_titles_later() {
+        let p = Dearrow::new();
+        let mut h = Net::new(Err("only a timer can wait for it"));
+        let mut body = j(&format!("[{}]", message("abcdefghijk")));
+        let before = body.clone();
+        let mut page = |h: &mut Net| {
+            p.on_event(
+                h,
+                Event::RestResponse {
+                    method: "GET",
+                    route: "/channels/7/messages",
+                    status: 200,
+                    body: &mut body,
+                },
+            )
+        };
+        assert_eq!(page(&mut h), Verdict::Pass);
+        assert_eq!(h.timers, [late::SOON_MS]);
+        // It is no failure: DeArrow is not left alone after it.
+        h.answer = Ok((200, BRANDING));
+        tick(&p, &mut h);
+        let update = h.sent.pop().unwrap();
+        assert_eq!(
+            embed(&update).str_at(&["title"]),
+            Some("iPhone is a phone > ok")
+        );
+        assert_eq!(body, before);
     }
 
     #[test]

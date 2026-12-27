@@ -15,7 +15,8 @@
 //!    state), the version (the id's low half) at +4, the state's `Box<dyn Any>` at +8/+0x10. The
 //!    slot index is the id's high half. A leased slot (tag 1, same version) is skipped.
 //! 2. **The type, from bytes** ([`type_id_of`]): each `Any` vtable's `type_id` (vtable+0x18) is
-//!    `mov rax,rcx; movups xmm0,[rip+X]; movups [rcx],xmm0; ret`; for `RichTextState` the
+//!    `mov rax,rcx; movups xmm0,[rip+X]; movups [rcx],xmm0; ret` (`rdi` for `rcx` on Linux,
+//!    where the map and its slots are laid out the same); for `RichTextState` the
 //!    16-byte id at `X` is followed by the type's name ([`RICH_TEXT_STATE`]). Only a state whose
 //!    vtable's `type_id` loads that id is read as a `RichTextState`.
 //! 3. **Which editor** ([`DraftReader`]): the window's input handler (a `(data, vtable)` pair
@@ -63,23 +64,30 @@ const MAX_SLOTS: usize = 1 << 22;
 
 /// `Any::type_id` in a vtable.
 const ANY_TYPE_ID: usize = 0x18;
-/// `mov rax,rcx; movups xmm0,[rip+disp32]; movups [rcx],xmm0; ret`; `None` is the displacement.
-const TYPE_ID_FN: [Option<u8>; 14] = [
-    Some(0x48),
-    Some(0x89),
-    Some(0xc8),
-    Some(0x0f),
-    Some(0x10),
-    Some(0x05),
-    None,
-    None,
-    None,
-    None,
-    Some(0x0f),
-    Some(0x11),
-    Some(0x01),
-    Some(0xc3),
-];
+/// `mov rax,rcx; movups xmm0,[rip+disp32]; movups [rcx],xmm0; ret`, the result's address being the
+/// first argument: `rcx` on Win64, `rdi` on System V (Linux 2.0.101989 to 2.0.102201). `None` is
+/// the displacement.
+const TYPE_ID_FNS: [[Option<u8>; 14]; 2] = [type_id_fn(0xc8, 0x01), type_id_fn(0xf8, 0x07)];
+
+/// The shape of a `type_id` whose `mov` and store have these operand bytes.
+const fn type_id_fn(mov: u8, store: u8) -> [Option<u8>; 14] {
+    [
+        Some(0x48),
+        Some(0x89),
+        Some(mov),
+        Some(0x0f),
+        Some(0x10),
+        Some(0x05),
+        None,
+        None,
+        None,
+        None,
+        Some(0x0f),
+        Some(0x11),
+        Some(store),
+        Some(0xc3),
+    ]
+}
 /// Where the displacement is, and the end of the `movups` load it is relative to.
 const TYPE_ID_DISP: usize = 6;
 const TYPE_ID_RIP: usize = 10;
@@ -177,8 +185,44 @@ pub fn entity_slot(mem: &dyn Memory, app: usize, id: usize) -> Slot {
     Slot::Live { state, vtable }
 }
 
+/// The ids of the entities in `app` whose state is of the type `kind` and in its slot (one that is
+/// being updated is left out). Reads only.
+pub fn entities_of(
+    mem: &dyn Memory,
+    image: &Range<usize>,
+    app: usize,
+    kind: &[u8; 16],
+) -> Vec<usize> {
+    let map = app.wrapping_add(APP_ENTITIES);
+    let (Some(slots), Some(len)) = (mem.word(map + MAP_SLOTS), mem.word(map + MAP_LEN)) else {
+        return Vec::new();
+    };
+    if !pointer_like(slots) || len > MAX_SLOTS {
+        return Vec::new();
+    }
+    // Few types, many entities.
+    let mut known = std::collections::HashMap::new();
+    let mut found = Vec::new();
+    for index in 0..len {
+        let mut slot = [0u8; SLOT_SIZE];
+        if !mem.read(slots + index * SLOT_SIZE, &mut slot) || slot[0] != 0 {
+            continue;
+        }
+        let vtable = word_at(&slot, SLOT_VTABLE);
+        let same = *known
+            .entry(vtable)
+            .or_insert_with(|| type_id_of(mem, image, vtable).is_some_and(|(_, id)| id == *kind));
+        let version = u32::from_le_bytes(slot[SLOT_VERSION..SLOT_VERSION + 4].try_into().unwrap());
+        let id = index << 32 | version as usize;
+        if same && matches!(entity_slot(mem, app, id), Slot::Live { .. }) {
+            found.push(id);
+        }
+    }
+    found
+}
+
 /// The 16-byte type id an `Any` vtable's `type_id` returns, and where it is loaded from, read
-/// from the function's bytes (it must be the [`TYPE_ID_FN`] shape, all of it in the image).
+/// from the function's bytes (it must be one of the [`TYPE_ID_FNS`] shapes, all of it in the image).
 pub fn type_id_of(
     mem: &dyn Memory,
     image: &Range<usize>,
@@ -190,14 +234,15 @@ pub fn type_id_of(
     let f = mem
         .word(vtable + ANY_TYPE_ID)
         .filter(|f| image.contains(f))?;
-    let mut code = [0u8; TYPE_ID_FN.len()];
+    let mut code = [0u8; TYPE_ID_FNS[0].len()];
     if !mem.read(f, &mut code) {
         return None;
     }
-    let shaped = code
-        .iter()
-        .zip(TYPE_ID_FN)
-        .all(|(b, want)| want.is_none_or(|w| *b == w));
+    let shaped = TYPE_ID_FNS.iter().any(|shape| {
+        code.iter()
+            .zip(shape)
+            .all(|(b, want)| want.is_none_or(|w| *b == w))
+    });
     if !shaped {
         return None;
     }
@@ -902,6 +947,9 @@ pub fn image_range() -> Option<Range<usize>> {
     }
 }
 
+/// None off Windows, which keeps the [`DraftReader`] and what it feeds off there: its walk to the
+/// editor was only seen working on Windows. A caller that needs the image itself takes
+/// [`super::image_range`].
 #[cfg(not(windows))]
 pub fn image_range() -> Option<Range<usize>> {
     None
@@ -1156,6 +1204,20 @@ mod tests {
         assert_eq!(entity_slot(&w.mem, app, EDITOR), Slot::Busy);
         // An unreadable app.
         assert_eq!(entity_slot(&w.mem, 0x10_0000, EDITOR), Slot::Gone);
+    }
+
+    #[test]
+    fn the_entities_of_a_type_are_those_whose_state_is_in_its_slot() {
+        let mut w = World::new();
+        let image = w.image.as_ptr() as usize..w.image.as_ptr() as usize + 0x1000;
+        let of = |w: &World, kind| entities_of(&w.mem, &image, w.app(), kind);
+        assert_eq!(of(&w, &RICH_ID), [EDITOR, MENU]);
+        assert_eq!(of(&w, &OTHER_ID), [CHAT_INPUT]);
+        assert_eq!(of(&w, &[9; 16]), [0usize; 0]);
+        let (state, vtable) = (w.menu.as_ptr() as usize, image.start + 0x100);
+        w.slot(MENU, state, vtable, true);
+        assert_eq!(of(&w, &RICH_ID), [EDITOR], "one being updated");
+        assert_eq!(entities_of(&w.mem, &image, 0x10, &RICH_ID), [0usize; 0]);
     }
 
     #[test]

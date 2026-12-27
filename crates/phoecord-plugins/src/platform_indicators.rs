@@ -7,7 +7,8 @@
 //! `GUILD_CREATE`, `GUILD_MEMBERS_CHUNK` (`presences`), `PRESENCES_REPLACE`,
 //! `GUILD_MEMBER_LIST_UPDATE` (each member's `presence`) and `PRESENCE_UPDATE`; your own
 //! platforms come from your sessions (`READY`'s `sessions`, `SESSIONS_REPLACE`), as in Vencord.
-//! Traffic is never changed.
+//! A presence without `client_status` keeps the devices known before, unless it says offline.
+//! Traffic is changed only by `colorMobileIndicator` (below).
 //!
 //! # For a UI (task 2.4.9)
 //!
@@ -20,11 +21,16 @@
 //! `/phoecord toggle platform_indicators`. Then `/phoecord platforms [user]` lists who is online
 //! on which platform (`user` is a mention, an id or part of a name; without it, the first 25).
 //!
-//! Not ported: drawing the icons in the member list, user popout, profile and message headers,
-//! and so Vencord's `list`, `badges`, `messages` and `colorMobileIndicator` settings.
+//! Settings, as Vencord's, all on by default: `list` (the icons after a name in the member list),
+//! `badges` (on profiles) and `colorMobileIndicator` (the client's phone on an avatar in every
+//! status, in its colour, not for "online" only). The client shows the phone where a presence
+//! says the phone is online, so an idle or busy one is passed on as online ([`phones_shown`]);
+//! the status itself stays, and the loader lets the mark have the phone's shape in every status
+//! (`phoecord_sigs::locate::phone_mark`, Windows). The loader reads `list` and
+//! `colorMobileIndicator` at start. Not ported: `messages`, as nothing is drawn in message headers.
 
 use crate::commands::{Args, FnCmd, Subcommand};
-use crate::state::{Bounded, Users, dispatch_data, is_one_of};
+use crate::state::{Bounded, Users, dispatch_data, dispatch_data_mut, is_one_of};
 use phoecord_core::{Event, EventKind, Host, Manifest, Plugin, Val, Verdict};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -124,6 +130,16 @@ impl Platforms {
                 .str_at(&["client_status", platform.id()])
                 .and_then(Status::from_id);
         }
+        // A phone [`phones_shown`] passed on as online: the presence's status is the phone's own
+        // where no other platform has it.
+        let status = p.str_at(&["status"]).and_then(Status::from_id);
+        let phone = Platform::Mobile as usize;
+        if out.0[phone] == Some(Status::Online)
+            && status.is_some_and(|status| status != Status::Online)
+            && !out.0.contains(&status)
+        {
+            out.0[phone] = status;
+        }
         out
     }
     fn from_sessions(sessions: &Val) -> Platforms {
@@ -165,6 +181,38 @@ impl Platforms {
             parts.join(", ")
         }
     }
+}
+
+/// Passes on the phone of an idle or busy user as online in each presence under `d`, unless a
+/// desktop is online (as Vencord's `colorMobileIndicator` has it). Whether anything changed.
+/// Counted, not `any()`: every one has to be visited.
+fn phones_shown(d: &mut Val) -> bool {
+    let mut changed = match d {
+        Val::Map(entries) => {
+            entries
+                .iter_mut()
+                .filter_map(|(_, v)| phones_shown(v).then_some(()))
+                .count()
+                > 0
+        }
+        Val::List(items) => {
+            items
+                .iter_mut()
+                .filter_map(|v| phones_shown(v).then_some(()))
+                .count()
+                > 0
+        }
+        _ => return false,
+    };
+    if let Some(clients) = d.get_mut("client_status")
+        && clients.str_at(&["desktop"]) != Some(Status::Online.id())
+        && let Some(phone) = clients.get_mut("mobile")
+        && let Some(Status::Idle | Status::DoNotDisturb) = phone.as_str().and_then(Status::from_id)
+    {
+        *phone = phone.str_like(Status::Online.id());
+        changed = true;
+    }
+    changed
 }
 
 struct State {
@@ -226,22 +274,35 @@ impl State {
         if let Some(u) = p.get("user") {
             self.learn(u);
         }
-        if let Some(id) = p.id_at(&["user", "id"]).or_else(|| p.id_at(&["user_id"])) {
-            let platforms = Platforms::from_presence(p);
-            // The presence's own status, else the most present platform's.
-            match p
-                .str_at(&["status"])
-                .map(Status::from_id)
-                .unwrap_or_else(|| platforms.indicators().iter().map(|i| i.status).min())
-            {
-                Some(status) => {
-                    self.shown.insert(id, (status, self.me));
-                }
-                None => {
-                    self.shown.remove(&id);
-                }
+        let Some(id) = p.id_at(&["user", "id"]).or_else(|| p.id_at(&["user_id"])) else {
+            return;
+        };
+        let status = p.str_at(&["status"]);
+        // An empty object: on no device. No object at all (member lists, many updates) says
+        // nothing about the devices.
+        let told = matches!(p.get("client_status"), Some(Val::Map(_)))
+            .then(|| Platforms::from_presence(p));
+        // The presence's own status, else the most present platform's.
+        let shown = match (status, &told) {
+            (Some(status), _) => Some(Status::from_id(status)),
+            (None, Some(on)) => Some(on.indicators().iter().map(|i| i.status).min()),
+            (None, None) => None,
+        };
+        match shown {
+            Some(Some(status)) => {
+                self.shown.insert(id, (status, self.me));
             }
-            self.set(id, platforms);
+            Some(None) => {
+                self.shown.remove(&id);
+            }
+            None => {}
+        }
+        match told {
+            Some(platforms) => self.set(id, platforms),
+            None if matches!(status, Some("offline" | "invisible")) => {
+                self.set(id, Platforms::default());
+            }
+            None => {}
         }
     }
 
@@ -508,6 +569,12 @@ impl Plugin for PlatformIndicators {
         {
             let me = host.self_id();
             self.state.lock().observe(name, dispatch_data(payload), me);
+            let shown = host
+                .setting("colorMobileIndicator")
+                .and_then(|v| v.as_bool());
+            if shown != Some(false) && phones_shown(dispatch_data_mut(payload)) {
+                return Verdict::Changed;
+            }
         }
         Verdict::Pass
     }
@@ -534,7 +601,7 @@ mod tests {
     }
 
     #[test]
-    fn collects_presence_and_never_changes_traffic() {
+    fn collects_presence_and_leaves_an_online_desktop_alone() {
         let plugin = PlatformIndicators::new();
         let cmd = plugin.command();
         let chain = Chain::new(vec![Box::new(plugin)]);
@@ -609,6 +676,55 @@ mod tests {
         assert!(all.contains("bob: web (dnd)"));
         assert!(all.contains("<@2>: mobile (online)"));
         assert!(all.contains("cy: desktop (idle)"));
+    }
+
+    /// `colorMobileIndicator`: the client is told the phone is online, the status stays, and the
+    /// rewritten presence still reads as what it was.
+    #[test]
+    fn an_idle_or_busy_phone_is_passed_on_as_online() {
+        let run = |h: &mut Cfg, json: &str| {
+            let chain = Chain::new(vec![Box::new(PlatformIndicators::new())]);
+            let mut d = j(json);
+            let out = chain.dispatch(h, "READY_SUPPLEMENTAL", &mut d, &mut Vec::new());
+            (out, d)
+        };
+        let presence = |clients: &str, status: &str| {
+            format!(
+                r#"{{"merged_presences":{{"friends":[{{"user_id":"1","status":"{status}","client_status":{{{clients}}}}}]}}}}"#
+            )
+        };
+        let read = |json: &str| {
+            let model = Presences::default();
+            model.observe("READY_SUPPLEMENTAL", &j(json), None);
+            model.indicators(1)
+        };
+        for (before, after, status) in [
+            (r#""mobile":"idle""#, r#""mobile":"online""#, "idle"),
+            (
+                r#""mobile":"dnd","desktop":"idle""#,
+                r#""mobile":"online","desktop":"idle""#,
+                "dnd",
+            ),
+        ] {
+            let (before, after) = (presence(before, status), presence(after, status));
+            let (out, d) = run(&mut Cfg::default(), &before);
+            assert_ne!(out, Outcome::Untouched, "{before}");
+            assert_eq!(d, j(&after));
+            assert_eq!(read(&after), read(&before), "{before}");
+        }
+        for (clients, status) in [
+            (r#""mobile":"online""#, "online"),
+            (r#""mobile":"idle","desktop":"online""#, "online"),
+            (r#""desktop":"idle""#, "idle"),
+            ("", "offline"),
+        ] {
+            let same = presence(clients, status);
+            let (out, d) = run(&mut Cfg::default(), &same);
+            assert_eq!((out, d), (Outcome::Untouched, j(&same)));
+        }
+        let mut off = Cfg::default().with("colorMobileIndicator", Val::Bool(false));
+        let (out, _) = run(&mut off, &presence(r#""mobile":"idle""#, "idle"));
+        assert_eq!(out, Outcome::Untouched);
     }
 
     /// The second account signs in (or reconnects): the people the first one sees keep their
@@ -712,6 +828,57 @@ mod tests {
             ]
         );
         assert_eq!(icons(&model, 6), []);
+    }
+
+    /// Member lists and many presence updates say the status and nothing about the devices.
+    #[test]
+    fn a_presence_without_devices_keeps_the_known_ones() {
+        let model = Presences::default();
+        let tell = |name: &str, d: &str| model.observe(name, &j(d), None);
+        let known = [(Platform::Mobile, Status::Online)];
+        tell(
+            "PRESENCE_UPDATE",
+            r#"{"user":{"id":"5"},"status":"online","client_status":{"mobile":"online"}}"#,
+        );
+        tell(
+            "GUILD_MEMBER_LIST_UPDATE",
+            r#"{"guild_id":"9","ops":[{"op":"UPDATE","index":1,"item":{"member":{"user":{"id":"5"},
+               "presence":{"user":{"id":"5"},"status":"idle"}}}}]}"#,
+        );
+        assert_eq!(icons(&model, 5), known);
+        assert_eq!(model.status(5), Some(Status::Idle), "the ring follows");
+        tell(
+            "PRESENCE_UPDATE",
+            r#"{"user":{"id":"5"},"status":"dnd","client_status":null}"#,
+        );
+        assert_eq!(icons(&model, 5), known);
+        // Only the user changed (a new name): neither the devices nor the status.
+        tell("PRESENCE_UPDATE", r#"{"user":{"id":"5","username":"ann"}}"#);
+        assert_eq!(icons(&model, 5), known);
+        assert_eq!(model.status(5), Some(Status::DoNotDisturb));
+        // Nothing known, nothing made up.
+        tell(
+            "PRESENCE_UPDATE",
+            r#"{"user":{"id":"6"},"status":"online"}"#,
+        );
+        assert_eq!(icons(&model, 6), []);
+        assert_eq!(model.status(6), Some(Status::Online));
+        // Offline without devices, and no device at all, both end it.
+        tell(
+            "PRESENCE_UPDATE",
+            r#"{"user":{"id":"5"},"status":"offline"}"#,
+        );
+        assert_eq!((icons(&model, 5), model.status(5)), (vec![], None));
+        tell(
+            "PRESENCE_UPDATE",
+            r#"{"user":{"id":"5"},"status":"online","client_status":{"web":"online"}}"#,
+        );
+        assert_eq!(icons(&model, 5).len(), 1);
+        tell(
+            "PRESENCE_UPDATE",
+            r#"{"user":{"id":"5"},"client_status":{}}"#,
+        );
+        assert_eq!((icons(&model, 5), model.status(5)), (vec![], None));
     }
 
     #[test]

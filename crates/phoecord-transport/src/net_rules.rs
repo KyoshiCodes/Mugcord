@@ -411,7 +411,8 @@ impl NetState {
 }
 
 /// `GET /channels/123/messages/456` → `GET /channels/123/messages/:id`: channel, guild and webhook
-/// ids are Discord's major parameters (own bucket each), other ids share one.
+/// ids are Discord's major parameters (own bucket each), other ids share one, and so do the emoji of
+/// a reactions route.
 pub fn bucket_key(method: &str, path: &str) -> String {
     let mut out = String::from(method);
     let mut prev = "";
@@ -423,6 +424,8 @@ pub fn bucket_key(method: &str, path: &str) -> String {
         let numeric = seg.bytes().all(|b| b.is_ascii_digit());
         if numeric && !matches!(prev, "channels" | "guilds" | "webhooks") {
             out.push_str(":id");
+        } else if prev == "reactions" {
+            out.push_str(":emoji");
         } else {
             out.push_str(seg);
         }
@@ -688,6 +691,30 @@ pub fn response(status: u16, header: &dyn Fn(&str) -> Option<String>, body: &[u8
     r
 }
 
+/// The `payload_json` part of a `multipart/form-data` body: how the client sends slash command
+/// interactions. `None` when the content type or the part is missing, or the part is not JSON.
+pub fn multipart_payload_json(content_type: &str, body: &[u8]) -> Option<Val> {
+    let ct = content_type.trim();
+    if !ct.to_ascii_lowercase().starts_with("multipart/form-data") {
+        return None;
+    }
+    let boundary = ct.split(';').skip(1).find_map(|p| {
+        let (k, v) = p.trim().split_once('=')?;
+        k.eq_ignore_ascii_case("boundary")
+            .then(|| v.trim_matches('"').to_string())
+    })?;
+    let delim = format!("--{boundary}");
+    let text = String::from_utf8_lossy(body);
+    text.split(delim.as_str()).find_map(|part| {
+        let (head, data) = part.split_once("\r\n\r\n")?;
+        if !head.contains("name=\"payload_json\"") {
+            return None;
+        }
+        let json = data.strip_suffix("\r\n").unwrap_or(data);
+        serde_json::from_str(json).ok().map(Val::from_json)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -755,6 +782,11 @@ mod tests {
             "GET/channels/5/messages/:id"
         );
         assert_eq!(bucket_key("GET", "/users/7"), "GET/users/:id");
+        let reactors = "GET/channels/5/messages/:id/reactions/:emoji";
+        for emoji in ["party:555", "%F0%9F%91%8D"] {
+            let route = format!("/channels/5/messages/6/reactions/{emoji}?limit=100");
+            assert_eq!(bucket_key("GET", &route), reactors);
+        }
     }
 
     #[test]

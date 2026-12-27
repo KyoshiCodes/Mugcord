@@ -340,12 +340,19 @@ impl Plugin for MemberCount {
 
     fn on_event(&self, host: &mut dyn Host, event: Event<'_>) -> Verdict {
         if let Event::Dispatch { name, payload, .. } = event {
-            if name == TIMER_EVENT {
+            let ticked = if name == TIMER_EVENT {
+                if dispatch_data(payload).str_at(&["tag"]) != Some(TICK_TAG) {
+                    return Verdict::Pass;
+                }
+                true
+            } else {
+                false
+            };
+            if ticked {
                 self.fetch(host);
             } else if wanted(name) {
                 self.state.lock().observe(name, dispatch_data(payload));
             }
-            let ticked = name == TIMER_EVENT;
             let mut due = self.due.lock().unwrap_or_else(PoisonError::into_inner);
             let me = host.self_id();
             if ticked || due.get(&me).is_none_or(|d| d.elapsed() > LOST) {
@@ -481,6 +488,19 @@ mod tests {
     fn tick(chain: &Chain, h: &mut Rec) -> Outcome {
         let mut d = j(r#"{"tag":"member_count_counts"}"#);
         chain.dispatch(h, TIMER_EVENT, &mut d, &mut Vec::new())
+    }
+
+    #[test]
+    fn ignores_unrelated_plugin_timers() {
+        let plugin = MemberCount::new();
+        let chain = Chain::new(vec![Box::new(plugin)]);
+        let mut h = Rec::default();
+        let mut d = j(r#"{"tag":"other_plugin_timer"}"#);
+        chain.dispatch(&mut h, TIMER_EVENT, &mut d, &mut Vec::new());
+        assert!(
+            h.rest_calls.is_empty(),
+            "must not call REST on foreign timer"
+        );
     }
 
     fn shown(plugin: &MemberCount, guild: u64) -> Option<Counts> {

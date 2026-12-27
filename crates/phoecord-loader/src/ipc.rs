@@ -24,7 +24,7 @@
 //! | `avatars.push` | proxy → loader | `users`: pairs of user id and nullable avatar hash; empty for keep-alive |
 //! | `profile.get` | loader → proxy | `id`, `user` |
 //! | `profile.data` | proxy → loader | `id`, `url?`, `body?` (JSON text) |
-//! | `modal.op` | proxy → loader | `id`, `op?` ([`ModalOp`]: a plugin's window opened or closed, or a channel or message link to go to) |
+//! | `modal.op` | proxy → loader | `id`, `op?` ([`ModalOp`]: a plugin's window opened or closed, a channel or message link to go to, or a toast) |
 //! | `timeout.get` | loader → proxy | `id`, `message` |
 //! | `timeout.value` | proxy → loader | `id`, `until_ms?`, `hover_only` |
 //! | `rickroll.get` | loader → proxy | `id`, `message` |
@@ -32,6 +32,8 @@
 //! | `zone.get` | loader → proxy | `id`, `message` |
 //! | `zone.user.get` | loader → proxy | `id`, `user` (whose context menu is open); answered with `zone.value` |
 //! | `zone.value` | proxy → loader | `id`, `offset_min?`, `h24`, `pending` (TimezoneDB's clock of the message's author) |
+//! | `volume.get` | loader → proxy | `id`, `user` (whose context menu is open) |
+//! | `volume.value` | proxy → loader | `id`, `on` (whether the volume entries are for this user), `voice`, `streaming`, `user`, `stream` (percent; VolumeBooster), `typed` (how many volumes were typed) |
 //! | `reactions.get` | loader → proxy | `message` (one message row being drawn) |
 //! | `reactions.value` | proxy → loader | `message`, `shown` ([`WireReaction`]), `pending` |
 //! | `menu.show.get` | loader → proxy | `id`, `code`, `target` (a message or channel id) |
@@ -47,6 +49,7 @@
 //! | `plugins.list` | proxy → loader | `id`, `plugins` ([`PluginInfo`]), `more` (another `plugins.list` with this `id` follows) |
 //! | `pictures.sub` | loader → proxy | `banner` (the picture URL hook's banner detour is in); the proxy keeps this connection and pushes `pictures.push` lines on it until it closes |
 //! | `pictures.push` | proxy → loader | `reset?`, `banners` (pairs of user id and URL, put), `remove` (user ids that no longer have one); see [`pictures_lines`] |
+//! | `channel.shown` | loader → proxy | `channel` (the one on screen now); the loader keeps the connection open and says each change on it |
 //! | `mic.sub` | loader → proxy | `pid?`; the loader can add sounds to the microphone; the proxy keeps this connection and pushes `mic.push` lines on it |
 //! | `mic.push` | proxy → loader | `id`, `until?`, `gain?`, `samples?`, `more?` (SoundboardToVoice: play a sound, or without `gain` ask about the microphone) |
 //! | `mic.done` | loader → proxy | `id`, `mic` ([`WireMic`]), `full?` (the answer, on its own connection) |
@@ -172,6 +175,26 @@ pub enum Msg {
         #[serde(default)]
         pending: bool,
     },
+    /// Ask for the volumes of the user whose context menu is open (VolumeBooster's entries there).
+    #[serde(rename = "volume.get")]
+    VolumeGet { id: u64, user: u64 },
+    /// The proxy's answer to `volume.get`: whether there are entries for this user, whether they are
+    /// in voice and stream there, and both volumes in percent.
+    #[serde(rename = "volume.value")]
+    VolumeValue {
+        id: u64,
+        on: bool,
+        #[serde(default)]
+        voice: bool,
+        #[serde(default)]
+        streaming: bool,
+        #[serde(default)]
+        user: u32,
+        #[serde(default)]
+        stream: u32,
+        #[serde(default)]
+        typed: u32,
+    },
     /// One visible message. Only the plugin knows its channel and reactions.
     #[serde(rename = "reactions.get")]
     ReactionsGet { message: u64 },
@@ -235,8 +258,9 @@ pub enum Msg {
     #[serde(rename = "names.value")]
     NamesValue {
         id: u64,
-        /// `phoecord_plugins::names::Fact`s as JSON, each read on its own: a kind this side does
-        /// not know is skipped.
+        /// `phoecord_plugins::names::Fact`s and the `Told`s of `quick_switcher_filter`,
+        /// `better_friend_list` and `no_server_emojis` as JSON, each read on its own: a kind this
+        /// side does not know is skipped.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         facts: Vec<Value>,
         /// Another `names.value` of this `id` follows.
@@ -377,6 +401,11 @@ pub enum Msg {
     /// the connection ends. No answer; an older proxy drops the connection.
     #[serde(rename = "account.shown")]
     AccountShown { user: u64 },
+    /// The channel the client shows now (VoiceMessages: where a take goes, and that it ends when
+    /// another one is opened). The loader keeps the connection open and says each change on it; its
+    /// end says that the client is gone. No answer; an older proxy drops the connection.
+    #[serde(rename = "channel.shown")]
+    ChannelShown { channel: u64 },
     /// A change to MessageLogger's marks (pushed on a `logger.sub` connection): `reset` first
     /// empties the loader's copy; `marks` are put (a new one or a changed one, whole), `remove`
     /// are ids that no longer have one. A line with nothing in it is a keep-alive.
@@ -487,6 +516,79 @@ pub enum Msg {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         remove: Vec<u64>,
     },
+    /// Subscribe to the track SpotifyControls asked Spotify for while your status is Invisible or
+    /// the track is paused (no gateway event names it then): the loader's card shows it. An older proxy drops the
+    /// connection.
+    #[serde(rename = "spotify.sub")]
+    SpotifySub,
+    /// The whole answer each time (pushed on `spotify.sub`); without `track` none plays, or you are
+    /// visible. The same again is a keep-alive.
+    #[serde(rename = "spotify.push")]
+    SpotifyPush {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        track: Option<WireTrack>,
+        /// Whether shuffle is on, and Spotify's word for what repeat is at; without them, off.
+        #[serde(default)]
+        shuffle: bool,
+        #[serde(default)]
+        repeat: String,
+    },
+    /// The loader can draw VoiceTimeMachine's red mark in this client: only while this connection
+    /// stays open does the proxy keep the client's sound. An older proxy drops the connection.
+    #[serde(rename = "replay.sub")]
+    ReplaySub,
+    /// What the proxy keeps now (pushed on `replay.sub`), sent before a capture begins and after it
+    /// ended. The same again is a keep-alive.
+    #[serde(rename = "replay.push")]
+    ReplayPush { state: WireReplay, seconds: u32 },
+}
+
+/// What VoiceTimeMachine does for a client.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WireReplay {
+    /// The plugin is off, or its notice was not shown yet.
+    #[default]
+    Off,
+    /// It waits for a call.
+    Idle,
+    /// Sound is being kept.
+    Recording,
+    /// The call ended, its last seconds can still be saved.
+    Left,
+}
+
+/// `phoecord_plugins::spotify_controls::Links` on the wire.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WireLinks {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub track: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub album: Option<String>,
+    /// Each artist's name and ID.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub artists: Vec<(String, Option<String>)>,
+}
+
+/// `phoecord_plugins::spotify_controls::Track` on the wire (this module is built without that crate
+/// too).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WireTrack {
+    pub title: String,
+    pub artists: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub album: Option<String>,
+    /// The cover's hash; its link is always built on Spotify's image host.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<String>,
+    #[serde(default)]
+    pub links: WireLinks,
+    /// Unix milliseconds.
+    pub start_ms: u64,
+    pub end_ms: u64,
+    /// When it was found paused; without it the track plays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paused_ms: Option<u64>,
 }
 
 /// `phoecord_plugins::soundboard_to_voice::Mic` on the wire.
@@ -1064,7 +1166,8 @@ pub struct MenuItem {
     /// `chat_bar` (a chat bar button, no ids).
     #[serde(default = "message_menu")]
     pub menu: String,
-    /// A switch's button: whether it is on (absent for other entries).
+    /// A switch's button: whether it is on (absent for other entries). VoiceMessages' button:
+    /// whether a take is being recorded, absent where the proxy has no microphone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on: Option<bool>,
     /// The client icon a context menu shows beside it, by name (absent: none, and from older
@@ -1094,7 +1197,8 @@ fn message_menu() -> String {
     "message".into()
 }
 
-/// The ids of the menu a click was in; which ones are set depends on `menu`.
+/// The ids of the menu a click was in; which ones are set depends on `menu`. A chat bar click has
+/// the channel on screen, when it is known.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Click {
     pub menu: String,
@@ -1143,8 +1247,8 @@ pub fn parse_menu_action(payload: &Value) -> Option<(String, String, Click)> {
     Some((s("plugin")?, s("entry")?, click))
 }
 
-/// What a plugin in the proxy asks of the client: its window opening or closing, or a place to go
-/// to (`Host::open_link_in_client`).
+/// What a plugin in the proxy asks of the client: its window opening or closing, a place to go
+/// to (`Host::open_link_in_client`), or a toast.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum ModalOp {
@@ -1164,6 +1268,22 @@ pub enum ModalOp {
         /// Whether another account is known beside it.
         several: bool,
     },
+    /// A toast at the top of the window (`phoecord_plugins::outside::toast_or_notify`).
+    Toast {
+        kind: WireToast,
+        text: String,
+        /// Of the desktop notification it becomes where it cannot be drawn.
+        title: String,
+    },
+}
+
+/// `phoecord_plugins::outside::ToastKind` on the wire.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WireToast {
+    Wait,
+    Success,
+    Critical,
 }
 
 /// A [`Modal`] on the wire.
@@ -1174,6 +1294,11 @@ pub struct WireModal {
     /// The left pane of a two-pane window ([`Modal::side`]); absent from an older proxy.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub side: Vec<WireItem>,
+    /// [`Modal::card`] and [`Modal::calls`].
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub card: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub calls: bool,
     #[serde(default)]
     pub body: Vec<WireItem>,
     #[serde(default)]
@@ -1379,6 +1504,8 @@ impl From<&Modal> for WireModal {
             id: m.id.clone(),
             title: m.title.clone(),
             side: m.side.iter().filter_map(WireItem::from_item).collect(),
+            card: m.card,
+            calls: m.calls,
             body: m.body.iter().filter_map(WireItem::from_item).collect(),
             buttons: m
                 .buttons
@@ -1403,6 +1530,9 @@ impl From<&Modal> for WireModal {
 impl From<WireModal> for Modal {
     fn from(w: WireModal) -> Modal {
         let mut m = Modal::new(w.id, w.title);
+        if w.card {
+            m = m.as_card(w.calls);
+        }
         for item in w.side {
             m = m.with_side(item.into_item());
         }
@@ -1732,6 +1862,16 @@ mod tests {
             },
             Msg::ZoneGet { id: 1, message: 9 },
             Msg::ZoneUserGet { id: 1, user: 9 },
+            Msg::VolumeGet { id: 1, user: 9 },
+            Msg::VolumeValue {
+                id: 1,
+                on: true,
+                voice: true,
+                streaming: false,
+                user: 137,
+                stream: 100,
+                typed: 2,
+            },
             Msg::FakeNitroSub,
             Msg::FakeNitroPush {
                 reset: true,
@@ -1757,6 +1897,37 @@ mod tests {
         ] {
             let wire = super::encode_line(&msg).unwrap();
             assert!(wire.len() < 128);
+            assert_eq!(super::decode_line(&wire).unwrap(), msg);
+        }
+    }
+
+    #[test]
+    fn a_track_crosses_the_pipe() {
+        let push = super::Msg::SpotifyPush {
+            track: Some(super::WireTrack {
+                links: super::WireLinks {
+                    track: Some("T1".into()),
+                    album: None,
+                    artists: vec![("A".into(), Some("R1".into())), ("B".into(), None)],
+                },
+                title: "Song".into(),
+                artists: "A, B".into(),
+                album: Some("Album".into()),
+                cover: Some("ab67616d".into()),
+                start_ms: 1_000_000,
+                end_ms: 1_200_000,
+                paused_ms: Some(1_050_000),
+            }),
+            shuffle: true,
+            repeat: "track".into(),
+        };
+        let none = super::Msg::SpotifyPush {
+            track: None,
+            shuffle: false,
+            repeat: "off".into(),
+        };
+        for msg in [super::Msg::SpotifySub, push, none] {
+            let wire = super::encode_line(&msg).unwrap();
             assert_eq!(super::decode_line(&wire).unwrap(), msg);
         }
     }
@@ -2125,6 +2296,7 @@ mod tests {
                     }),
                 }],
             },
+            Msg::ChannelShown { channel: 5 },
             Msg::PicturesSub { banner: true },
             Msg::PicturesPush {
                 reset: true,

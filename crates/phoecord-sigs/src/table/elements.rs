@@ -147,6 +147,8 @@ pub fn names(ix: &Index<'_>, rva: &dyn Fn(usize) -> usize) -> Vec<(String, Found
         "composer_buttons_render",
         locate::composer::composer_buttons(ix),
     );
+    // The box a message is edited in, which AddAttachments' button goes in (P.26).
+    put("edit_field_render", locate::composer::edit_field(ix));
     // The GIF picker, which GifProviderSwitcher's selector goes on (P.12).
     put(
         "gif_picker_render",
@@ -420,14 +422,26 @@ pub struct ModifierState {
     pub state_arg: usize,
 }
 
+/// Why [`modifier_update`] is never there on Linux: a fact of the platform, not a drifted locator.
+const NO_KEY_STATE: &str = "no such function on Linux: it is the one calling Win32's GetKeyState, \
+     and the Linux client takes its modifiers from X11 and Wayland events (nothing hooks it: \
+     ShowAllMessageButtons's target is message_buttons)";
+
 /// [`ModifierUpdate`]: the function that opens by asking `GetKeyState` for Control (`0x11`), Alt
 /// (`0x12`), Shift (`0x10`) and the left Windows key (`0x5b`), in that order. The client compiles
 /// it twice, byte for byte the same; the first is taken (the AOB table's on 2498), and the
 /// copies must agree. Shift's byte is where the result of the Shift call is first stored
 /// through the argument that points to the state.
 pub fn modifier_update(ix: &Index<'_>) -> Found<ModifierUpdate> {
+    ix.memo("modifier_update", || modifier_update_now(ix))
+}
+
+fn modifier_update_now(ix: &Index<'_>) -> Found<ModifierUpdate> {
     const HEAD: usize = 32;
     const KEYS: [u64; 4] = [0x11, 0x12, 0x10, 0x5b];
+    if matches!(ix.isa, Isa::X86_64 { win64: false }) {
+        return Err(NO_KEY_STATE.to_owned());
+    }
     let key = ix.isa.arg(0).ok_or("no first argument register")?;
     let ret = ix.isa.ret();
     let asks = |steps: &[Step]| {
@@ -655,6 +669,12 @@ fn shape(steps: &[Step]) -> Vec<Op> {
 /// `StyleRefinement::default(out)`: the function whose opening stores auto ([`NO_LENGTH`]) into
 /// each inset and size of the style its first argument points to.
 fn style_default(ix: &Index<'_>, layout: &GpuiLayout) -> Found<usize> {
+    ix.memo(&format!("style_default {layout:?}"), || {
+        style_default_now(ix, layout)
+    })
+}
+
+fn style_default_now(ix: &Index<'_>, layout: &GpuiLayout) -> Found<usize> {
     if ix.isa == crate::index::Isa::Aarch64 {
         return style_default_arm64(ix, layout);
     }
@@ -936,6 +956,10 @@ pub fn element_writes(ix: &Index<'_>) -> Found<ElementWrites> {
 /// clone, in a function that checks the element is not taken as `Div::style_mut` does. Some builds compile the reader twice (one per element type); the copies must agree on
 /// the id's offset, and the first is taken.
 fn id_read(ix: &Index<'_>, gpui: &Gpui) -> Found<Take> {
+    ix.memo(&format!("id_read {gpui:?}"), || id_read_now(ix, gpui))
+}
+
+fn id_read_now(ix: &Index<'_>, gpui: &Gpui) -> Found<Take> {
     let sp = ix.isa.sp();
     let frame: Reg = 5;
     let [panic] = ix.func(gpui.div_style_mut)?.calls()[..] else {
@@ -1537,6 +1561,10 @@ pub fn status_dot_metrics(ix: &Index<'_>) -> Found<usize> {
 /// comparing its size byte with 13 (the sides past the table's), which no other component's
 /// does. Exactly one closure (0.1.0.2498, 2.0.101321 and 2.0.101329 have one each).
 pub fn avatar_layout(ix: &Index<'_>) -> Found<AvatarLayout> {
+    ix.memo("avatar_layout", || avatar_layout_now(ix))
+}
+
+fn avatar_layout_now(ix: &Index<'_>) -> Found<AvatarLayout> {
     const HEAD: usize = 24;
     const RENDER_HEAD: usize = 32;
     /// The sides the size byte indexes before the custom ones.

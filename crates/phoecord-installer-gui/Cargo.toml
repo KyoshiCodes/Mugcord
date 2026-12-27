@@ -17,13 +17,14 @@ path = "src/main.rs"
 winresource.workspace = true
 
 [dependencies]
+phoecord-android-install = { path = "../phoecord-android-install" }
 phoecord-bypass.workspace = true
 phoecord-catalog = { path = "../phoecord-catalog" }
 phoecord-core.workspace = true
 phoecord-i18n = { path = "../phoecord-i18n" }
 phoecord-installer = { path = "../phoecord-installer" }
 # The supported Discord build's manifest (2.4.22); without the DLL itself.
-phoecord-loader = { path = "../phoecord-loader", default-features = false }
+phoecord-loader = { path = "../phoecord-loader", default-features = false, features = ["links"] }
 phoecord-plugin-runtime.workspace = true
 phoecord-plugins.workspace = true
 phoecord-proxy.workspace = true
@@ -50,6 +51,7 @@ rfd = { version = "0.16", default-features = false, features = ["xdg-portal", "t
 winit = { version = "0.30", default-features = false }
 
 [dev-dependencies]
+phoecord-android-install = { path = "../phoecord-android-install", features = ["fixtures"] }
 tempfile = "3"
 
 [lints]
@@ -88,6 +90,10 @@ resources = [
     # where `phoecord` looks (`loader::default_source`). The bracket keeps this a glob, so it
     # matches nothing, and ships nothing, on Windows and macOS (the loader is a .dll or .dylib there).
     { src = "../../target/release/libphoecord_loader.s[o]", target = "." },
+    # PhoeCord's library for an Android phone, beside the window on every OS: next to the .exe,
+    # Contents/Resources of the .app, /usr/lib/phoecord-installer in the .deb. package.yml builds it
+    # into target/android; a glob too, so a local build without it ships without the Android page.
+    { src = "../../target/android/libpcl.s[o]", target = "." },
 ]
 
 [package.metadata.packager.macos]
@@ -106,10 +112,10 @@ template = "assets/installer/nsis/installer.nsi"
 installer-icon = "assets/icon/icon.ico"
 header-image = "assets/installer/nsis-header.bmp"
 sidebar-image = "assets/installer/nsis-sidebar.bmp"
-languages = ["English", "Russian"]
-# cargo-packager has no Russian strings for its own pages; without this they stay English.
+languages = ["English", "Russian", "Turkish", "Indonesian"]
+# The strings of cargo-packager's own pages and PhoeCord's one; without these they stay English.
 # (`nsis.custom_language_files` in its docs; the kebab-case key is singular in 0.11.)
-custom-language-file = { Russian = "assets/installer/nsis/Russian.nsh" }
+custom-language-file = { Russian = "assets/installer/nsis/Russian.nsh", Turkish = "assets/installer/nsis/Turkish.nsh", Indonesian = "assets/installer/nsis/Indonesian.nsh" }
 display-language-selector = true
 
 [package.metadata.packager.dmg]
@@ -142,6 +148,9 @@ assets = [
     { source = "assets/icon/icon-256.png", dest = "/usr/share/icons/hicolor/256x256/apps/phoecord-installer.png", mode = "644" },
     # The loader Phoenix is started with (`LD_PRELOAD`); the same place as in the .deb.
     { source = "target/release/libphoecord_loader.so", dest = "/usr/lib/phoecord-installer/libphoecord_loader.so", mode = "755" },
+    # The Android library, as in the .deb. .github/actions/pack takes the `#android# ` off; a local
+    # build that has the file does the same by hand.
+    #android# { source = "target/android/libpcl.so", dest = "/usr/lib/phoecord-installer/libpcl.so", mode = "644" },
     { source = "../../LICENSE", dest = "/usr/share/licenses/phoecord/LICENSE", mode = "644", doc = true },
     { source = "../../NOTICE", dest = "/usr/share/licenses/phoecord/NOTICE", mode = "644", doc = true },
     { source = "../../LICENSES/*", dest = "/usr/share/licenses/phoecord/LICENSES/", mode = "644", doc = true },

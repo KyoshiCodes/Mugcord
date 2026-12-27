@@ -603,6 +603,11 @@ pub enum View {
     /// element to `out` (`phoecord_sigs::locate::composer::composer_buttons`). Found
     /// structurally only: no build's table has a pattern for it.
     ComposerButtons,
+    /// `discord_desktop_chat_editor_view::edit_field::EditField`, the box a message is edited in
+    /// (`hooks::edit_box`): the component's own render, `(out, &mut field, window, app)`
+    /// (`phoecord_sigs::locate::composer::edit_field`). It returns a `Div`, not an `AnyElement`:
+    /// only what runs before it can add to the box. Found structurally only.
+    EditField,
     /// What draws a server's tooltip in the server list (P.81): the render of what is under its
     /// line, `(out: &mut Option<AnyElement>, &self, window, cx)`, whose `self` keeps the
     /// server's id (`phoecord_sigs::locate::server_tooltip`). Found structurally only.
@@ -640,7 +645,7 @@ pub enum View {
 }
 
 impl View {
-    pub const ALL: [View; 41] = [
+    pub const ALL: [View; 42] = [
         View::Composer,
         View::AccountPanel,
         View::MediaViewer,
@@ -671,6 +676,7 @@ impl View {
         View::ProfileRoles,
         View::Typing,
         View::ComposerButtons,
+        View::EditField,
         View::ServerTooltip,
         View::StatusBubble,
         View::StatusBubble2,
@@ -717,6 +723,7 @@ impl View {
             View::ProfileRoles => "profile_roles_render",
             View::Typing => "typing_render",
             View::ComposerButtons => "composer_buttons_render",
+            View::EditField => "edit_field_render",
             View::ServerTooltip => "server_tooltip_render",
             View::StatusBubble => "status_bubble_render",
             View::StatusBubble2 => "status_bubble_render_2",
@@ -894,6 +901,14 @@ pub struct MessageMenu {
     pub after_anchor_rva: Option<u32>,
     /// The `call` of the build function (E8 rel32) in its live caller.
     pub build_call_rva: u32,
+}
+
+/// What [`Scan::press_offsets`] finds: the fields a mouse-down listener on a `Div` uses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PressOffsets {
+    pub hitbox_is_hovered: u32,
+    pub mouse_down_listeners: u32,
+    pub propagate_event: u32,
 }
 
 /// What [`Scan::profile_press`] finds: `open` and `hitbox_is_hovered` are functions,
@@ -1491,9 +1506,21 @@ impl Scan<'_> {
 
     /// The client's profile popout opener and what a press listener needs (P.69), all or none.
     pub fn profile_press(&self) -> Result<ProfilePress, LocatorError> {
+        let mouse = self.press_offsets()?;
         Ok(ProfilePress {
             open: self.rva(PROFILE_POPOUT_OPEN)?,
             workspace_type: self.rva(PROFILE_POPOUT_WORKSPACE_TYPE)?,
+            hitbox_is_hovered: mouse.hitbox_is_hovered,
+            mouse_down_listeners: mouse.mouse_down_listeners,
+            propagate_event: mouse.propagate_event,
+        })
+    }
+
+    /// What a mouse-down listener on a `Div` PhoeCord built needs: `Hitbox::is_hovered`, the
+    /// `Interactivity` offset of the mouse-down listeners, and `App::propagate_event`. Separate
+    /// from [`Scan::profile_press`]: the account panel's opener is not needed for a press.
+    pub fn press_offsets(&self) -> Result<PressOffsets, LocatorError> {
+        Ok(PressOffsets {
             hitbox_is_hovered: self.rva(PRESS_HITBOX_IS_HOVERED)?,
             mouse_down_listeners: self.rva(PRESS_MOUSE_DOWN_LISTENERS)?,
             propagate_event: self.rva(PRESS_PROPAGATE_EVENT)?,
@@ -2762,6 +2789,7 @@ mod view_tests {
             !matches!(
                 v,
                 View::ComposerButtons
+                    | View::EditField
                     | View::ServerTooltip
                     | View::StatusBubble
                     | View::StatusBubble2

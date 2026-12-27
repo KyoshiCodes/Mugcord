@@ -180,8 +180,17 @@ pub fn passes_check(exe: &Path, signatures: &Path) -> bool {
     if !cfg!(windows) {
         return true;
     }
-    let checked = fs::read(exe)
-        .ok()
+    // Without a table for its version the whole check would only read the exe a second time.
+    let (set, _) = phoecord_loader::signatures::SignatureSet::load_with_builtin(
+        Some(signatures).filter(|d| d.is_dir()),
+    );
+    let table = crate::pe_version::file_version(exe).is_none_or(|version| {
+        set.builds()
+            .any(|(key, _)| key.split('+').next() == Some(version.as_str()))
+    });
+    let checked = table
+        .then(|| fs::read(exe).ok())
+        .flatten()
         .and_then(|bytes| phoecord_loader::check::check(&bytes, signatures).ok());
     match checked {
         Some(r) if r.table.is_some() => r.passed() && r.locators_passed(),
@@ -370,6 +379,10 @@ impl Drop for Lock {
     fn drop(&mut self) {
         // Closed first: Windows cannot remove a file that is open without sharing. Elsewhere the
         // file stays: another download may have it open already, about to lock it.
+        #[cfg(unix)]
+        if let Some(file) = &self.held {
+            crate::apply_lock::unlock(file);
+        }
         drop(self.held.take());
         #[cfg(windows)]
         let _ = fs::remove_file(&self.path);
@@ -786,6 +799,19 @@ mod tests {
         assert!(Lock::take(&data).unwrap().is_none(), "held while taken");
         drop(again);
         assert!(Lock::take(&data).unwrap().is_some(), "free when let go");
+    }
+
+    /// As `apply_lock`'s: a copy of the open file, as a starting program has, keeps nothing held.
+    #[cfg(unix)]
+    #[test]
+    fn a_finished_download_frees_the_lock_while_a_starting_program_has_the_file() {
+        let t = tempfile::tempdir().unwrap();
+        let data = t.path().join("data");
+        let lock = Lock::take(&data).unwrap().unwrap();
+        let copy = lock.held.as_ref().unwrap().try_clone().unwrap();
+        drop(lock);
+        assert!(Lock::take(&data).unwrap().is_some());
+        drop(copy);
     }
 
     #[test]

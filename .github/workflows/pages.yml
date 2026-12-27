@@ -14,16 +14,26 @@ on:
       - "site/**"
       - "docs/PLUGINS.md"
       - "catalog/plugins.json"
-      - "crates/phoecord-plugins/src/settings.rs"
+      - "crates/phoecord-android-patcher/**"
+      - "crates/phoecord-android-web/**"
+      - "signatures/android-tried.txt"
+      - "crates/phoecord-plugins/src/**"
+      - "crates/phoecord-loader/src/ui/restart.rs"
       - "crates/phoecord-plugins/i18n/**"
+      - "crates/phoecord-i18n/i18n/**"
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
       - "site/**"
       - "docs/PLUGINS.md"
       - "catalog/plugins.json"
-      - "crates/phoecord-plugins/src/settings.rs"
+      - "crates/phoecord-android-patcher/**"
+      - "crates/phoecord-android-web/**"
+      - "signatures/android-tried.txt"
+      - "crates/phoecord-plugins/src/**"
+      - "crates/phoecord-loader/src/ui/restart.rs"
       - "crates/phoecord-plugins/i18n/**"
+      - "crates/phoecord-i18n/i18n/**"
       - ".github/workflows/pages.yml"
   # Daily, so the download buttons pick up a newly published release. (A `release` trigger
   # would run on the tag, which the github-pages environment does not allow to deploy.)
@@ -55,6 +65,22 @@ jobs:
       - run: npm test
       - run: node scripts/contributors.mjs
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The patcher for the page /android as WebAssembly, and libpcl.so out of the latest release.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The tool has to be of the version of the crate.
+      - run: |
+          version=$(grep -A1 '^name = "wasm-bindgen"$' ../Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
+          wasm-bindgen --version | grep -Fq " $version" ||
+            cargo install wasm-bindgen-cli --version "$version" --locked --force
+      - run: node scripts/android.mjs
+        env:
+          CC_wasm32_unknown_unknown: clang
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run build
         env:

@@ -1,7 +1,8 @@
 //! What RoleColorEverywhere's `voiceUsers` hooks in Discord's new channel list (P.97): the render
 //! of a voice user's name there (`discord_desktop_channel_list::mana_list`). The classic list's
 //! rows are built by [`super::voice_user_row`]. Read on Stable 2.0.101989 (probe v30, 2026-12-22);
-//! Canary 2.0.102113 has the same code. Stable 2.0.101652 has no such function.
+//! Canary 2.0.102113 has the same code, and so have the Linux builds 2.0.101989 to 2.0.102198 with
+//! System V's registers. Stable 2.0.101652 has no such function.
 //!
 //! - it is the one function loading `voice-user-name-leaf` without `voice-user-name-box`;
 //! - `render(out, self, window, cx) -> out`, all in registers. Its first call is the theme lookup
@@ -16,10 +17,13 @@
 
 use crate::{
     Found,
+    image::Image,
     index::{Index, Isa, Op, Reg, Step},
     locate::{
         stack_arity,
-        voice_user_row::{NAME_BOX, NAME_LEAF, VoiceUserRow},
+        voice_user_row::{
+            NAME_BOX, NAME_LEAF, VoiceUserRow, picked_reads, picks_palette, returned,
+        },
     },
 };
 
@@ -49,10 +53,10 @@ pub struct VoiceNameView {
 /// The name view's render. `row` tells the theme lookup and the name's colour, which are checked
 /// here: without the row builder there is no telling the name's slot from the highlight's.
 ///
-/// x86-64 Windows only: the arguments are read as Win64 passes them.
+/// x86-64 only, Win64 and System V: the arguments are read where each passes them.
 pub fn voice_name_view(ix: &Index<'_>, row: &Found<VoiceUserRow>) -> Found<VoiceNameView> {
-    if ix.isa != (Isa::X86_64 { win64: true }) {
-        return Err("read on Windows x86-64 only".into());
+    if !matches!(ix.isa, Isa::X86_64 { .. }) {
+        return Err("read on x86-64 only".into());
     }
     let row = row
         .as_ref()
@@ -66,6 +70,7 @@ pub fn voice_name_view(ix: &Index<'_>, row: &Found<VoiceUserRow>) -> Found<Voice
     }
     let func = views.one("voice name view (voice-user-name-leaf, no voice-user-name-box)")?;
     let render = func.start;
+    super::floats::no_floats(ix, render)?;
     if let Some(args) = stack_arity(ix, &func) {
         return Err(format!(
             "the voice name view {render:#x} takes {args} arguments, not four"
@@ -85,7 +90,9 @@ pub fn voice_name_view(ix: &Index<'_>, row: &Found<VoiceUserRow>) -> Found<Voice
             row.theme
         ));
     }
-    if !takes_colour(&steps, row.theme, row.name_at) {
+    if !takes_colour(&steps, row.theme, row.name_at)
+        && !takes_picked_colour(ix, &steps, row.theme, row.name_at)
+    {
         return Err(format!(
             "the voice name view {render:#x} does not take the name's colour at palette +{:#x}",
             row.name_at
@@ -143,6 +150,44 @@ fn takes_colour(steps: &[Step], theme: usize, name_at: usize) -> bool {
     })
 }
 
+/// [`takes_colour`] from Canary 2.0.102220 on: the palette comes from a picker of its own, asked
+/// once for each of the three colours the view keeps. Linux loads the picker's address once and
+/// calls it through that register.
+fn takes_picked_colour(ix: &Index<'_>, steps: &[Step], theme: usize, name_at: usize) -> bool {
+    let Some(call) = steps.iter().position(|s| s.op == Op::Call(theme)) else {
+        return false;
+    };
+    let after = &steps[call + 1..];
+    let after = through_registers(ix.image, &after[..after.len().min(PICK_REACH)]);
+    returned(ix.isa).is_some_and(|ret| {
+        picked_reads(&after, ret, |callee| picks_palette(ix, callee)).contains(&name_at)
+    })
+}
+
+/// `steps` with each `call reg` as a call of the function whose address `reg` was last set to, from
+/// the ELF build's address table: `mov rbx, [rip + slot]; ..; call rbx`.
+fn through_registers(image: &Image<'_>, steps: &[Step]) -> Vec<Step> {
+    let mut out = steps.to_vec();
+    for (i, step) in out.iter_mut().enumerate() {
+        // `FF D0+r`, with `41` in front for r8 to r15.
+        let reg = match image.read(step.at, usize::from(step.len)) {
+            Some(&[0xFF, modrm @ 0xD0..=0xD7]) => modrm & 7,
+            Some(&[0x41, 0xFF, modrm @ 0xD0..=0xD7]) => 8 + (modrm & 7),
+            _ => continue,
+        };
+        let set = steps[..i].iter().rfind(|s| s.writes & (1 << reg) != 0);
+        if let Some(Op::Global {
+            target,
+            store: false,
+        }) = set.map(|s| s.op)
+            && let Some(callee) = image.read_usize(target).filter(|&at| image.is_code(at))
+        {
+            step.op = Op::Call(callee);
+        }
+    }
+    out
+}
+
 /// Whether the ids at [`USER_AT`] and [`SERVER_AT`] are read from the argument `this`, in the
 /// register it is kept in.
 fn holds_ids(steps: &[Step], this: Reg) -> bool {
@@ -163,7 +208,7 @@ fn holds_ids(steps: &[Step], this: Reg) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::image::{DataHits, Format, Image, Segment};
+    use crate::image::{DataHits, Format, Segment};
     use std::borrow::Cow;
 
     const TEXT: usize = 0x10_0000;
@@ -188,11 +233,19 @@ mod tests {
     ];
 
     fn steps(code: &[&[u8]]) -> Vec<Step> {
+        steps_on(Format::Pe, ISA, code)
+    }
+
+    fn steps_on(format: Format, isa: Isa, code: &[&[u8]]) -> Vec<Step> {
         let code = code.concat();
         let end = TEXT + code.len();
-        let image = Image {
+        crate::index::op::decode_head(&image(format, code), isa, TEXT, end, 100)
+    }
+
+    fn image(format: Format, code: Vec<u8>) -> Image<'static> {
+        Image {
             path: "mock.exe".into(),
-            format: Format::Pe,
+            format,
             build_id: None,
             segments: vec![Segment {
                 addr: TEXT,
@@ -206,8 +259,7 @@ mod tests {
             pointer_width: 8,
             function_starts: None,
             data_hits: DataHits::default(),
-        };
-        crate::index::op::decode_head(&image, ISA, TEXT, end, 100)
+        }
     }
 
     fn arg(n: usize) -> Reg {
@@ -248,5 +300,50 @@ mod tests {
         assert!(holds_ids(&steps(&[OPENS, IDS]), arg(1)));
         assert!(!holds_ids(&steps(&[OPENS, &IDS[..7]]), arg(1)), "no server");
         assert!(!holds_ids(&steps(&[OPENS, IDS]), arg(2)), "not the view");
+    }
+
+    /// The same render on Linux: `mov r14,rsi`, `mov r13,rdi`, `mov rdi,rcx`, `call`, and the ids
+    /// `mov rbx,[r14+80h]`, `mov rax,[r14+88h]`.
+    #[test]
+    fn the_render_is_read_on_linux_too() {
+        let isa = Isa::X86_64 { win64: false };
+        let arg = |n| isa.arg(n).unwrap();
+        let opens: &[u8] = &[
+            0x49, 0x89, 0xF6, 0x49, 0x89, 0xFD, 0x48, 0x89, 0xCF, 0xE8, 0, 0, 0, 0,
+        ];
+        let ids: &[u8] = &[
+            0x49, 0x8B, 0x9E, 0x80, 0, 0, 0, 0x49, 0x8B, 0x86, 0x88, 0, 0, 0,
+        ];
+        let view = steps_on(Format::Elf, isa, &[opens, PICKS, ids]);
+        assert!(asks_theme(&view, THEME, arg(0), arg(3)));
+        assert!(takes_colour(&view, THEME, 0x1fc));
+        assert!(holds_ids(&view, arg(1)));
+        // `mov rdi,rdx`: the third argument is not the context.
+        let mut third = opens.to_vec();
+        third[8] = 0xD7;
+        let third = steps_on(Format::Elf, isa, &[&third, PICKS, ids]);
+        assert!(!asks_theme(&third, THEME, arg(0), arg(3)));
+    }
+
+    /// Linux Canary 2.0.102222: `mov rbx,[rip+slot]`, `mov rdi,r15`, `call rbx`,
+    /// `mov r12d,[rax+1FCh]`.
+    #[test]
+    fn a_picker_called_through_a_register_is_a_call() {
+        let isa = Isa::X86_64 { win64: false };
+        let mut code = vec![
+            0x48, 0x8B, 0x1D, 0x0E, 0, 0, 0, 0x4C, 0x89, 0xFF, 0xFF, 0xD3, //
+            0x44, 0x8B, 0xA0, 0xFC, 0x01, 0, 0, 0xCC, 0xCC,
+        ];
+        let end = code.len() - 2;
+        code.extend((TEXT + end).to_le_bytes());
+        let read = |code: &[u8]| {
+            let image = image(Format::Elf, code.to_vec());
+            let steps = crate::index::op::decode_head(&image, isa, TEXT, TEXT + end, 100);
+            picked_reads(&through_registers(&image, &steps), 0, |at| at == TEXT + end)
+        };
+        assert_eq!(read(&code), [0x1fc]);
+        // `mov rbx,r15` in between: what is called is not known.
+        code[7..10].copy_from_slice(&[0x4C, 0x89, 0xFB]);
+        assert!(read(&code).is_empty());
     }
 }

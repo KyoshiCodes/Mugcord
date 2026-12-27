@@ -1,6 +1,6 @@
 //! What a plugin's menu entry does outside the client (task 2.4.14): open a link in the browser,
 //! copy a text to the clipboard; (P.49) save a file to the Downloads folder; (2.3.18) play a
-//! video in a window of its own; (P.42) put a text in the client's message box; and (P.26) ask the user for a file to
+//! video in a window of its own; (P.42) put a text in the client's message box; and (P.26) ask the user for files to
 //! upload. A UI in the same process sets how ([`set_opener`],
 //! [`set_copier`]: the loader in an in-process launch on Phoenix); with none, or when it refuses,
 //! [`open_or_tell`] and [`copy_or_tell`] show the text as a notification instead, so the user can
@@ -19,23 +19,28 @@ pub type Paster = fn(&str) -> bool;
 /// Starts saving the file at a link under a name (P.49); the path it gets, or `None` when the
 /// link was refused.
 pub type Downloader = fn(&str, &str) -> Option<String>;
+/// A picked file's name (without its folder) and bytes.
+pub type PickedFile = (String, Vec<u8>);
+
 /// What a file dialog gave (P.26).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Pick {
     /// The user closed the dialog without a file.
     Cancelled,
-    /// The file is larger than the limit asked for; not read.
+    /// The file is larger than the limit asked for.
     TooLarge { name: String },
+    /// Each file is within the limit asked for, all of them together are not.
+    TooLargeTogether,
     /// The file could not be read.
     Unreadable { name: String },
-    /// The file's name (without its folder) and bytes.
-    File { name: String, data: Vec<u8> },
+    /// At least one file, in the dialog's order.
+    Files(Vec<PickedFile>),
 }
 
 /// Where a [`Picker`] hands what the user picked, on a thread of its own.
 pub type Picked = Box<dyn FnOnce(Pick) + Send>;
-/// Shows a dialog titled with the first argument to pick one file of at most the second's bytes,
-/// without waiting for it; `false` when no dialog can be shown here.
+/// Shows a dialog titled with the first argument to pick files of at most the second's bytes
+/// together, without waiting for it; `false` when no dialog can be shown here.
 pub type Picker = fn(&str, u64, Picked) -> bool;
 /// Plays a video in a small window over the others (PictureInPicture, 2.3.18); `false` when no
 /// window was opened.
@@ -58,8 +63,35 @@ pub trait ExportFile: Send {
     ) -> std::io::Result<String>;
 }
 
+/// What a [`Toast`] looks like: Discord's variants, and the clock Vencord gives an upload.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToastKind {
+    /// Something takes a while: a clock.
+    Wait,
+    /// It is done: a green check.
+    Success,
+    /// It was not: red.
+    Critical,
+}
+
+/// A line shown in the client for a moment, as Discord's own `showToast`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Toast {
+    pub kind: ToastKind,
+    pub text: String,
+    /// Titles the desktop notification it becomes where the client cannot draw it.
+    pub title: String,
+}
+
+/// Shows a toast in the client the account (if known) is signed in to; `false` when there is no
+/// client that takes one.
+pub type Toaster = fn(Option<u64>, &Toast) -> bool;
+
 /// Starts an [`ExportFile`].
 pub type Exporter = fn() -> std::io::Result<Box<dyn ExportFile>>;
+/// Writes a file: the folder (empty for the Downloads folder), its name, which never replaces
+/// another file, and its bytes; the path it got.
+pub type FileSaver = fn(&str, &str, &[u8]) -> std::io::Result<String>;
 /// Shows a file in the system's file manager; `false` when it was not shown.
 pub type Revealer = fn(&str) -> bool;
 
@@ -91,18 +123,31 @@ pub struct Video {
 }
 
 static OPENER: OnceLock<Opener> = OnceLock::new();
+static APP_OPENER: OnceLock<Opener> = OnceLock::new();
 static COPIER: OnceLock<Copier> = OnceLock::new();
 static PASTER: OnceLock<Paster> = OnceLock::new();
 static DOWNLOADER: OnceLock<Downloader> = OnceLock::new();
 static PLAYER: OnceLock<Player> = OnceLock::new();
 static PDF_VIEWER: OnceLock<PdfViewer> = OnceLock::new();
 static EXPORTER: OnceLock<Exporter> = OnceLock::new();
+static FILE_SAVER: OnceLock<FileSaver> = OnceLock::new();
 static REVEALER: OnceLock<Revealer> = OnceLock::new();
 static PICKER: OnceLock<Picker> = OnceLock::new();
+static TOASTER: OnceLock<Toaster> = OnceLock::new();
 
 /// How links are opened. The first one set stays.
 pub fn set_opener(open: Opener) {
     let _ = OPENER.set(open);
+}
+
+/// How app links (OpenInApp: `spotify:`, `steam:`, etc.) are opened. The first one set stays.
+pub fn set_app_opener(open: Opener) {
+    let _ = APP_OPENER.set(open);
+}
+
+/// Opens an app link with the registered app opener; `false` when none is set or it refused.
+pub fn open_app(url: &str) -> bool {
+    APP_OPENER.get().is_some_and(|open| open(url))
 }
 
 /// How texts are copied. The first one set stays.
@@ -125,6 +170,11 @@ pub fn set_picker(pick: Picker) {
     let _ = PICKER.set(pick);
 }
 
+/// How toasts are shown. The first one set stays.
+pub fn set_toaster(show: Toaster) {
+    let _ = TOASTER.set(show);
+}
+
 /// How videos are played in a window. The first one set stays.
 pub fn set_player(play: Player) {
     let _ = PLAYER.set(play);
@@ -133,6 +183,20 @@ pub fn set_player(play: Player) {
 /// How exported files are written. The first one set stays.
 pub fn set_exporter(start: Exporter) {
     let _ = EXPORTER.set(start);
+}
+
+/// How a whole file is written. The first one set stays.
+pub fn set_file_saver(save: FileSaver) {
+    let _ = FILE_SAVER.set(save);
+}
+
+/// Writes `data` as `name` into `folder` (empty: Downloads); the path, or an error when there is
+/// no saver or the disk refuses.
+pub fn save_file(folder: &str, name: &str, data: &[u8]) -> std::io::Result<String> {
+    match FILE_SAVER.get() {
+        Some(save) => save(folder, name, data),
+        None => Err(std::io::ErrorKind::Unsupported.into()),
+    }
 }
 
 /// How files are shown in the file manager. The first one set stays.
@@ -168,11 +232,22 @@ pub fn show_pdf(pdf: Pdf) -> bool {
     PDF_VIEWER.get().is_some_and(|show| show(pdf))
 }
 
-/// Asks the user for a file of at most `max` bytes in a dialog titled `title`; `done` gets what
-/// they picked later, on another thread. `false` when there is no picker (another process runs
-/// the plugins) or no dialog could be shown: then `done` is never called.
+/// Asks the user for files of at most `max` bytes together in a dialog titled `title`; `done` gets what
+/// they picked later, on another thread. `false` when there is no picker (a transport
+/// without one) or no dialog could be shown: then `done` is never called.
 pub fn pick(title: &str, max: u64, done: Picked) -> bool {
     PICKER.get().is_some_and(|pick| pick(title, max, done))
+}
+
+/// Shows `toast` in the client, else as a notification. Whether the client took it.
+pub fn toast_or_notify(host: &mut dyn Host, toast: &Toast) -> bool {
+    let shown = TOASTER
+        .get()
+        .is_some_and(|show| show(host.self_id(), toast));
+    if !shown {
+        host.notify(&toast.title, &toast.text);
+    }
+    shown
 }
 
 /// Plays `video` in a window; `false` when there is no player or it refused.
@@ -246,6 +321,19 @@ mod tests {
             "https%3A%2F%2Fcdn.discordapp.com%2Fa%20b%2F%C3%BC.png%3Fex%3D1%26is%3D2"
         );
         assert_eq!(encode_uri_component("-_.!~*'()"), "-_.!~*'()");
+    }
+
+    #[test]
+    fn without_a_client_to_show_it_a_toast_is_a_notification() {
+        // No toaster is set in this test binary.
+        let mut host = crate::testutil::Rec::default();
+        let toast = Toast {
+            kind: ToastKind::Success,
+            text: "done".into(),
+            title: "T".into(),
+        };
+        assert!(!toast_or_notify(&mut host, &toast));
+        assert_eq!(host.notes, [("T".to_string(), "done".to_string())]);
     }
 
     #[test]

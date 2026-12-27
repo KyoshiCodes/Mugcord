@@ -39,6 +39,16 @@ Exceptions and third-party notices:
   element rules); the licence is kept in LICENSES/Apache-2.0-clearvision.txt. Its default
   background picture ("Sapphire", art by Kuldar Leement) is not part of PhoeCord: the theme
   links to it on ClearVision's site.
+- The built-in Dark Matter theme (themes/dark-matter.toml) is ported from Dark Matter by Tropical
+  and Hammock (https://github.com/DiscordStyles/DarkMatter, commit 3fe701e7), MIT-licensed; its
+  notice is kept in LICENSES/MIT-dark-matter.txt. Its pictures and font are not used.
+- The built-in Discord+ theme (themes/discord-plus.toml) is ported from Discord+ by PlusInsta
+  (https://github.com/PlusInsta/discord-plus, commit 8a5628ff), MIT-licensed; its notice is kept
+  in LICENSES/MIT-discord-plus.txt. Its background picture ("Moonlit Dusk", by the same author) is
+  not part of PhoeCord: the theme links to it.
+- The built-in NotAnotherAnimeTheme (themes/not-another-anime-theme.toml) is ported from
+  NotAnotherAnimeTheme by puckzxz (https://github.com/puckzxz/NotAnotherAnimeTheme, commit
+  8d834a2a), released into the public domain (the Unlicense). Its pictures are not used.
 - The Figtree font files in themes/fonts/ (Figtree-*.ttf, used by the built-in Midnight theme)
   are Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree),
   licensed under the SIL Open Font License 1.1 (LICENSES/OFL-figtree.txt).
@@ -69,6 +79,8 @@ Exceptions and third-party notices:
   (LGPL-3.0 or GPL-2.0) and the Cygwin DLL (LGPL-3.0-or-later); see
   packaging/flow/THIRD-PARTY.txt and packaging/flow/licenses/.
 - Code adapted from Vencord (GPL-3.0-or-later, Copyright (c) Vendicated and
-  contributors) carries a header naming the original file.
+  contributors) carries a header naming the original file. The icons in
+  crates/phoecord-loader/assets/spotify are drawn from the paths in its
+  spotifyControls plugin, which are Google's Material Icons (Apache-2.0).
 
 PhoeCord is not affiliated with Discord Inc., Vencord or Zed Industries.

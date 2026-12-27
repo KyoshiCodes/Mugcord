@@ -1,0 +1,467 @@
+﻿# Kyoshi (Custom HUD theme): Floating obsidian-emerald glass panels over the Kyoshi artwork,
+# 2px War-Fan Gold borders that light up Spirit Jade on hover, Rajdhani HUD typography,
+# cut-corner warrior geometry, and high-contrast readability over bright artwork areas.
+#
+# Built using PhoeCord's Windows 2.0.101989-verified element rules.
+# Needs Discord's Dark appearance (Settings > Appearance) with no Nitro colour theme active.
+
+name = "Kyoshi Storm"
+
+[background]
+image = "C:\\Users\\Kyosh\\AppData\\Roaming\\PhoeCord\\themes\\kyoshi-storm.png"
+
+[colors]
+# Transparent base surfaces so the background artwork shines through the window & panel gaps.
+app-frame-background = "#00000000"
+app-frame-border = "#00000000"
+background-base-low = "#00000000"
+background-base-lower = "#00000000"
+background-base-lowest = "#00000000"
+background-secondary-alt = "#00000000"
+chat-background = "#00000000"
+chat-background-default = "#00000000"
+home-background = "#00000000"
+panel-bg = "#00000000"
+
+# Deep frosted obsidian-emerald surfaces for popouts, modals, cards, and scrims.
+background-surface-high = "rgba(6, 16, 12, 0.92)"
+background-surface-higher = "rgba(6, 16, 12, 0.92)"
+background-surface-highest = "rgba(6, 16, 12, 0.92)"
+bg-surface-raised = "rgba(6, 16, 12, 0.92)"
+modal-background = "rgba(6, 16, 12, 0.92)"
+modal-footer-background = "rgba(6, 16, 12, 0.92)"
+user-profile-overlay-background = "rgba(6, 16, 12, 0.92)"
+user-profile-toolbar-background = "rgba(4, 11, 8, 0.92)"
+background-code = "rgba(4, 11, 8, 0.92)"
+card-background-default = "rgba(6, 16, 12, 0.58)"
+card-secondary-bg = "rgba(6, 16, 12, 0.58)"
+background-accent = "rgba(6, 16, 12, 0.58)"
+background-scrim = "rgba(2, 6, 4, 0.72)"
+background-scrim-lightbox = "rgba(2, 6, 4, 0.88)"
+background-mod-subtle = "rgba(59, 255, 156, 0.06)"
+background-mod-muted = "rgba(59, 255, 156, 0.08)"
+background-mod-normal = "rgba(59, 255, 156, 0.14)"
+background-mod-strong = "rgba(59, 255, 156, 0.22)"
+guild-folder-background = "rgba(230, 184, 76, 0.18)"
+
+# Borders: War-Fan Gold and Spirit Jade.
+border-muted = "rgba(230, 184, 76, 0.18)"
+border-subtle = "rgba(230, 184, 76, 0.25)"
+border-normal = "rgba(230, 184, 76, 0.40)"
+border-strong = "#e6b84c"
+border-focus = "#3bff9c"
+chat-border = "rgba(230, 184, 76, 0.30)"
+user-profile-border = "rgba(230, 184, 76, 0.50)"
+user-profile-toolbar-border = "rgba(230, 184, 76, 0.40)"
+
+# Text and icons (high contrast over obsidian-emerald glass).
+text-default = "#eef5f1"
+text-strong = "#ffffff"
+text-muted = "#9eb5a8"
+text-subtle = "#b4c9bd"
+text-code = "#e8f5ee"
+text-invert = "#05110c"
+text-link = "#3bff9c"
+text-brand = "#e6b84c"
+channels-default = "#b8ccc1"
+channel-icon = "#d4a843"
+redesign-channel-name-text = "#eef5f1"
+redesign-channel-name-muted-text = "#748a7e"
+chat-text-muted = "#9eb5a8"
+channel-text-area-placeholder = "#8da397"
+textbox-markdown-syntax = "#e6b84c"
+icon-default = "#b8ccc1"
+icon-subtle = "#9eb5a8"
+icon-muted = "#748a7e"
+icon-strong = "#ffffff"
+icon-link = "#3bff9c"
+interactive-text-default = "#c4d6cc"
+interactive-text-hover = "#f5d77f"
+interactive-text-active = "#52ffaa"
+interactive-muted = "#6e8277"
+interactive-icon-default = "#b8ccc1"
+interactive-icon-hover = "#f5d77f"
+interactive-icon-active = "#52ffaa"
+
+# Row hover / selected fills (translucent, never a blinding solid neon bar).
+interactive-background-hover = "rgba(230, 184, 76, 0.16)"
+interactive-background-selected = "rgba(59, 255, 156, 0.20)"
+interactive-background-active = "rgba(59, 255, 156, 0.28)"
+message-background-hover = "rgba(59, 255, 156, 0.06)"
+user-profile-background-hover = "rgba(230, 184, 76, 0.12)"
+user-profile-overlay-background-hover = "rgba(230, 184, 76, 0.12)"
+
+# Buttons and controls (dark text on bright jade/gold buttons for crisp contrast).
+background-brand = "#26cc7a"
+control-brand-foreground = "#3bff9c"
+control-brand-foreground-new = "#3bff9c"
+control-primary-background-default = "#26cc7a"
+control-primary-background-hover = "#3bff9c"
+control-primary-background-active = "#1ca862"
+control-primary-border-default = "#3bff9c"
+control-primary-border-hover = "#70ffb8"
+control-primary-border-active = "#26cc7a"
+control-primary-text-default = "#04110b"
+control-primary-text-hover = "#04110b"
+control-primary-text-active = "#04110b"
+control-primary-icon-default = "#04110b"
+control-primary-icon-hover = "#04110b"
+control-primary-icon-active = "#04110b"
+control-secondary-background-default = "rgba(230, 184, 76, 0.14)"
+control-secondary-background-hover = "rgba(230, 184, 76, 0.24)"
+control-secondary-background-active = "rgba(230, 184, 76, 0.34)"
+control-secondary-border-default = "rgba(230, 184, 76, 0.45)"
+control-secondary-border-hover = "#e6b84c"
+control-secondary-border-active = "#f5d77f"
+control-secondary-text-default = "#f5d77f"
+control-secondary-text-hover = "#f5d77f"
+control-secondary-text-active = "#3bff9c"
+control-secondary-icon-default = "#f5d77f"
+control-secondary-icon-hover = "#f5d77f"
+control-secondary-icon-active = "#3bff9c"
+control-critical-primary-background-default = "#c83232"
+control-critical-primary-background-hover = "#e04040"
+control-critical-primary-background-active = "#a82424"
+control-critical-primary-text-default = "#ffffff"
+control-critical-primary-text-hover = "#ffffff"
+control-critical-primary-text-active = "#ffffff"
+chat-input-send-button-active-background = "#26cc7a"
+
+# Inputs.
+channeltextarea-background = "rgba(5, 13, 10, 0.72)"
+chat-input-background = "rgba(5, 13, 10, 0.72)"
+redesign-chat-input-background = "rgba(5, 13, 10, 0.72)"
+input-background-default = "rgba(5, 13, 10, 0.72)"
+input-border-default = "rgba(230, 184, 76, 0.32)"
+input-border-hover = "rgba(230, 184, 76, 0.60)"
+input-border-active = "#3bff9c"
+input-text-default = "#eef5f1"
+input-placeholder-text-default = "#8da397"
+input-icon-default = "#e6b84c"
+
+# Switches, checkboxes, radios, sliders.
+checkbox-background-selected-default = "#26cc7a"
+checkbox-background-selected-hover = "#3bff9c"
+checkbox-border-default = "rgba(230, 184, 76, 0.45)"
+checkbox-border-hover = "#3bff9c"
+radio-background-selected-default = "#26cc7a"
+radio-background-selected-hover = "#3bff9c"
+radio-foreground-active = "#3bff9c"
+switch-background-default = "rgba(5, 13, 10, 0.75)"
+switch-background-hover = "rgba(5, 13, 10, 0.9)"
+switch-border-default = "rgba(230, 184, 76, 0.45)"
+switch-border-hover = "#3bff9c"
+switch-background-selected-default = "#26cc7a"
+switch-background-selected-hover = "#3bff9c"
+switch-border-selected-default = "#3bff9c"
+switch-border-selected-hover = "#70ffb8"
+slider-indicator-background = "#26cc7a"
+slider-track-background = "rgba(230, 184, 76, 0.16)"
+progressbar-indicator-background = "#26cc7a"
+progressbar-track-background = "rgba(230, 184, 76, 0.16)"
+
+# Mentions & highlights (Kyoshi Gold & Spirit Jade).
+mention-foreground = "#f5d77f"
+mention-background = "rgba(230, 184, 76, 0.20)"
+message-mentioned-background-default = "rgba(230, 184, 76, 0.14)"
+message-mentioned-background-hover = "rgba(230, 184, 76, 0.22)"
+message-highlight-background-default = "rgba(59, 255, 156, 0.14)"
+message-highlight-background-hover = "rgba(59, 255, 156, 0.20)"
+
+# Reactions.
+reaction-background-default = "rgba(59, 255, 156, 0.08)"
+reaction-background-hover = "rgba(59, 255, 156, 0.16)"
+reaction-border-default = "rgba(59, 255, 156, 0.25)"
+reaction-border-hover = "rgba(59, 255, 156, 0.55)"
+reaction-text-default = "#eef5f1"
+reaction-background-reacted-default = "rgba(230, 184, 76, 0.24)"
+reaction-background-reacted-hover = "rgba(230, 184, 76, 0.36)"
+reaction-border-reacted-default = "#e6b84c"
+reaction-text-reacted-default = "#f5d77f"
+
+# Badges, statuses, and feedback.
+badge-notification-background = "#d93838"
+badge-primary-background = "#e6b84c"
+badge-primary-border = "#e6b84c"
+badge-primary-text = "#04110b"
+status-online = "#3bff9c"
+status-positive = "#3bff9c"
+status-warning = "#e6b84c"
+status-danger = "#d93838"
+status-speaking = "#3bff9c"
+icon-voice-speaking = "#3bff9c"
+text-status-online = "#3bff9c"
+text-status-idle = "#e6b84c"
+text-status-dnd = "#d93838"
+text-status-offline = "#748a7e"
+icon-status-online = "#3bff9c"
+icon-status-idle = "#e6b84c"
+icon-status-dnd = "#d93838"
+icon-status-offline = "#748a7e"
+text-feedback-positive = "#3bff9c"
+text-feedback-warning = "#e6b84c"
+text-feedback-critical = "#ff5c5c"
+text-feedback-info = "#6be6c8"
+icon-feedback-positive = "#3bff9c"
+icon-feedback-warning = "#e6b84c"
+icon-feedback-critical = "#ff5c5c"
+icon-feedback-info = "#6be6c8"
+
+# Scrollbars (War-Fan Gold thumb on transparent track).
+scrollbar-auto-thumb = "rgba(230, 184, 76, 0.45)"
+scrollbar-auto-track = "#00000000"
+scrollbar-thin-thumb = "rgba(230, 184, 76, 0.45)"
+scrollbar-thin-track = "#00000000"
+
+[elements]
+css = '''
+:root {
+    --ky-backdrop: rgba(3, 8, 6, 0.26);
+    --ky-panel: rgba(5, 13, 10, 0.74);
+    --ky-chat: rgba(5, 12, 9, 0.78);
+    --ky-header: rgba(4, 11, 8, 0.84);
+    --ky-pill: rgba(4, 11, 8, 0.92);
+    --ky-gold: #e6b84c;
+    --ky-gold-border: rgba(230, 184, 76, 0.45);
+    --ky-jade: #3bff9c;
+    --ky-jade-dark: #1ca862;
+    --ky-crimson: #d93838;
+    --ky-cut: 10px;
+}
+
+/* Sharp warrior HUD typography (shipped in PhoeCord's themes/fonts folder). */
+@font-face { font-family: "gg sans"; src: url("fonts/Rajdhani-Regular.ttf"); }
+@font-face { font-family: "Rajdhani"; src: url("fonts/Rajdhani-Medium.ttf"); }
+@font-face { font-family: "Rajdhani"; src: url("fonts/Rajdhani-SemiBold.ttf"); }
+@font-face { font-family: "Rajdhani"; src: url("fonts/Rajdhani-Bold.ttf"); }
+@font-face { font-family: "DM Mono"; src: url("fonts/DMMono-Medium.ttf"); }
+
+/* Subtle dark tint over the full background artwork so the gaps glow without washing out panels. */
+#workspace { background: var(--ky-backdrop); }
+#title-bar { background: rgba(3, 8, 6, 0.55); border-width: 0; }
+
+/* Clear Discord's default borders/fills between floating panels. */
+#app-body { background: transparent; padding-left: 12px; padding-right: 12px; padding-bottom: 12px; }
+#app-body > ::box { border-width: 0; }
+#app-body > div:not([id]),
+#app-body > div:not([id]) > div:not([id]),
+#app-body > div:not([id]) > div:not([id]) > div:not([id]) { background-tint: #00000000; border-width: 0; }
+
+/* Hide Phoenix's native surface fills so our custom glass HUD panels draw cleanly. */
+#rail-nav > SurfaceFill > div,
+#rail-nav > div:not([id]) > SurfaceFill > div,
+#sidebar-nav > SurfaceFill > div,
+#user-panels > SurfaceFill > div,
+#app-body > div:not([id]) > div:not([id]) > SurfaceFill > div { display: none; }
+
+/* Panel borders: 2px War-Fan Gold, lighting up Spirit Jade on hover. */
+#rail-nav > #rail,
+#friends-header,
+#friends-tab-panel,
+#friends-active-now,
+#channel-header,
+#member-list-aside,
+#dm-profile-aside,
+#forum-page,
+#thread-header {
+    background: var(--ky-panel);
+    border: 2px solid var(--ky-gold-border);
+    border-radius: 0 0 var(--ky-cut) 0;
+}
+#channel-header, #friends-header, #thread-header { background: var(--ky-header); }
+#rail-nav > #rail:hover,
+#friends-header:hover,
+#friends-tab-panel:hover,
+#friends-active-now:hover,
+#channel-header:hover,
+#member-list-aside:hover,
+#dm-profile-aside:hover,
+#forum-page:hover,
+#thread-header:hover { border-color: var(--ky-jade); }
+
+/* Floating Server Rail. */
+#rail-nav { width: 68dpx; padding-top: 7px; padding-bottom: 34.25px; background: transparent; border-width: 0; }
+#rail-nav > #rail { padding-top: 12px; }
+#rail-list { background: transparent; }
+#rail-list > div, #rail-list > div > div:not([id]) { max-width: 64dpx; }
+#home, #guild, #folder, #rail-add, #rail-discover { width: 64dpx; }
+#folder-items { left: 4px; }
+#rail-nav > div:nth-child(3) { top: 11px; bottom: 40px; right: 4px; }
+#rail-nav > div:nth-child(4) { top: 9px; bottom: 36.25px; left: 2px; right: 2px; }
+#home-face { background: rgba(6, 16, 12, 0.72); border: 1px solid var(--ky-gold-border); }
+#home-face:hover { background: var(--ky-jade-dark); border-color: var(--ky-jade); }
+
+/* Floating Channel / DM Sidebar. */
+#sidebar-nav {
+    position: absolute;
+    top: -4px;
+    bottom: 16.25px;
+    left: 7px;
+    right: 12px;
+    width: auto;
+    height: auto;
+    padding-top: 10px;
+    overflow-x: hidden;
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 0;
+}
+#sidebar-nav::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: -2px;
+    right: -2px;
+    height: 50%;
+    background: var(--ky-panel);
+    border: 2px solid var(--ky-gold-border);
+    border-top-width: 0;
+    border-bottom-width: 0;
+}
+#sidebar-nav > div:not([id]) { margin-top: -2px; border-width: 2px 0 0 0; border-color: var(--ky-gold-border); }
+#sidebar-nav > div > div:not([id]) { border-top-width: 0; }
+#sidebar-nav > #channels { margin-left: -2px; margin-right: -2px; background-tint: #00000000; }
+#sidebar-nav > #channels > div {
+    background: var(--ky-panel);
+    border: 2px solid var(--ky-gold-border);
+    border-top-width: 0;
+}
+#sidebar-nav > #channels > #dm-list-box { position: relative; top: -4px; border-top-width: 2px; }
+#channel-list-box, #dm-list-box, #dm-list, #guild-header-row, #dm-header { background-tint: #00000000; }
+#guild-header-row::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: -2px;
+    width: 2px;
+    background: var(--ky-header);
+    border-width: 0 2px 0 0;
+    border-color: var(--ky-gold-border);
+}
+#channel-list-drop { background: transparent; border-color: transparent; }
+#channel-list-drop::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    bottom: -2px;
+    left: -2px;
+    right: -2px;
+    background: var(--ky-panel);
+    border: 2px solid var(--ky-gold-border);
+    border-top-width: 0;
+}
+
+/* Floating Account / Voice User Panel. */
+#user-panels { left: -8dpx; bottom: -8dpx; background: rgba(6, 16, 12, 0.94); border: 2px solid transparent; overflow: visible; }
+#user-panels::before {
+    content: "";
+    position: absolute;
+    inset: 0 -6px 0 -2px;
+    background: var(--ky-header);
+    border: 2px solid var(--ky-gold-border);
+    border-radius: 0 0 var(--ky-cut) 0;
+}
+#user-panels > div:not(#account-row) { border-width: 0; }
+#user-panels > div:not(#account-row) { padding: 4px 6px; }
+
+/* Content column spacing (12px gaps between every floating HUD island). */
+#app-body > div > div:not([id]) { background: transparent; border-width: 0; margin-top: 7px; }
+#app-body > div > div:not([id]) > div:not([id]):nth-child(1) { background: transparent; gap: 12px; }
+#app-body > div, #app-body > div > div:not([id]), #app-body > div > div:not([id]) > div:not([id]):nth-child(1) { overflow: visible; }
+#side-panel-dm-profile { margin-left: 12px; }
+#member-list-aside { width: auto; margin-left: 11px; margin-top: -7px; }
+#member-list { background-tint: #00000000; }
+#forum-page { position: absolute; top: -7px; bottom: 0; left: 0; right: 0; width: auto; height: auto; }
+#app-body > div > div > div > div:not([id]) > div:not([id]):nth-child(2) { background: transparent; padding: 0 0 0 4px; border-width: 0; overflow: visible; }
+#thread-pane { gap: 12px; overflow: visible; }
+
+/* Separated Chat Panel & Input Bar (12px gap, darker glass for max readability). */
+#chat-pane { background: transparent; border-width: 0; }
+#chat-messages-document, #chat-messages-section, #chat-messages { background-tint: #00000000; }
+#chat-pane > div:nth-child(2) {
+    background: var(--ky-chat);
+    border: 2px solid var(--ky-gold-border);
+    border-radius: 0 0 var(--ky-cut) 0;
+}
+#chat-pane > div:nth-child(3) { margin-top: 12px; }
+#chat-rows > node { padding-bottom: 28px; }
+#composer-area { padding: 0; }
+#composer-area > div:not([id]):not(:nth-child(3)) {
+    background: var(--ky-header);
+    border: 2px solid var(--ky-gold-border);
+    border-radius: 0 0 var(--ky-cut) 0;
+}
+#composer-area > div:not([id]):not(:nth-child(3)) > div:not([id]) {
+    background: var(--ky-header);
+    border-radius: 0 0 var(--ky-cut) 0;
+}
+#composer-area ColorLayer::box { border-width: 0; border-radius: 0 0 var(--ky-cut) 0; }
+#typing-row { position: relative; top: -14px; }
+
+/* Friends Page Islands. */
+#friends-main, #friends-main > div:not([id]) { background: transparent; }
+#friends-header { height: 49px; margin-top: -7px; margin-bottom: 12px; }
+#friends-tab-panel { background: var(--ky-chat); }
+#friends-active-now { margin-left: 12px; }
+
+/* Cut-corner warrior geometry on rows, messages, embeds, and tooltips. */
+#ch::box, #dm-wrap::box, #msg::box, #member::box { border-radius: 0 0 var(--ky-cut) 0; }
+#embed-article-* { border-radius: 0 0 var(--ky-cut) 0; }
+#chat-image-drag::image { border-radius: 0; }
+#new-messages-bar-controls { top: 8px; }
+#new-messages-bar-controls::box { background: var(--ky-crimson); border-radius: 0; }
+#layers-tips ScaleFade > div > div > div > div:nth-child(1) {
+    background: var(--ky-pill);
+    border: 1px solid var(--ky-gold);
+    border-radius: 0 0 var(--ky-cut) 0;
+}
+#layers-tips ScaleFade > div > div > div > div:nth-child(2) svg { color: var(--ky-gold); }
+
+/* Kyoshi HUD Panel Labels (uppercase gold tags cutting the top border). */
+#rail-nav::after,
+#sidebar-nav::after,
+#friends-header::after,
+#friends-tab-panel::after,
+#friends-active-now::after,
+#channel-header::after,
+#member-list-aside::after,
+#forum-page::after,
+#thread-header::after,
+#chat-pane::after,
+#composer-area::after {
+    position: absolute;
+    top: -8px;
+    left: 8px;
+    padding: 0 6px;
+    background: var(--ky-pill);
+    color: var(--ky-gold);
+    font-family: "DM Mono";
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+}
+#sidebar-nav::after,
+#friends-header::after,
+#friends-tab-panel::after,
+#friends-active-now::after,
+#channel-header::after,
+#member-list-aside::after,
+#forum-page::after,
+#thread-header::after { left: 6px; }
+#rail-nav::after { content: "NAV"; top: 0; }
+#sidebar-nav::after { content: "CHANNELS"; top: 0; }
+#friends-header::after { content: "FRIENDS"; }
+#friends-tab-panel::after { content: "LIST"; }
+#friends-active-now::after { content: "ACTIVITY"; }
+#channel-header::after { content: "CHANNEL"; }
+#member-list-aside::after { content: "MEMBERS"; }
+#chat-pane::after { content: "CHAT"; }
+#forum-page::after { content: "FORUM"; }
+#thread-header::after { content: "THREAD"; }
+#composer-area::after { content: "INPUT"; }
+
+/* User settings: deep solid obsidian-emerald so settings text is always crisp. */
+#layer-trap-user-settings { background: #06120d; }
+#user-settings-sidebar { background: var(--ky-pill); border: 1px solid var(--ky-gold-border); border-width: 0 1px 0 0; }
+'''

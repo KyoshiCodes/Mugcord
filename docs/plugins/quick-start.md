@@ -1,6 +1,6 @@
 # Quick start
 
-Checked against code: `1714b943`, 2026-12-16 (the WIT, the nine rights, the host functions and the UI event names were compared with `wit/phoecord.wit`, `Right::ALL` and `UiEvent`; before: `24e0362`, 26.11.2026).
+Checked against code: `dd16f80cd`, 2026-12-26 (the WIT, the nine rights, the host functions and the UI event names were compared with `wit/phoecord.wit`, `Right::ALL` and `UiEvent`; before: `24e0362`, 26.11.2026).
 
 From an empty folder to a plugin that PhoeCord loads, in Rust or TypeScript. Both build the same plugin as the repository's examples: it logs the message id and channel id of every `MESSAGE_CREATE` with a running count, and never the text. The commands below are the ones the repository's CI runs (`SDK example (wasm32-wasip2)` and `TypeScript template (componentize-js)` in [`ci.yml`](../../.github/workflows/ci.yml)), and the Rust and TypeScript steps were run outside the repository, from a clean folder, when these pages were written.
 
@@ -17,6 +17,8 @@ Back to the [index](README.md).
 ---
 
 ## Rust
+
+The short way: press **Use this template** on [phoecord/plugin-template](https://github.com/phoecord/plugin-template), which has the files below and a workflow that builds and releases the plugin. By hand:
 
 ### 1. Create the crate
 
@@ -246,7 +248,7 @@ Rules specific to the TypeScript build (they come from [`build.mjs`](../../examp
 
 - Host calls are imports from `phoecord:plugin/host@1.0.0`. A call that can fail returns its value or throws.
 - Payloads are WIT `tree`s (an arena of nodes, root at `nodes[0]`); [`src/tree.ts`](../../examples/hello-plugin-ts/src/tree.ts) reads (`at`, `text`, `idAt`) and converts (`toJs`, `fromJs`). 64-bit integers are `bigint`.
-- **No WASI.** `build.mjs` turns off `random`, `clocks`, `stdio`, `http` and `fetch-event`, so there is no `Math.random`, `Date.now`, `console.log` or `fetch()`. Use the host's `log`, `fetch` and `schedule`.
+- **No WASI.** `build.mjs` turns off `random`, `clocks`, `stdio`, `http` and `fetch-event`, so there is no `Math.random`, `Date.now`, `console.log` or `fetch()`. Use the host's `log`, `fetch`, `schedule` and `nowMs`.
 - The component embeds the JavaScript engine: about 12 MB, and about 17 s to compile each time PhoeCord loads it (release build, desktop PC). Hot reload is slower than for Rust.
 
 ### 3. Build

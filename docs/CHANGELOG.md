@@ -4,6 +4,291 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added
+
+- The six plugins restored or added in the Mugcord fork (BetterFolders, OpenInApp, FullUserInChatbox, Summaries, MugcordEffects, MugcordNameStyle) are marked as coming in 1.6.5 in `docs/PLUGINS.md`, and their help pages on phoecord.dev are written in English, Russian and Turkish.
+- MugcordEffects gains a Confetti burst command in the title-bar menu: a short radial spark burst in the overlay window, in every season.
+
+## [1.6.4] - 2026-12-26
+
+### Added
+
+- A plugin can be one plain `.js` file with no build step: "Add plugin" and `phoecord install` take it, show the events and rights its header asks for, and run it in the same sandbox as other packages. A link that ends in `.js` works too, also in the catalog. On Linux and macOS such plugins start about 3 seconds after PhoeCord, on Windows only the first time. Not on Android yet. How to write one: `docs/plugins/javascript.md`.
+- Plugin API: `now-ms` gives plugins the time of day; no right needed. Plugins built before load as they did.
+- phoecord.dev: three new guides in English, Russian and Turkish: deleted messages with MessageLogger, the plugins for Discord Phoenix by what you want to do, and channel tabs with bookmarks.
+- NoServerEmojis: `shownEmojis` = "Unicode emoji and the current server's emoji" now works on Windows. After `:` the list shows the emoji of the server the channel is in; in a direct message it shows none of a server's. Needs a restart of Discord.
+- Indonesian (`id`): all built-in plugin strings (settings, menus, windows, notifications, and command answers), plus Android's `/phoecord toggle` restart hint.
+
+## [1.6.3] - 2026-12-26
+
+### Added
+
+- ChannelTabs (`channel_tabs`, off by default): turns on Discord's own tabs of channels above the chat, which Discord still tests, and adds a bar of up to 20 bookmarks on a line under the tabs. The star, or "Add or remove bookmark" in a channel's menu, keeps a channel; a click on a bookmark opens it (Windows only). Needs a restart of Discord.
+- ShowHiddenChannels is back: the channels you cannot open stand in the list as "No Access" with a lock, and voice channels show who is in them. Discord no longer sends their names. Off by default, needs a restart of Discord.
+- Android: PhoeCord starts Discord Phoenix by itself, without Nitro, on the Discord versions it knows (359.24 so far). Seen in an emulator before signing in; an account without Nitro and a real phone have not been tried yet.
+- Indonesian (`id`): the installer window, the pages inside Discord, the command line and the Windows setup. Chosen from the system's language, with "Bahasa Indonesia" in the language pickers or with `--lang id`; `phoecord` takes `ya` as a yes. Built-in plugin strings and the terms of use stay in English for now.
+
+### Fixed
+
+- With two accounts signed in, a link a plugin opens in Discord opens again: Discord no longer writes down which account is on screen, so PhoeCord reads it off the account panel.
+
+## [1.6.2] - 2026-12-26
+
+### Added
+
+- Android: ClientTheme, the first plugin there that changes what Discord draws: a colour of your choice, or the colours of a PhoeCord theme (Midnight, Catppuccin, system24 and others). Off by default, for Discord's own theme Dark; close Discord and open it again after a change. `/phoecord clienttheme` takes any colour. Quieter texts are made lighter where a theme's own would be hard to read. Seen in the emulator, not on a phone yet.
+- Android: ReviewDB shows what people wrote about somebody at the end of their profile. Off by default; the site learns whose profile you open. Only for people with a picture or banner of their own, not in profiles with tabs. Not seen on a phone yet.
+- PlatformIndicators on Windows, Discord 2.0.x: someone on a phone has Discord's phone on their avatar in every status, in its colour (yellow when idle, red on Do Not Disturb), not only when online, as in Vencord: in the member list, the DM list and on the Friends page. Not where a desktop is online too, and not yet in the full profile, where Discord Phoenix draws no phone at all. Vencord's setting `colorMobileIndicator` turns it off. Seen live on Stable 2.0.102170.
+- PlatformIndicators' other settings of Vencord's: `list` (the icons in the member list) and `badges` (on profiles). All three are on by default and need a client restart.
+- **PhoeCord on Android, in beta.** It may not work on every phone. It needs Discord Phoenix, and so Nitro for now. 42 plugins can be switched on, in Discord's settings or with `/phoecord`; MessageLogger, KeywordNotify, Dearrow and GifNames are among them. MessageLogger, Translate and ViewRaw put entries into the menu that opens when you hold a message. PhoeCord's badges on profiles (GlobalBadges) are on by default, as on the desktop: their list comes from GitHub, once an hour at most.
+
+### Fixed
+
+- Linux: when PhoeCord changes Discord's code, a list of Discord's threads that came out short (one of them ended at that moment) no longer counts as complete, so none is left running by mistake. The log also names every thread that was left running.
+- `/phoecord` commands understand an option whose name was typed by hand once more (`color:color:1b2a4a`, also for `blockword`, `tag` and all others). They answered with how the command is used.
+- macOS and Linux: a Discord download or a PhoeCord update is no longer now and then refused with "another Phoenix download is running" (or taken as still being put in) right after the one before it finished.
+- MessageLogger: the earlier versions of an edited message stay when the channel is loaded again.
+- `/phoecord` commands for keywords, sessions, follow, experiments, reactions, newguildsettings and pauseinvites work with the settings and data of their own plugin.
+- `/phoecord gifname` and `/phoecord timezone` save into the plugin they belong to. Until now GifNames and Timezones never saw what was saved, so names and time zones have to be set again.
+- BetterSearch: its filters also work where Discord searches by tabs. There they went out as plain text.
+- The last message of a private chat, which Discord loads before you open the chat, goes through the plugins like any other: BlockKeywords and NoBlockedMessages (`filter_history`) hide it, MessageLogger keeps it and its earlier versions, FixEmbeds, HideMedia and the others change it. Not seen live yet.
+- "Restart Discord" starts the same Discord again when you started it with `phoecord launch --client` from a `phoenix-<version>` folder, such as a copy of Canary's. It used to start the first Phoenix on the PC instead. After Discord's own update the restart takes the new build.
+- Discord Canary 2.0.102223 (Windows, Linux): MemberCount's counts in a server's tooltip and MutedServersActivityBadge work again.
+- Discord Canary 2.0.102222 (Windows, Linux): PhoeCord's entries in the menus of messages, users, channels, servers and roles are there again, each with its own icon, and so are the plugins that change the menu of the settings cog or need to know who wrote a message. On Linux the emoji suggestions and the colours of names in voice channels (RoleColorEverywhere) are found again too.
+- Windows: DontRoundMyTimestamps and FakeNitro's stream quality (`enableStreamQualityBypass`) work on Discord Canary 2.0.102222 again, and AlwaysAnimate's GIFs on Canary 2.0.102220. Discord's code lay there where PhoeCord did not change it while Discord runs (the log said "the patch crosses a cache line"). It now stops Discord's other threads for that moment, as it does for its other changes, so no plugin depends on where a build puts its code.
+
+## [1.6.1] - 2026-12-26
+
+### Added
+
+- **PhoeCord badges.** PhoeCord users can see each other: a badge in Discord's own row on the profile, with PhoeCord's flame. You get one in #badges on our Discord server and take it off there too; nobody has one without asking. There are four: PhoeCord User, Developer, Contributor and Bug Hunter. A card in PhoeCord asks once whether you want one.
+
+### Changed
+
+- GlobalBadges is on by default and shows PhoeCord's badges. Badges from other client mods are its new setting `otherMods`, off by default: if you used GlobalBadges for them, switch it on. They are listed under "Badges" with their pictures, not only their names.
+
+### Fixed
+
+- Discord Canary 2.0.102220: the channel list's rows, the colours of names in voice channels (RoleColorEverywhere) and the buttons in the message toolbar are found again on Windows.
+- VoiceMessages: a recording that could not be sent (no connection, an error from Discord) stays in the window to be sent again. Until now it was thrown away.
+- VoiceMessages: when the microphone is pulled out, the recording ends and what it has is kept. Until now the window went on showing a recording.
+- Quick CSS: a file saved again without a change at the moment it is switched on is applied.
+- CollapsibleUI: "Hide everything" works at the first press when the server list is hidden in the settings but is a row (HorizontalServerList). A key for a part that cannot be hidden here no longer changes its setting.
+- Themes page: the link of an icon pack or a theme stays in its field until it is installed. Until now it was gone when the download failed and had to be pasted again.
+
+## [1.6.0] - 2026-12-25
+
+### Added
+
+- VoiceMessages has a chat bar button (`showButton`, off by default, Windows): the recording window for the channel on screen, which it names. The window shows a red recording mark, the time and the level; a take can be listened to before it is sent; the microphone is picked in the window or in the `microphone` setting (empty: the system's default). A recording ends at 10 minutes, when another channel is opened (the take stays and still goes to the first channel) and when the window closes or Discord quits (thrown away). Recording, `/phoecord voicemessage` with no link included, now also works when Discord runs through PhoeCord's proxy, as every current Discord build does: until now only a launch without the proxy had a microphone, and Discord 2.0.102170 and newer never start that way. Windows then names PhoeCord, not Discord, as the app that uses the microphone.
+- SuperReactionTweaks: `alwaysSuper` (off by default, every system): with Nitro, every reaction you add goes out as a super reaction, from the picker, the hover bar, the quick reactions or a click on a reaction. When Discord refuses it a normal one is added, and for a minute after that only normal ones.
+- VoiceTimeMachine (`voice_time_machine`, after the Vencord plugin by n3k4a-Edu; Windows x64, off by default): while you are in a voice channel or a call it keeps the last seconds of what Discord plays in memory (`seconds`, 120, from 30 to 600), and a button in the account panel, a global `hotkey` or `/phoecord voicereplay` saves them as an Ogg Opus file in Downloads or the `folder` you set. Everybody is in one track with Discord's own sounds; your microphone is not recorded, and nothing is written before you save. While sound is kept the button is red, or a red dot without the button (`showButton`); no setting hides that mark.
+- Three popular BetterDiscord themes built in (4.4.5): **Dark Matter** by Tropical and Hammock (MIT), **Discord+** by PlusInsta (MIT) and **NotAnotherAnimeTheme** by puckzxz (Unlicense), as palettes and element rules. Discord+ links to its author's own picture; the other two ship without theirs, whose authors are not known, and their files say how to put your own. A test holds every text to 4.5:1. Docs: `docs/themes/dark-matter.md`, `discord-plus.md`, `not-another-anime-theme.md`.
+- Safe mode (4.1.1): when Discord Phoenix crashes or freezes twice in a row right after its start, PhoeCord starts it once with every plugin off. A window in Discord, a card on PhoeCord's settings pages and a card on the Install tab say what happened, name the one plugin that was switched on or updated since the last good start, and offer "Turn my plugins back on", "Keep them off and let me choose" and "Do not do this again". `config.toml` is not changed by the safe start itself. Stable and Canary are counted apart. On by default; the "Safe mode" switch (PhoeCord's page in Discord, the window's Settings), `phoecord safe-mode on|off` or `[phoenix] safe_mode` turn it off. `phoecord launch --safe` starts one safe start by hand.
+- A check on pull requests (4.1.3) says when a change makes PhoeCord clearly slower or heavier: it builds the change and the commit under it on one machine and compares instructions, memory and program sizes (`scripts/perf.sh`, also by hand). The label `perf-ok` lets a wanted change through. It is not a required check.
+- VolumeBooster (4.3.2): a volume typed as a number (`exactVolume`, on with the plugin). The menu of someone in voice shows "Volume: 137%", and "Stream volume: 80%" while they stream; a click opens a window with a number field, 50, 100, 150 and 200 %, and Reset. The percent is the slider's, the value is written where Discord's slider writes it, so the slider shows the same and it holds after a rejoin. `/phoecord volume user:… percent:… of:voice|stream` does it where there are no menu entries. The account still never gets more than 200 %. The highest number is where the slider stands at the raised ceiling: 300 at `multiplier` 2, 433 at 5, 533 at 10 (Discord's slider is not linear: each 100 above 100 is 6 dB); 200 off Windows x64.
+- New plugin WaitForSlot (4.3.3) (`wait_for_slot`, off by default): right-click a full voice channel, "Tell me when there is room". When someone leaves or the limit is raised: a card in the corner with "Join", a sound, and a system notification while Discord is not in front. PhoeCord never joins by itself. Several channels, a list with "stop", `/phoecord waitslot`, `timeLimit` (120 minutes).
+- Plugin windows can be a card in the window's corner (`Modal::as_card`): the window under it stays usable, only its buttons close it.
+- FixEmbeds (4.2.5): a new setting, off by default, shows previews (video, picture or text) for X, TikTok and Instagram links other people send when Discord's own preview is missing or has no video or picture. Only you see them, nothing is sent to Discord. **Privacy:** the mirror then sees your IP address and which links you were sent: `fixupx.com` (or `fxtwitter.com`, if chosen) for X, `kirkstagram.com` for Instagram, `tnktok.com` for TikTok. Links in spoilers, code and `<>` are left alone.
+- Themes from a link: PhoeCord's Themes page, the setup window's Themes tab and `phoecord theme install <url>` install a PhoeCord theme or a Vencord/BetterDiscord CSS theme from an https link, after showing its name, author, size and what does not carry over. The link is kept for "Check for updates"; a theme updates by itself only when its switch is on.
+- Quick CSS: the user's own element rules and colours over any theme, edited on the Themes page or in `quick.css`, applied within two seconds, mistakes listed by line, with a switch and `phoecord theme quick-css on|off|path`.
+- Icon packs: Discord's icons drawn from a pack of SVG files, installed from a link or a file, one in use at a time, switched without a restart (Windows, x86-64 Linux); `phoecord theme icons list|install|use|remove`.
+- `phoecord sigs` lists two more targets: `text_area`, `bundled_icons`.
+- SplitLargeMessages (`split_large_messages`, off by default, needs a restart): a message over your limit (2000 characters, 4000 with Nitro) goes out as several messages, one after another, instead of Discord's "Your message is too long" window. It is cut at paragraphs, else lines, else spaces, never inside a mention, an emoji or a link; code blocks, quotes and a whole spoiler go on in the next message. The reply, files and stickers stay with the first one, and nobody is pinged twice. `maxParts` (5, at most 10) and `delayMs` (500). It waits when Discord asks to; on an error it stops and shows the text that was not sent. In slow mode channels it sends nothing and says why. SpoilerMode and AnsiColors no longer refuse a long text while it is on, and CharacterCounter shows the number of messages ("2100/2000 ×2"). Windows x64 and Linux x86-64.
+- FormattingBar (`formatting_bar`, off by default, needs a restart): a code block button in Discord's own bar over selected text (a second click takes the block off), and a switch for each of the bar's buttons. Windows x64 and Linux x86-64.
+- **HorizontalServerList** (new plugin, off by default, needs a restart): the server list is a row along the top of the window (`position = "bottom"`: along the bottom). The channel list and the user panel take the freed width.
+- Themes: `[elements]` reads `server_row`, `server_row_top` and `server_row_bottom` only while the server list is a row. Midnight has them.
+- Animated backgrounds behind Discord on Windows: GIF, animated WebP and APNG files as a theme's `[background]` play, and four effects (gradient, waves, stars, aurora) in the theme's colours, picked on the Themes page or by a theme with `effect = "..."`. Drawn under the window by a Direct3D device of PhoeCord's own, so Discord draws no more frames (also on Discord 2.0.102170 and later, which keep a colour and their web pages under the window themselves: the picture goes between the two). Frame rate cap (30), panel opacity; it stands still while another program is in use, minimized, covered, in full-screen games and with Windows' animations off. Nothing runs by default.
+- **WriteUppercase** (`write_uppercase`, off by default): each sentence you send or edit starts with a capital letter. Links, mentions, emoji, code, commands, words such as "iPhone", "..." continuations, abbreviations and numbered lists stay as typed. Settings: `everyLine`, `skipWords`.
+- **StaffTags** (`staff_tags`, off by default, needs a restart): a tag such as [Owner], [Admin], [Manager] or [Moderator] beside the names of a server's staff, in messages and in the member list (Windows). Settings: where, which tags, their text, the member's role colour or grey, bots.
+- The names model keeps every role's permissions (in place of the "may manage roles" flag) and who is a bot; a deleted role leaves its members too.
+- BetterFriendList (`better_friend_list`, off by default, needs a restart; its settings are live): the Friends page by name from Z to A, by status, longest or newest friends first, and how many people its Online, All, Pending (↓ to you, ↑ from you) and Blocked tabs hold. The client's own rows are put in order as it gathers them, so scrolling, search, clicks and menus stay Discord's. A changed status moves people at most every 5 seconds. Windows and Linux x64.
+- MediaPlaybackSpeed (`media_playback_speed`, off by default): Discord's own speed slider on videos and the speed button on voice messages go from 0.25x to 3x. On Stable the plugin also turns on Discord's video speed slider, which is still an experiment there. Windows and Linux x86-64. Needs a restart.
+- CollapsibleUI (off by default, Windows and Linux): a "Panels" button in the title bar with a menu hides and shows the server list, the channel list, the member list (with a DM's profile and Active Now), the user panel, the message box's buttons and the title bar's extra buttons. Each part and "everything" can have a key (Windows; only the channel list has one at first, `ctrl+shift+b`). `showOnHover` (on, Windows): a hidden server or channel list is back while the pointer is at the left edge. What is hidden is kept over restarts. In a call the channel list and the panel with mute and Disconnect stay.
+- StickerServerIcons (`sticker_server_icons`, off by default, needs a restart; Windows and Linux x64): the sticker picker shows the server icons that Discord 2.0.102170 leaves empty, in the column on the left and in the headings. Discord builds the icon's address from an address; PhoeCord gives it the hash. Canary 2.0.102213 has it fixed: there the plugin changes nothing.
+
+### Changed
+
+- The site has two parts for help, Guides and the Wiki. The wiki stays one page and has 96 sections in place of 26, checked against the code: every plugin by topic, commands, `config.toml`, files and logs, privacy. The frequent questions are on the Guides page, each with an address of its own, and there are seven new guides (installing, updating, removing, moving, themes, logs, Discord does not start). A plugin's page says how to use it, where it works and whether it needs a restart. Old `/faq` and `/wiki#...` addresses lead to the new places, and the setup window's link opens the guide to Discord Phoenix.
+- The terms of use moved from the repository's root to `docs/TERMS.md` and `docs/TERMS.ru.md`; the text, and where the archives put it, are the same. 115 old documents were deleted.
+- The site's plugin list names the release each plugin came with and filters by it, in place of the plan for 1.0.
+- The build watch checks Discord's macOS builds too and opens an issue when a new one lost something PhoeCord finds on a build it works on.
+- `phoecord launch` of Discord Phoenix that leaves the proxy to another process, or needs none, stays up to 75 s after the start to see whether it went well, then exits.
+- "Turn all plugins off" and the switches on the settings pages follow the user's choice (`Config::switched_on`), not whether a plugin runs right now.
+- phoecord.dev is in Turkish too, beside English and Russian: every page, the FAQ and the wiki. The Turkish app's links to plugin pages open the Turkish ones. The site's tests fail when an FAQ or wiki entry misses a language.
+
+### Fixed
+
+- The server that was open when Discord closed is known to the plugins after a restart. Discord sent it ahead of the others, in an event of its own no plugin read, so ForceOwnerCrown, StaffTags, PermissionsViewer, role colours and the rest had nothing on it until Discord was started from the direct messages. PhoeCord now asks for it together with the others (`[phoenix] full_ready`).
+- With several accounts signed in, PhoeCord sometimes did not know for a whole run which one is on screen (ActiveAccountNotifications and the buttons that act as that account).
+- Animated backgrounds were never visible on Discord 2.0.102170 and later: Discord clears every frame to opaque white, and its panels lie three to six on top of one another. While an effect is on, the frame starts empty and each panel is thin enough for the chosen opacity.
+- CollapsibleUI: in a call a hidden channel list comes back with the call panel in it, and hides again after the call. Discord paints its pages over the lists, so a panel left alone there was covered.
+- HorizontalServerList: the dot of unread news and the line of the server on screen are whole, equally thick and on one line.
+- VoiceTimeMachine's buffer takes no more memory than its sound: about half a megabyte for two minutes.
+- VoiceTimeMachine: the button's tooltip is no longer cut off at the account panel's edge.
+- CharacterCounter keeps its width while you type: the text in the message box no longer jumps to another line and back with every key.
+- Message headers on Discord 2.0.102170: the pronouns, the clocks and StaffTags' tag stand on the name's line, before the time, instead of on a line of their own under it. In the member list StaffTags' tag is there whole, or not at all where the name leaves no room for it, and the owner's row with ForceOwnerCrown's crown has no second mark. Older messages have the tag too, not only the ones that came in while Discord was open, and IrcColors no longer takes them for direct messages.
+- Discord Phoenix Canary 2.0.102219 (Windows, Linux): MediaPlaybackSpeed's video speeds and PictureInPicture's button find Discord's video player again.
+- Linux Discord Phoenix Canary 2.0.102219: PhoeCord finds the gateway's event registration and the message box's gift button again, and the server list in a row works there and on 2.0.102216 and 2.0.102217.
+- Access to Discord Phoenix works again on Windows Canary 2.0.102217 to 2.0.102219: PhoeCord finds the client's access check past the `nop` the new builds put after a call.
+- VoiceDownload's "⬇" button on a voice message has a place of its own beside the player: it covered the volume button.
+- PlatformIndicators: a friend's device icons no longer vanish when Discord sends their status without the list of devices (member lists and many updates do). The same for BetterActivities' activity icons and for SpotifyControls' track. RadialStatus's ring keeps its colour when an update says nothing about the status.
+- PinDMs did not know the direct messages Discord sends right after sign-in (`READY_SUPPLEMENTAL`'s `lazy_private_channels`), only the ones of `READY`. The same in MutualGroupDMs, OnePingPerDM, ReadAllNotificationsButton, ReadReceipts, rmcord, UserVoiceShow, ViewIcons, RelationshipNotifier, QuestMaster and the lists of who is in a DM call.
+- RelationshipNotifier names a group without a name of its own by its people when Discord lists them by id only.
+- With several accounts signed in and PhoeCord working inside Discord (no proxy), the second part of a sign-in (`READY_SUPPLEMENTAL`) counts for the account that signed in, not for the one that last opened a channel.
+- A chat bar button that is switched off (`showButton`) no longer takes one of the four places.
+- Linux Discord Phoenix Canary 2.0.102216: PhoeCord finds the open server in the server list and the clip pipeline's `vapostproc` lookup again, so every locator the build needs is found (325 of 325; issue 1323).
+- BetterGifAltText (4.5.2): a GIF whose name says nothing without its digits, such as `image0.gif` or `12345.gif`, gets its whole file name (`GIF - image0.gif`) instead of "GIF - image" or just "GIF"; other names stay as they were. A GIF posted as a bare link to a Discord file gets its alt text too. Thanks to UnLedMann for the report.
+- CharacterCounter and FakeNitro with several accounts signed in: the message limit (2000, or 4000 with Nitro) is the one of the account on screen, not of the account that connected last.
+
+## [1.5.11] - 2026-12-25
+
+### Added
+
+- TextReplace (`text_replace`): settings editor and live rule tester inside the plugin's `⚙` modal in PhoeCord → Plugins (searchable simple and regex rule lists, expandable rule editor, `↑`/`↓` reorder, live regex error alerts, live preview, applies without restarting Discord); `string_rules` and `regex_rules` are also carried by Vencord import (`phoecord import-vencord` and the installer's Plugins tab) and **Backup & Restore**. By Nescabir (#1287). The editor is seen live on Windows, Stable 2.0.102170.
+
+### Fixed
+
+- Discord Canary 2.0.102209 and 2.0.102213: PhoeCord's buttons in the server list, PlainFolderIcon and MentionAvatars did not work there, nor did the marks that need the open server (ForceOwnerCrown, ShowHiddenThings), and on 2.0.102213 StreamerModeOnStream. Discord rewrote how it names the server list's entries and builds an emoji's address; PhoeCord finds both again, and the builds are supported. Seen live on Windows, 2.0.102213: the server list, both kinds of folder, the open server and the avatars before mentions; StreamerModeOnStream not yet.
+
+## [1.5.10] - 2026-12-25
+
+### Added
+
+- Linux, Discord 2.0.x: more plugins do there what they do on Windows. RoleColorEverywhere colours the member list's role headers and the people in voice channels, UserVoiceShow marks direct messages, the lists leave room for SpotifyControls' card, ImageZoom keeps the viewer's zoom, and AlwaysTrust skips all three of its warnings. ColorSighted, MutedServersActivityBadge, DontRoundMyTimestamps, ShowAllMessageButtons, BetterGifPicker, LoadingQuotes, QuickSwitcherFilter and BetterRoleContext work there as well, and so do message alerts. BetterSearch's filters are listed in the search menu only with `PHOECORD_SEARCH_MENU=1` until someone has seen them there; typed ones work. In BetterRoleContext a profile's role menu has no "Edit Role" on Linux, and "View Role Icon" opens PhoeCord's own window. Not seen live yet.
+
+### Changed
+
+- `phoecord sigs` on a Linux build no longer counts as missing what only PhoeCord on Windows has a use for (Go Live's sources, self mute, BetterUploadButton's button, Windows' modifier keys, WebScreenShare's stream, CallTimer's card in the new channel list): it lists them as optional. The new channel list's voice names and the quick switcher's search are counted there now.
+- The first start of Discord Phoenix after a PhoeCord or Discord update is much faster: reading the client takes about a quarter of the work (4 s instead of 18 s on a fast PC, 14 s instead of 45 s with a single core). On Windows PhoeCord also does it ahead of time in the background, at the lowest priority: after an install, for a downloaded PhoeCord update before it is put in, and for a new Discord build before it is started, but not on battery, behind a full-screen program or with less than 2 GB of free memory. A start that comes meanwhile waits for that instead of reading everything a second time.
+
+### Fixed
+
+- Uninstalling PhoeCord on Windows also removes what it wrote to `%LOCALAPPDATA%\PhoeCord` while Discord ran (its log and caches), so the folder goes too.
+- `phoecord sigs` finds the hover bar's buttons (Canary 2.0.102113 and 2.0.102198) and the favourite button (2.0.102198) on Linux again.
+- `--dry-run` of the PhoeCord window, and its tests, wrote a broken "Discord Phoenix (PhoeCord)" shortcut to the real desktop. They stay in their own folder now.
+- macOS: the command line builds again.
+- Two plugins that asked the network at the same moment right after sign-in could crash one of them, and it stayed off until Discord was started again (seen with SpotifyControls and GlobalBadges). Reported by ShamsterMC.
+- WhoReacted (Linux x86-64): a button whose message was drawn from Discord's own cache, before its history was loaded, never got its faces. It now asks until the history is there, and again after a request that failed.
+- WhoReacted: faces come sooner. The first lookup starts at once, the newest reactions go first, up to three a second as in Vencord (was one), and reactions that waited longer than 15 s are no longer given up.
+- WhoReacted: Discord's rate limit on one emoji now stops the lookups of the others too, for every plugin that reads reactors, and a lookup that failed no longer keeps its row waiting and drawing.
+- WhoReacted (Linux x86-64): the faces have Vencord's size (21.6 px, was 16) and its space after the count.
+- Discord Canary 2.0.102201: CtrlEnterSend, ComposerSelect and NoMaskedUrlPaste did not work there, as Discord dropped the code PhoeCord found the message box by. It now reads the message box from the code that draws it, and the build is supported. BetterRoleContext's "View Role Icon" opens PhoeCord's own window there, as Discord changed how its picture viewer is asked for a picture. Not seen live yet.
+- Translate names Vrunnx among its authors.
+- macOS: the Full Disk Access given to PhoeCord was lost with every update. The app now has the same signature in every version, so it is given once more after this update and then stays. macOS still asks to allow the app at its first start, as PhoeCord has no Apple certificate. Not seen on a user's Mac yet.
+- Linux: Discord could start without a window and stay so. The loader freed memory while it held the client's other threads, and waited for ever when one of them was stopped inside the allocator.
+- MessageClickActions (Linux x86-64): a double click did nothing any more. The place read for the app's reference counts was that of its focus handles, so every chat pane was refused. Seen live on Stable 2.0.102170.
+- MentionAvatars (Linux x86-64): the highlight takes in the picture in reply previews too, on Stable 2.0.102170.
+
+## [1.5.9] - 2026-12-24
+
+### Fixed
+
+- Windows: PhoeCord's sections and icons in profiles (badges, reviews, mutual groups, pictures and others) were gone on Stable 2.0.102170, whose place for the viewed user's id nobody had read by hand. The place now comes from the client's own code, so a new Discord build keeps them.
+- Discord Canary 2.0.102196 and later: PhoeCord's pages and windows had no text fields (the search on the Plugins page, text settings). The client's field grew past the buffer PhoeCord builds it in; the buffer has room now.
+- `phoecord launch --release canary` started Stable without a word where Discord itself installed Phoenix. It now says that the release is not followed there, and how to start another one (`--client`). Without `--channel phoenix`, where ordinary Discord starts, it says that too.
+- Windows setup: a phoecord.exe in use while the setup copied files (started again, or read by a scanner) was skipped without a word, and the old program stayed beside the new loader. The setup now ends it, moves it aside and copies again, for up to 5 s. If the file is still held, a setup with windows asks, and a silent one ends with 3. The copy step was tried with a held and with a running file. Seen once in eight update tests of 1.5.8.
+
+## [1.5.8] - 2026-12-24
+
+### Added
+
+- WebScreenShare (`web_screen_share`, off by default, Windows x64, restart after switching it on; Vencord's plugin, #1130): your streams with a resolution (480p to 2160p or the source's size), frame rate (15 to 120), encoding hint (smoother video or cleaner text) and sound (all the PC plays but Discord, or none) of your choice instead of the ones picked in Discord's window. Each is as in Discord until you change it, and holds from the next stream. A chosen size or frame rate gets up to 20 Mbit/s. Seen live on Stable 2.0.102170.
+- Translate can have a button in the chat bar again (by Vrunnx, #1269): switch on **Show a button in the chat bar** in its settings (`showButton`, off by default, applies at once). It is green while auto-translate is on. A click opens Translate's window; Shift+click or a right click turns auto-translate on or off. Seen live on Windows, Stable 2.0.102170.
+- Translate's window lists its four languages in dropdowns with the current one marked; a choice applies at once (by Vrunnx, #1269). For plugin authors: windows draw `ModalItem::Choice`, with up to 256 options. Seen live on Windows, Stable 2.0.102170.
+
+### Fixed
+
+- Discord Canary (2.0.102020 and later): PhoeCord's own section was missing from Discord's settings on Windows, and on Linux its pages had no page of Discord's to open on. PhoeCord now finds a page to show them on by itself, so `settings_carrier` under `[phoenix]` is no longer needed. The section is seen live on Windows, Canary 2.0.102196; opening its pages not yet.
+- Discord Canary 2.0.102200: themes, AlwaysAnimate and PhoeCord's own animations did not work there. All of it is found again, and the build is supported. Themes seen live there; AlwaysAnimate not yet.
+- CallTimer on Windows: in Discord's new channel list, pointing at someone under a voice channel did not show how long they have been there. The card is there now, as in the classic list.
+- FakeDeafen on Linux (x86-64): in Discord's new channel list your own row gets the muted and deafened icons and "Turn fake deafen on/off" in its right-click menu, as on Windows since 1.5.7. Read from Linux 2.0.101989 to 2.0.102196, not seen running yet.
+
+### Changed
+
+- Translate's button in Discord's own message toolbar is on by default on Linux too (by Vrunnx, #1269), seen live there on Stable 2.0.102170. `PHOECORD_HOVER_BAR=0` keeps the floating button. (P.96)
+
+## [1.5.7] - 2026-12-24
+
+### Fixed
+
+- Discord Canary 2.0.102196: PhoeCord's own interface, the plugins that draw with Discord's elements and what they send through the gateway did not start there. All of it is found again.
+- FakeDeafen on Windows: in Discord's new channel list your own row had no muted and deafened icons and no "Turn fake deafen on/off" in its right-click menu. Both are there now, as in the classic list.
+
+## [1.5.6] - 2026-12-23
+
+### Added
+
+- BetterRoleContext is back (`better_role_context`, off by default, Windows, Discord 2.0.x, restart after switching it on), now in the client's own role menus: a right click on a role in a profile has "Edit Role" (for who may manage roles), "Copy Role Color" and "View Role Icon" (in Discord's own picture viewer) around "Copy Role ID", as Vencord's does; a role mention's menu gets the colour and the icon. `roleIconFileFormat` picks png, webp or jpg.
+- Turkish (by buslan07): the installer window, the pages inside Discord, the command line, every built-in plugin and the Windows setup. Chosen from the system's language, with "Türkçe" in the language pickers or with `--lang tr`; `phoecord` takes `evet` and `e` as a yes. The plugin and language searches ignore the difference between `İ`, `I`, `ı` and `i`. The terms of use stay in English.
+
+### Fixed
+
+- macOS (Apple Silicon): Discord Phoenix 2.0.x opened through PhoeCord showed only "Build expired", on a new build too (a user's report). PhoeCord's own patch for the "No Access" screen brought it up; it is no longer made on these builds. An account without early access sees Discord's "No Access" screen there.
+- Windows: Discord could hang as it started, with a window that never answers (rare; seen once after an update, not in the ten starts after it). PhoeCord holds Discord's threads for a moment while it puts a hook in, and in that moment waited for a lock one of them had. It now needs no such lock.
+
+## [1.5.5] - 2026-12-23
+
+### Added
+
+- AppIcon (`[plugins.app_icon]`, off by default, Windows, needs a client restart): Phoenix's icon in one of ten colours, in a colour of your own or as your own picture, on the taskbar, in Alt+Tab, in the Start menu and on the desktop shortcut. PhoeCord recolours the client's own icon on your PC; nothing of Discord's is shipped or changed, and with the plugin off the icon goes back. English, Russian, Polish and Spanish.
+- FakeDeafen on Linux (x86-64), as on Windows since 1.4.4: while it is on, your own row under the voice channel shows Discord's muted and deafened icons, and a right click on that row has "Turn fake deafen on" (or "off"). Found on Linux 2.0.101989, 2.0.102028 and 2.0.102037; not seen live on Linux yet. On Windows it does not show in Discord's new channel list (seen on Stable 2.0.101989); others do see you deafened. (P.98)
+- InstantScreenshare: choose what is shared (`source`, Windows x64): the main screen (the default, as before), a screen by its number from the left, the window in front, a window with your text in its title, or a camera or capture card by name (`sourceName`). When it is not there nothing is shared and a message says so. No restart needed. Seen live on Stable 2.0.101989: both screens, the window in front, a window by its title and one that is not there; a camera was found and chosen, but not seen sending a picture.
+
+### Fixed
+
+- InstantScreenshare: with `autoMute` or `autoDeafen` on, the stream often ended as soon as it started: the server deletes one when you are muted while it is set up. The mute now comes two seconds after the start. A start cut short because the hotkey's keys also mute you in Discord is made once more.
+- SpotifyControls: a title with a curly apostrophe or quotes is no longer cut too early; each counted as a whole square.
+
+## [1.5.4] - 2026-12-23
+
+### Added
+
+- A user's menu has its entries where Vencord has them (Discord 2.0.101989): "View Permissions" under "Roles" without an icon, and at the end, in a section of their own, "View Avatar", "View Server Avatar", "View Avatar Decoration" and "View Reviews". The server avatar and the decoration are listed only for someone who has one, MessageLogger's "Clear Deleted Messages" only for someone it kept a deleted message of in that channel. "View Banner" is gone from this menu, as in Vencord; a click on the banner in a profile opens it.
+- PermissionsViewer's windows look like Vencord's: the same size and colours, a framed tick or cross and a rule per line, the permissions named and ordered as in Discord (with the new "Manage Official Messages"), and what a permission is for in a bubble while the pointer is on its ⓘ, where it took a click. A member's window is titled by their nickname, else their account name, and a list longer than the window scrolls smoothly and has a bar at its right.
+- ReviewDB: "View Reviews" in a user's menu opens their reviews in a window. ViewIcons: "View Avatar Decoration".
+- BetterSearch: the search box's menu lists its ten filters (`includeNsfw:`, `embedType:`, `slop:` and the others), as Vencord's does; a click puts one in the box, and those with known answers offer them. Windows, Discord 2.0.x; restart after switching the plugin on. A typed filter replaces the client's own value for it, where the client sends one.
+
+### Fixed
+
+- FakeNitro: when PhoeCord was restarted while Discord stayed open, emoji still looked unlocked but went out as plain `:name:` until Discord was restarted (a user's report). The plugin now remembers whether the account has Nitro.
+
+### Changed
+
+- SpotifyControls' player that looks like Vencord's is one box with the panel below it, with a line between them, as in Vencord; there was a gap with round corners. Under a theme with element rules, and in PhoeCord's own look, the card stays by itself.
+
+## [1.5.3] - 2026-12-23
+
+### Added
+
+- QuickSwitcherFilter (built-in plugin `quick_switcher_filter`, off by default, Windows x64, needs a Discord restart): in the quick switcher (Ctrl+K) servers, channels, your friends and everyone you have a DM with stay on top, and other people from shared servers go to the end of the list, or are not shown (setting `others`: `lower`, the default, or `hide`). A search for people (`@name`) stays as Discord makes it.
+- SpotifyControls: the plugin's settings have "The player's look": like Vencord's (the default), or PhoeCord's own smaller card, as it was up to 1.5.2 but with the same icons (its previous and next said "10"). Both looks checked live on Stable 2.0.101989 with a made-up track.
+- SpotifyControls' player looks like Vencord's: the same sizes, colours and icons, the album under the artists, the progress bar with a handle above the times, and the buttons at the bottom, lit under the pointer. The previous and next buttons no longer say "10". A long title is cut to the sidebar's real width. A click on the bar goes to that part of the track, and one on the cover makes it as wide as the player, or small again. A click on the title, an artist or the album opens it in Spotify's app, or on its website without the app.
+- SpotifyControls' shuffle and repeat buttons have a green background while they are on, and repeat a small 1 for the one track. Discord does not say whether they are on, so PhoeCord asks Spotify, while you are visible once at the start of each track.
+- SpotifyControls' player stays for five minutes when you pause, with a play button; it used to vanish. Pause, play, shuffle, repeat and a click on the bar show at once. On Windows so does a pause in Spotify's own app while you are Invisible, and a new track there comes sooner: Windows tells PhoeCord. Discord does not tell a pause from a closed Spotify, so PhoeCord asks Spotify once when the track is gone.
+
+### Fixed
+
+- QuestMaster no longer says "No quests selected" or "not running" when it has nothing to run: its window and log say that Discord lists no quests, or that none of the open ones is of a type it runs.
+- Setup window, Bypass tab: it no longer says "PhoeCord is not running" or that Flow is not downloaded while it has not found out yet; it says it is checking.
+- PictureInPicture: a click on its ⧉ button on a video no longer starts that video in the chat too. The button now acts on the press and stops it there.
+- ShowConnections' icons in a small profile (Windows 2.0.x) stand side by side, as many as fit, and no longer one under another. They and the other plugins' parts are inside the card again, above its button or message box, as in Vencord; on Discord 2.0.101989 they stood in a panel of their own below the card, which the window's bottom could cut off.
+
+## [1.5.2] - 2026-12-23
+
+### Added
+
+- ReadReceipts (built-in plugin `read_receipts`, off by default, P.107, #1184): Instagram-style "Sent" under your last message in a 1:1 DM, then "Seen" once the other person shows activity in that DM after it (a reply, typing, an edit or a reaction), with their avatar next to it; settings `showSent` and `showAvatar` (both on). "Seen" is an estimate: Discord tells nobody whether a message was read. Group DMs and servers are left out. Written for PhoeCord from the request's description. Not run on Phoenix yet.
+- AddAttachments: while you edit a message, a button left of the emoji button adds files to it, as in Vencord (Discord 2.0.x). Checked live with one file and with three at once on Stable 2.0.101989.
+- AddAttachments: what it says ("Uploading, this can take a while…", added, or why not) is a toast at the top of Discord's window, as in Vencord, instead of a desktop notification, on the proxy too. A plugin asks for one with `outside::toast_or_notify`; where Discord cannot draw it, it is still a notification.
+### Fixed
+
+- SpotifyControls shows the player while your status is Invisible. Discord names no activity of yours then, so the card had nothing to draw. PhoeCord now asks Spotify what plays, with the access the card's buttons already use: about every 3 seconds during a track and every 10 while none plays, only while you are Invisible. Nothing about it is sent to Discord.
+- SpotifyControls works with every linked Spotify account. One whose id has a character other than a letter, a digit or `_` was taken for no linked account, so the card's buttons did nothing.
+- AddAttachments: "Add Attachments" opens the file dialog when Discord is started through the proxy (`phoecord launch`) too, where it only said that no dialog can be shown, and takes several files at once, up to 25 MiB together.
+- Translate on Linux: the opt-in button in Discord's own message toolbar (`PHOECORD_HOVER_BAR=1`) is now built the way the Windows one is, with Undo; the old one is gone, it crashed Stable 2.0.101989. Still off by default there, the floating button stays, until it is seen live.
+- NoAnimations' message fades on Canary 2.0.102155 (Windows): the call it changes lay across a cache line there, where it is not written; the test after the call is changed instead (#1231).
+
 ## [1.5.1] - 2026-12-23
 
 QuestMaster does the quests played inside Discord; role colours in the new voice channel list; fixes for the "Gate-only" label, PhoeCord Portable and for several signed-in accounts.

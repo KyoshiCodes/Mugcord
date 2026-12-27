@@ -60,11 +60,17 @@ enabled = true
 [plugins.better_settings]
 enabled = true
 
+disableFade = true
+organizeMenu = true
+
 [plugins.better_upload_button]
 enabled = true
 
 [plugins.better_youtube_embeds]
 enabled = true
+
+blockAds = true
+fixBlockedEmbeds = true
 
 [plugins.bigger_stream_preview]
 enabled = true
@@ -251,6 +257,8 @@ enabled = true
 [plugins.server_list_indicators]
 enabled = true
 
+mode = "both"
+
 [plugins.show_connections]
 enabled = true
 iconSize = 32
@@ -292,6 +300,10 @@ enabled = true
 [plugins.spotify_tweaks]
 enabled = true
 
+freeListenAlong = true
+keepActivityWhenIdle = false
+keepPlayingInVoice = true
+
 [plugins.stream_codec_selector]
 enabled = true
 
@@ -308,6 +320,8 @@ enabled = true
 enabled = true
 includeCurrentChannel = true
 includeMutedChannels = false
+
+indicatorMode = "both"
 
 [plugins.typing_tweaks]
 alternativeFormatting = true
@@ -360,3 +374,17 @@ enabled = true
 
 [plugins.show_hidden_channels]
 enabled = true
+[plugins.mugcord_name_style]
+enabled = true
+preset = "kyoshi_gold_jade"
+pattern = "gradient"
+icon = "war-fan"
+applyToSelfOnly = true
+
+[plugins.mugcord_effects]
+enabled = true
+preset = "auto"
+maxParticles = 32
+pauseWhenUnfocused = true
+audioEnabled = false
+audioVolume = 15

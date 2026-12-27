@@ -18,7 +18,7 @@ use crate::ui::kit::{
 const FLOATING_FILL: u32 = 0x232428;
 /// A tooltip: the client's own is near black in every dark theme.
 const TIP_FILL: u32 = 0x0011_1214;
-const TIP_WIDTH: f32 = 260.0;
+use crate::ui::kit::TIP_WIDTH;
 const TIP_GAP: f32 = 6.0;
 const CARD_FILL: f32 = 0.06;
 const CARD_EDGE: f32 = 0.22;
@@ -119,8 +119,8 @@ pub fn surface_style(surface: Surface, axis: Axis, gap: f32) -> Style {
             inset: Some([Some(0.0), None, None, Some(0.0)]),
             ..base
         },
-        Surface::Tip { above } => Style {
-            inset: Some([None, None, Some(above + TIP_GAP), Some(0.0)]),
+        Surface::Tip { above, left } => Style {
+            inset: Some([None, None, Some(above + TIP_GAP), Some(left)]),
             width: Some(Length::Px(TIP_WIDTH)),
             padding: Some(Edges::xy(10.0, 6.0)),
             background: Some(Hsla::rgb(TIP_FILL, 1.0)),
@@ -283,6 +283,9 @@ pub struct KitDraw<'a> {
     pub builders: &'a Builders,
     /// What every click key of the tree is added to (`hooks::click::route`).
     pub key_base: usize,
+    /// A right press on a pressed box goes here (its own key base); `None` when only the click
+    /// listener is wanted.
+    pub secondary: Option<super::secondary::Secondary>,
 }
 
 impl KitDraw<'_> {
@@ -441,8 +444,21 @@ impl KitDraw<'_> {
                     hover,
                     id: None,
                 };
-                // SAFETY: forwarded from the caller's contract; each child is used once.
-                unsafe { self.builders.block(&block) }.ok().map(|built| {
+                let builders = self.builders;
+                let built = match (self.secondary, b.press.as_ref()) {
+                    (Some(secondary), Some(press)) => {
+                        // SAFETY: forwarded from the caller's contract; each child is used once.
+                        // The listener is written into the `Div` before it becomes an element.
+                        unsafe {
+                            builders.block_with(&block, |div| {
+                                super::secondary::attach(builders, div, secondary.base + press.key);
+                            })
+                        }
+                    }
+                    // SAFETY: forwarded from the caller's contract; each child is used once.
+                    _ => unsafe { builders.block(&block) },
+                };
+                built.ok().map(|built| {
                     #[cfg(native_hooks)]
                     if click.is_some_and(|c| super::toolbar::toolbar_key(c.key)) {
                         super::toolbar::listener(&built);
@@ -591,6 +607,7 @@ mod tests {
         let draw = KitDraw {
             builders: &with,
             key_base: 0,
+            secondary: None,
         };
         // SAFETY: the stand-in builders.
         assert!(matches!(unsafe { draw.draw(&node) }, Some(Child::Ready(_))));
@@ -599,6 +616,7 @@ mod tests {
         let without = KitDraw {
             builders: &BUILDERS,
             key_base: 0,
+            secondary: None,
         };
         // SAFETY: as above.
         assert!(unsafe { without.draw(&node) }.is_none());

@@ -86,11 +86,17 @@ impl Mode {
                 start_menu: s.join("start-menu"),
                 applications_dir: s.join("applications"),
                 portable: false,
+                loader_dir: s.join("local/PhoeCord"),
             },
             None => Env::system()?,
         };
         env.proxy_exe = proxy_exe();
         Ok(env)
+    }
+
+    /// The desktop folder for shortcuts: `real`, or one inside the sandbox.
+    pub fn desktop(&self, real: PathBuf) -> PathBuf {
+        self.sandbox.as_ref().map_or(real, |s| s.join("desktop"))
     }
 
     /// Stands for the Flow driver in a dry run, where nothing real is installed.
@@ -110,6 +116,7 @@ impl Mode {
         match &self.sandbox {
             Some(s) => Box::new(DrySystem {
                 store: s.join("trust-store.txt"),
+                root: s.clone(),
             }),
             None => Box::new(RealSystem),
         }
@@ -160,6 +167,8 @@ fn demo_clients() -> Vec<Client> {
 /// the sandbox, everything else succeeds without doing anything.
 struct DrySystem {
     store: PathBuf,
+    /// The sandbox: no file is written outside it.
+    root: PathBuf,
 }
 
 impl System for DrySystem {
@@ -214,6 +223,14 @@ impl System for DrySystem {
         Ok(Vec::new())
     }
     fn shortcut_create(&self, lnk: &Path, _: &Path, _: &str, _: &str) -> Result<()> {
+        anyhow::ensure!(
+            lnk.starts_with(&self.root),
+            "a dry run would write {}",
+            lnk.display()
+        );
+        if let Some(dir) = lnk.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
         std::fs::write(lnk, b"dry-run shortcut")?;
         Ok(())
     }
@@ -304,6 +321,8 @@ pub struct Status {
     pub portable: bool,
     /// macOS hides Discord's data folder from this program, so a Phoenix in it is not listed.
     pub phoenix_blocked: bool,
+    /// Safe starts of Discord Phoenix that wait for the user's choice, by client.
+    pub safe: Vec<(String, phoecord_loader::safe_mode::Safe)>,
     /// The version of the installed Flow service (Windows, `phoecord_installer::flow`).
     pub flow_driver: Option<String>,
 }
@@ -410,6 +429,7 @@ pub fn read_status(mode: &Mode) -> Status {
             }),
         portable,
         phoenix_blocked,
+        safe: phoecord_loader::safe_mode::waiting(&paths.data),
         flow_driver: mode.flow_driver(),
     }
 }
@@ -439,6 +459,8 @@ pub enum Msg {
     DiscordAutostart(Result<(), String>),
     Launched(Result<(), Box<LaunchFailure>>),
     Plugin(crate::packages::Msg),
+    /// A theme's link was fetched (`tabs/theme_link.rs`).
+    Theme(crate::tabs::theme_link::Done),
     /// PhoeCord's own update (`crate::update`).
     Update(crate::update::Note),
     /// The "Check for updates" button finished.
@@ -449,6 +471,8 @@ pub enum Msg {
     LogsCollected(Result<std::path::PathBuf, String>),
     /// The Flow driver is being installed or removed (`tabs/bypass.rs`).
     FlowDriver(FlowEvent),
+    /// The Android page (`crate::android`).
+    Android(crate::android::Event),
 }
 
 /// How the job on the Flow driver goes.
@@ -1050,6 +1074,12 @@ mod tests {
             assert!(p.starts_with(t.path()), "{}", p.display());
         }
         assert!(m.paths().config.starts_with(t.path()));
+        assert!(m.desktop("C:/Users/x/Desktop".into()).starts_with(t.path()));
+        // Tests of the window broke the desktop shortcut of the PC they ran on.
+        let real = tempfile::tempdir().unwrap();
+        let lnk = real.path().join("x.lnk");
+        assert!(m.system().shortcut_create(&lnk, &lnk, "", "").is_err());
+        assert!(!lnk.exists());
     }
 
     #[test]

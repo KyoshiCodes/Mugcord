@@ -40,22 +40,25 @@ pub mod avatar_zoom;
 #[cfg(feature = "dll")]
 pub mod backup;
 #[cfg(feature = "dll")]
+pub mod bookmark_bar;
 pub mod call_timer;
 /// The chat bar buttons plugins add, and which are switched off.
 pub mod chat_buttons;
 pub mod clipboard;
 pub mod clock;
+#[cfg(feature = "dll")]
+pub mod collapsible_ui;
 pub mod context_menu;
 #[cfg(feature = "dll")]
 pub mod contrast;
-#[cfg(all(feature = "dll", windows))]
+#[cfg(all(any(feature = "dll", feature = "player"), windows))]
 pub mod file_dialog;
 /// The settings section's dialogs on Linux (3.4.4): `zenity` or `kdialog`.
-#[cfg(all(feature = "dll", target_os = "linux"))]
+#[cfg(all(any(feature = "dll", feature = "player"), target_os = "linux"))]
 #[path = "file_dialog_unix.rs"]
 pub mod file_dialog;
 /// The same on macOS (P.89): the system's own dialogs, through `osascript`.
-#[cfg(all(feature = "dll", target_os = "macos"))]
+#[cfg(all(any(feature = "dll", feature = "player"), target_os = "macos"))]
 #[path = "file_dialog_mac.rs"]
 pub mod file_dialog;
 /// ImageZoom in the client's media viewer (task 2.3.18): the zoom and lens decisions.
@@ -96,6 +99,9 @@ pub mod restart;
 pub mod row_extras;
 #[cfg(feature = "dll")]
 pub mod row_ui;
+/// A safe start, told in Discord with its choices.
+#[cfg(feature = "dll")]
+pub mod safe_mode;
 #[cfg(feature = "dll")]
 pub mod section;
 #[cfg(feature = "dll")]
@@ -105,6 +111,8 @@ pub mod settings_view;
 /// The `showButton` switch of the plugins' own buttons.
 #[cfg(feature = "dll")]
 pub mod show_button;
+#[cfg(feature = "dll")]
+pub mod spotify_icons;
 #[cfg(feature = "dll")]
 pub mod spotify_player;
 #[cfg(feature = "dll")]

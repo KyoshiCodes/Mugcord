@@ -309,6 +309,7 @@ impl<M: Memory + Send + Sync + 'static> DmPinHook<M> {
         let kit = KitDraw {
             builders: &self.builders,
             key_base: DM_HEADER_KEYS,
+            secondary: None,
         };
         // A DM row has a fixed height: a header line above an open category's first DM pushed
         // its content onto the next row (seen live, 2026-12-11). So an open category's header
@@ -371,6 +372,7 @@ impl<M: Memory + Send + Sync + 'static> ViewHook for DmPinHook<M> {
             builders: &self.builders,
             // Nothing here is clickable; keep it clear of the routed ranges.
             key_base: 0,
+            secondary: None,
         };
         // SAFETY: what `new` requires of the builders and of when this runs.
         let Some(pinned) = (unsafe { kit.draw(&Node::text(glyph, Tone::Text, Size::Caption)) })
@@ -487,27 +489,35 @@ pub fn route_headers(
 
 #[cfg(all(windows, target_arch = "x86_64"))]
 pub use install::{
-    early_dm, early_install, early_status, enable, prepare_dm_order, prepare_dm_sync,
-    same_as_placed, settle,
+    early_dm, early_install, early_rail, early_status, enable, prepare_dm_order, prepare_dm_sync,
+    prepare_rail_order, same_as_placed, settle,
 };
 
 #[cfg(all(windows, target_arch = "x86_64"))]
 mod install {
-    use crate::found::DM_LIST_IDS;
+    use crate::found::{DM_LIST_IDS, RAIL_ITEMS_CLONE};
     use crate::hook::{HookError, HookSet};
     use crate::hooks::early;
     use crate::signatures::Signature;
-    use crate::ui::lists::{DmCache, MAX_ENTRIES, On, dm_order, dm_section_order};
+    use crate::ui::lists::{
+        DmCache, MAX_ENTRIES, On, RAIL_ITEM, dm_order, dm_section_order, rail_order,
+    };
     use phoecord_plugins::pin_dms::shared_pins;
     use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
     use std::sync::{Mutex, OnceLock, PoisonError};
 
+    /// Windows x64: the rail items' `to_vec`, `(out, ptr, len) -> out`.
+    type CloneFn = unsafe extern "C-unwind" fn(usize, usize, usize) -> usize;
+
     /// The relocated originals, set before the hook set is installed.
+    static RAIL_ORIGINAL: AtomicUsize = AtomicUsize::new(0);
     static DM_ORIGINAL: AtomicUsize = AtomicUsize::new(0);
-    /// Which lists are reordered ([`On`] as bits: 1 PinDMs). Until the worker
-    /// sets it, the detour passes the client's answer through.
+    /// Which lists are reordered ([`On`] as bits: 1 PinDMs, 2 BetterFolders). Until the worker
+    /// sets it, both detours pass the client's answer through.
     static ON: AtomicU8 = AtomicU8::new(0);
     static DM_CACHE: Mutex<Option<DmCache>> = Mutex::new(None);
+    /// Which detours went in from `DllMain`, and the signature each was placed by.
+    static EARLY_RAIL: AtomicBool = AtomicBool::new(false);
     /// Whether the detour went in from `DllMain`.
     static EARLY_DM: AtomicBool = AtomicBool::new(false);
     /// What each early detour was placed by, as [`early::placed_by`] gives it.
@@ -518,6 +528,7 @@ mod install {
         let bits = ON.load(Ordering::Relaxed);
         On {
             pin_dms: bits & 1 != 0,
+            better_folders: bits & 2 != 0,
         }
     }
 
@@ -525,7 +536,7 @@ mod install {
     static CONFIRMED: AtomicBool = AtomicBool::new(false);
 
     pub(super) fn set_on(on: On) {
-        let bits = u8::from(on.pin_dms);
+        let bits = u8::from(on.pin_dms) | (u8::from(on.better_folders) << 1);
         ON.store(bits, Ordering::Relaxed);
     }
 
@@ -560,7 +571,7 @@ mod install {
             return;
         }
         let on = std::panic::catch_unwind(config_on).unwrap_or_default();
-        if !on.pin_dms {
+        if !on.pin_dms && !on.better_folders {
             return;
         }
         let line = match std::panic::catch_unwind(try_early) {
@@ -568,6 +579,7 @@ mod install {
                 // Not confirmed yet: [`settle`] turns it off if the worker never does.
                 set_on(On {
                     pin_dms: on.pin_dms && early_dm(),
+                    better_folders: on.better_folders && early_rail(),
                 });
                 format!("lists: {placed} placed and on before the client started")
             }
@@ -596,6 +608,7 @@ mod install {
         };
         On {
             pin_dms: config.is_enabled("pin_dms"),
+            better_folders: config.is_enabled("better_folders"),
         }
     }
 
@@ -624,6 +637,14 @@ mod install {
     ) -> Result<String, String> {
         let mut placed = Vec::new();
         let mut names = Vec::new();
+        if let Ok(found) = scan.rail_items_clone() {
+            // SAFETY: the unique match of the `rail_items_clone` locator in this image, the
+            // entry of that `to_vec` (pushes, `sub rsp`, `lea rbp`: no RIP-relative operand).
+            unsafe { prepare_rail_order(set, base + found.rva as usize) }
+                .map_err(|e| e.to_string())?;
+            placed.extend(early::placed_by(scan, RAIL_ITEMS_CLONE).map(|p| (RAIL_ITEMS_CLONE, p)));
+            names.push("rail");
+        }
         if let Ok(found) = scan.dm_list_ids() {
             // SAFETY: the unique match of the `dm_list_ids` locator in this image, the entry
             // of that function (`sub rsp`, `add rcx`, then a call: relocatable).
@@ -636,9 +657,15 @@ mod install {
             return Err("the locator did not match".into());
         }
         set.install_all().map_err(|e| e.to_string())?;
+        EARLY_RAIL.store(names.contains(&"rail"), Ordering::Release);
         EARLY_DM.store(names.contains(&"DM list"), Ordering::Release);
         let _ = PLACED.set(placed);
         Ok(names.join(" and "))
+    }
+
+    /// Whether the rail's detour went in from `DllMain`.
+    pub fn early_rail() -> bool {
+        EARLY_RAIL.load(Ordering::Acquire)
     }
 
     /// Whether the DM list's detour went in from `DllMain`.
@@ -663,6 +690,20 @@ mod install {
             .get()
             .and_then(|p| p.iter().find(|(n, _)| *n == name).map(|(_, p)| p));
         early::same_placement(sigs, structural, name, placed)
+    }
+
+    /// Prepares the rail's detour over the items' `to_vec` at `target`; it passes through until
+    /// [`enable`].
+    ///
+    /// # Safety
+    /// `target` must be the entry of that `to_vec`, located by its signature, with enough
+    /// relocatable bytes at its start.
+    pub unsafe fn prepare_rail_order(set: &mut HookSet, target: usize) -> Result<(), HookError> {
+        // SAFETY: forwarded from the caller's contract; `rail_clone` has the signature and ABI of
+        // the function it covers and passes `out` and a slice of the same items on.
+        let hook = unsafe { set.add(target as *const (), rail_clone as CloneFn as *const ()) }?;
+        RAIL_ORIGINAL.store(hook.original() as usize, Ordering::Release);
+        Ok(())
     }
 
     /// Prepares the DM list's detour over the ids function at `target`; it passes through until
@@ -733,6 +774,29 @@ mod install {
     // SAFETY: defined by the module assembly above; only its address is used, as a detour.
     unsafe extern "C" {
         fn phoecord_dm_sync_entry();
+    }
+
+    unsafe extern "C-unwind" fn rail_clone(out: usize, ptr: usize, len: usize) -> usize {
+        let copy = if on().better_folders && ptr != 0 && len <= MAX_ENTRIES {
+            std::panic::catch_unwind(|| {
+                // SAFETY: the client's slice of `len` rail items, alive for this call.
+                let items =
+                    unsafe { std::slice::from_raw_parts(ptr as *const u8, len * RAIL_ITEM) };
+                rail_order(items, on())
+            })
+            .ok()
+            .flatten()
+        } else {
+            None
+        };
+        let src = copy.as_ref().map_or(ptr, |c| c.as_ptr() as usize);
+        // SAFETY: the trampoline stored before install. `src` is the client's items or a byte
+        // copy of the same `len` items, which the clone reads only (bumping each server's `Arc`
+        // and copying each folder) and which lives until this returns.
+        unsafe {
+            let original: CloneFn = std::mem::transmute(RAIL_ORIGINAL.load(Ordering::Acquire));
+            original(out, src, len)
+        }
     }
 
     // `phoecord_dm_ids_exit`: calls the original with the registers it was entered with, then
@@ -931,7 +995,10 @@ mod tests {
     const STATE: usize = 0x4000;
     const ORIGINAL: [u64; 4] = [0x11, 0x22, 0x33, 0];
     const WORDS: usize = DM_ELEMENT / 8;
-    const PINS: On = On { pin_dms: true };
+    const PINS: On = On {
+        pin_dms: true,
+        better_folders: false,
+    };
 
     #[derive(Default)]
     struct Words(HashMap<usize, u64>);

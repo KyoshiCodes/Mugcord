@@ -173,6 +173,9 @@ pub struct Style {
     /// What does not fit scrolls up and down (`overflow-y: scroll`); the wheel moves it only on a
     /// block with an id ([`crate::hooks::element::Block::id`]), else it is only cut off.
     pub scroll_y: bool,
+    /// What does not fit scrolls sideways (`overflow-x: scroll`), the wheel too, on a block with an
+    /// id as with [`Style::scroll_y`]; what is too tall is cut off.
+    pub scroll_x: bool,
     /// What lies outside the block is not drawn, both ways (`overflow: clip`; P.85: the profile
     /// status bubble's tail circles, which stand out of the bubble).
     pub clip: bool,
@@ -190,6 +193,10 @@ pub struct Style {
     pub text_color: Option<Hsla>,
     /// In pixels, inherited by the text inside.
     pub text_size: Option<f32>,
+    /// The height of each line of the text inside, in pixels, inherited by it.
+    pub text_line: Option<f32>,
+    /// The text's weight (400 regular, 600 semibold), inherited by the text inside.
+    pub text_weight: Option<f32>,
     /// From 0 (invisible) to 1; inherited by everything inside (2.4.9's motion fades with it).
     pub opacity: Option<f32>,
     /// A line through the text inside, in the text's colour, 1 px.
@@ -205,7 +212,11 @@ pub struct Style {
     pub as_drawn: bool,
 }
 
+/// `Option<FontWeight>`, a `f32` as GPUI keeps it.
+const FONT_WEIGHT: usize = 0x30;
 const FONT_SIZE: usize = 0x38;
+/// `Option<DefiniteLength>`: the height of a line (`StyleOffsets::line_height`).
+const LINE_HEIGHT: usize = 0x58;
 const TEXT_COLOR: usize = 0x88;
 const GROW: usize = 0xf0;
 const SHRINK: usize = 0xf8;
@@ -251,6 +262,7 @@ const MARGIN: [usize; 4] = [0x218, 0x220, 0x228, 0x230];
 /// (found live with the heights above).
 const OVERFLOW_Y: usize = 0x271;
 const SCROLL: u8 = 3;
+const HIDDEN: u8 = 2;
 /// `overflow.x`, and `Overflow::Clip` (GPUI's `Visible`, `Clip`, `Hidden`, `Scroll`).
 const OVERFLOW_X: usize = 0x270;
 const CLIP: u8 = 1;
@@ -270,6 +282,7 @@ pub fn moved(at: &StyleOffsets) -> Option<String> {
     let single = [
         ("whole size", Some(at.bytes), SIZE),
         ("font size", Some(at.font_size), FONT_SIZE),
+        ("font weight", at.font_weight, FONT_WEIGHT),
         ("text colour", Some(at.text_color), TEXT_COLOR),
         ("flex grow", at.flex_grow, GROW),
         ("flex shrink", Some(at.flex_shrink), SHRINK),
@@ -312,6 +325,9 @@ pub fn moved(at: &StyleOffsets) -> Option<String> {
         .map(|(name, at, ours)| format!("the style's {name} is {at:#x}, PhoeCord's is {ours:#x}"))
 }
 
+/// `Option<WhiteSpace>`, one byte (`StyleOffsets::white_space`); `Nowrap` is 1.
+const WHITE_SPACE: usize = 0xcd;
+const NOWRAP: u8 = 1;
 const FLEX: u8 = 1;
 const WRAPPING: u8 = 1;
 const POINTING: u8 = 5;
@@ -452,6 +468,10 @@ impl Style {
         fields.extend(self.min_height.map(|h| length(MIN_HEIGHT, h)));
         fields.extend(self.max_width.map(|w| length(MAX_WIDTH, w)));
         fields.extend(self.max_height.map(|h| length(MAX_HEIGHT, h)));
+        if self.scroll_x {
+            fields.push(byte(OVERFLOW_X, SCROLL));
+            fields.push(byte(OVERFLOW_Y, HIDDEN));
+        }
         if self.scroll_y {
             fields.push(byte(OVERFLOW_Y, SCROLL));
         }
@@ -502,6 +522,14 @@ impl Style {
             self.text_size
                 .map(|px| absolute(FONT_SIZE, NO_ABSOLUTE, px)),
         );
+        fields.extend(
+            self.text_line
+                .map(|px| absolute(LINE_HEIGHT, NO_DEFINITE, px)),
+        );
+        fields.extend(
+            self.text_weight
+                .map(|w| words(FONT_WEIGHT, NONE, SOME, &[w])),
+        );
         fields
     }
 }
@@ -544,6 +572,16 @@ pub unsafe fn write(into: *mut u8, style: &Style) -> bool {
         }
     }
     true
+}
+
+/// Keeps the text inside on one line (`white-space: nowrap`). Apart from [`write()`]: what this
+/// client leaves in an unset one is not known, and a byte of plain data is safe to set over it.
+///
+/// # Safety
+/// As [`write()`].
+pub unsafe fn set_nowrap(into: *mut u8) {
+    // SAFETY: inside the style, by the caller's contract.
+    unsafe { into.add(WHITE_SPACE).write(NOWRAP) };
 }
 
 /// Whether the `StyleRefinement` at `from` sets a text colour of its own.
@@ -605,6 +643,16 @@ fn describe_length(bytes: &[u8], at: usize) -> String {
     }
 }
 
+/// The width a style sets in pixels; `None` for another unit or none.
+pub fn width_in(style: &[u8]) -> Option<f32> {
+    let word = |at: usize| Some(u32::from_le_bytes(style.get(at..at + 4)?.try_into().ok()?));
+    let value = f32::from_bits(word(WIDTH + 4)?);
+    match word(WIDTH)? {
+        PIXELS => Some(value),
+        REMS => Some(value * ZOOM_REM),
+        _ => None,
+    }
+}
 /// The layout fields of the `StyleRefinement` read into `bytes`, as one line for the log
 /// (SpotifyControls: which element the card went above): position, display and direction,
 /// insets (top right bottom left), width, height, margins and grow.
@@ -681,6 +729,12 @@ pub(crate) mod stand_in {
             .then(|| float_at(style, BACKGROUND_COLOR + 12))
     }
 
+    /// A style's right padding in pixels at 100 % zoom, if it is set.
+    pub fn padding_right(style: &[u8]) -> Option<f32> {
+        (word_at(style, PADDING[1]) != NO_DEFINITE)
+            .then(|| float_at(style, PADDING[1] + 4) * ZOOM_REM)
+    }
+
     /// A style's left padding in pixels at 100 % zoom, if it is set.
     pub fn padding_left(style: &[u8]) -> Option<f32> {
         (word_at(style, PADDING[3]) != NO_DEFINITE)
@@ -694,7 +748,7 @@ pub(crate) mod stand_in {
             // SAFETY: every offset below is inside the style.
             unsafe { at.add(offset).cast::<u32>().write_unaligned(value) }
         };
-        for offset in PADDING.into_iter().chain(GAPS) {
+        for offset in PADDING.into_iter().chain(GAPS).chain([LINE_HEIGHT]) {
             word(offset, NO_DEFINITE);
         }
         for offset in MARGIN
@@ -809,12 +863,15 @@ mod tests {
             max_width: Some(Length::Fraction(0.8)),
             max_height: Some(Length::Fraction(0.9)),
             scroll_y: true,
+            scroll_x: false,
             clip: false,
             background: Some(color),
             border: Some(Border { width: 1.5, color }),
             radius: Some(12.0),
             text_color: Some(color),
             text_size: Some(14.0),
+            text_line: Some(16.0),
+            text_weight: Some(600.0),
             opacity: Some(0.25),
             strike: false,
             pointer: true,
@@ -823,6 +880,26 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_width_is_read_back_in_pixels_only() {
+        for (width, read) in [
+            (Some(Length::Px(406.0)), Some(406.0)),
+            (Some(Length::Dpx(406.0)), Some(406.0)),
+            (Some(Length::Fraction(1.0)), None),
+            (Some(Length::Auto), None),
+            (None, None),
+        ] {
+            let mut style = fresh();
+            let wide = Style {
+                width,
+                ..Style::default()
+            };
+            // SAFETY: a stand-in `StyleRefinement`.
+            assert!(unsafe { write(style.0.as_mut_ptr(), &wide) });
+            assert_eq!(width_in(&style.0), read, "{width:?}");
+        }
+        assert_eq!(width_in(&[]), None);
+    }
     #[test]
     fn a_hairline_and_sizes_as_drawn_do_not_follow_the_zoom() {
         let color = Hsla::rgb(0, 1.0);
@@ -854,6 +931,18 @@ mod tests {
         for (at, value) in [(RADII[0], 8.0), (MARGIN[0], 2.0)] {
             assert_eq!((word(&style, at), float(&style, at + 4)), (0, value));
         }
+    }
+
+    #[test]
+    fn scroll_x_scrolls_sideways_only() {
+        let mut style = fresh();
+        let wanted = Style {
+            scroll_x: true,
+            ..Style::default()
+        };
+        // SAFETY: a stand-in `StyleRefinement`.
+        assert!(unsafe { write(style.0.as_mut_ptr(), &wanted) });
+        assert_eq!([style.0[OVERFLOW_X], style.0[OVERFLOW_Y]], [SCROLL, HIDDEN]);
     }
 
     #[test]
@@ -900,6 +989,7 @@ mod tests {
             (0x130, 1, 0.75),
             (0x148, 1, 0.75),
             (FONT_SIZE, 1, 0.875),
+            (FONT_WEIGHT, 1, 600.0),
         ] {
             assert_eq!(
                 (word(&style, at), float(&style, at + 4)),

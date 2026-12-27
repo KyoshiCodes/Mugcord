@@ -46,6 +46,8 @@ extern "C" fn init() {
 }
 
 fn constructor() {
+    // Safe mode: before anything reads the config.
+    crate::safe_mode::enter_from_env();
     let exe = std::fs::read_link("/proc/self/exe").ok();
     let name = exe
         .as_deref()
@@ -126,6 +128,7 @@ fn worker(gate_only: bool, launched: Option<Launched>) {
              as everything else, not a separate early hook; a full start",
         );
     }
+    crate::ui::safe_mode::start(&log);
     crate::voice_flow::start(&log, false);
     if let Some(r) = analyze(&log, launched.as_ref()) {
         report_to_proxy(&log, &r);
@@ -177,6 +180,7 @@ fn analyze(log: &Logger, launched: Option<&Launched>) -> Option<Report> {
     let access = s.targets.clone();
     crate::structural::set_current(s, &build);
     patch_access(log, running.bias, &access);
+    message_alerts(log, running.bias, &access);
     middle_paste(log, running.bias, &access);
     let (text_rva, text) = match running.code() {
         Ok(c) => c,
@@ -228,6 +232,11 @@ fn analyze(log: &Logger, launched: Option<&Launched>) -> Option<Report> {
         }
         crate::hooks::element_ids::start(log, running.bias, len, v.file_version.clone());
         crate::hooks::element_rules::start(log, running.bias, len);
+        crate::hooks::icon_pack::start(log, running.bias);
+    }
+    // AlwaysTrust's checks, each located on its own.
+    if !crate::hooks::skip::skipped("behaviour") {
+        crate::worker::install_behaviour_patches(log, &scan, running.bias);
     }
     let ui = install_ui(log, &scan, running.bias);
     Some(Report {
@@ -256,8 +265,8 @@ fn access_gate_enabled() -> bool {
 /// - `ClientAccessGate`'s read to [`phoecord_sigs::locate::X86_NO_GATE`] (`mov al, 2; ret`), so the
 ///   path always sees "no gate";
 /// - `client_access::enforced` to [`phoecord_sigs::locate::X86_RETURN_FALSE`] (`xor eax, eax;
-///   ret`), so a gated account past the screen still gets its message alerts, which that function
-///   drops while it is true.
+///   ret`), so what asks it takes a gated account past the screen for one with access. The
+///   message alerts' hold has that read inlined and is [`message_alerts`]'s.
 ///
 /// Both are whole-function overwrites, not detours: each reads no argument and its result is all
 /// its caller sees, so a self-contained constant is a complete stand-in. The sign-in path re-reads
@@ -284,6 +293,31 @@ fn patch_access(log: &Logger, base: usize, targets: &phoecord_sigs::targets::Tar
         &targets.access_enforced,
         &X86_RETURN_FALSE,
     );
+}
+
+/// Lets message alerts through on an account the client holds them back for
+/// (`hooks::message_alerts`, #1096), as on Windows. `[phoenix] access_gate = false` leaves the
+/// client's answer; so does a build where the hold is not found.
+#[cfg(target_arch = "x86_64")]
+fn message_alerts(log: &Logger, base: usize, targets: &phoecord_sigs::targets::Targets) {
+    use crate::hooks::message_alerts;
+    if !access_gate_enabled() || crate::hooks::skip::skipped("message_alerts") {
+        return log.log("message_alerts: left as they are (access_gate = false or PHOECORD_SKIP)");
+    }
+    let rva = match &targets.alert_hold {
+        Ok(rva) => *rva,
+        Err(e) => return log.log(&format!("message_alerts: off (not found: {e})")),
+    };
+    let installed = match crate::hook::global().lock() {
+        // SAFETY: `base + rva` is the unique match of the structural locator in this image: the
+        // access module's function in the client's table of "are alerts held?" functions.
+        Ok(mut set) => set.install_new(|set| unsafe { message_alerts::prepare(set, base + rva) }),
+        Err(_) => return log.log("message_alerts: off (hook set poisoned)"),
+    };
+    log.log(&match installed {
+        Ok(()) => format!("message_alerts: hook in at rva {rva:#x}, held alerts are let through"),
+        Err(e) => format!("message_alerts: off (rva {rva:#x}: {e})"),
+    });
 }
 
 /// NoMiddleClickPaste (P.38), when the user switched it on: with `pasteScope = "always"`
@@ -405,6 +439,10 @@ fn install_ui(log: &Logger, scan: &crate::found::Scan<'_>, base: usize) -> bool 
     if unsafe { crate::hooks::reaction_nodes::prepare(log, &mut set, scan, base) } {
         views.push("reaction_nodes");
     }
+    if voice_marks(log, &mut set, scan, base) {
+        views.push("voice_user_row");
+    }
+    views.extend(voice_colours(log, &mut set, base));
     let theme = if crate::hooks::skip::skipped("theme") {
         None
     } else {
@@ -458,11 +496,16 @@ fn install_ui(log: &Logger, scan: &crate::found::Scan<'_>, base: usize) -> bool 
             }
             if !views.is_empty() {
                 log.log(&format!("view wrap: on ({})", views.join(", ")));
+                if views.contains(&"server_list") {
+                    crate::hooks::server_row::installed(log);
+                    crate::hooks::server_row::report(log);
+                }
             }
             if views.contains(&"hover_bar") {
-                crate::ui::row_ui::set_native_translate(true);
-                log.log("hover bar: Translate button on");
+                crate::hooks::toolbar::activate();
             }
+            #[cfg(target_arch = "x86_64")]
+            crate::hooks::collapsible_ui::widths_installed();
             // A plugin may open a window only once the root view's render is wrapped.
             if views.contains(&crate::found::View::App.signature()) {
                 crate::ui::modal::set_available(true);
@@ -537,6 +580,123 @@ fn install_ui(log: &Logger, scan: &crate::found::Scan<'_>, base: usize) -> bool 
             false
         }
     }
+}
+
+/// FakeDeafen's marks on your own voice row (P.98), prepared in `set`: wherever the row builder and
+/// the flags in its record are found, whether the plugin is on or not, as it is switched on without
+/// a restart.
+fn voice_marks(
+    log: &Logger,
+    set: &mut crate::hook::HookSet,
+    scan: &crate::found::Scan<'_>,
+    base: usize,
+) -> bool {
+    use crate::hooks::{voice_mark, voice_user_row};
+    if crate::hooks::skip::skipped("voice_mark") {
+        return false;
+    }
+    let off = |why: &str| {
+        log.log(&format!(
+            "fake deafen: no marks on your own voice row ({why})"
+        ));
+        false
+    };
+    let (row, flags) = match voice_mark::locate(scan, base) {
+        Ok(found) => found,
+        Err(why) => return off(&why),
+    };
+    let out: crate::hooks::guard::LogFn =
+        std::sync::Arc::new(|line: &str| Logger::from_env().log(line));
+    // SAFETY: `row` is the unique match of the row builder's locator in this image, which checked
+    // where its record keeps the user and that it takes no more than the hook passes on.
+    if let Err(e) = unsafe { voice_user_row::install(set, row) } {
+        return off(&e.to_string());
+    }
+    if !voice_user_row::add(Box::new(voice_mark::Marks::new(flags, out))) {
+        return off("no room in the voice row's hook");
+    }
+    log.log(&format!(
+        "fake deafen: marks on your own voice row prepared (mute +{:#x}, deafen +{:#x})",
+        flags.self_mute, flags.self_deaf
+    ));
+    // Discord's new channel list makes its rows elsewhere, out of the same record.
+    let list = match crate::structural::layouts().map(|l| &l.voice_list_row) {
+        // SAFETY: the unique match of that function's locator in this image, which checked that it
+        // takes what the hook passes on.
+        Some(Ok(rva)) => {
+            unsafe { voice_user_row::install_list(set, base + rva) }.map_err(|e| e.to_string())
+        }
+        miss => Err(miss
+            .and_then(|m| m.as_ref().err())
+            .map_or("no structural layouts", String::as_str)
+            .to_owned()),
+    };
+    log.log(&match list {
+        Ok(()) => "fake deafen: marks in the new channel list prepared".to_owned(),
+        Err(why) => format!("fake deafen: no marks in the new channel list ({why})"),
+    });
+    true
+}
+
+/// RoleColorEverywhere's voice users (P.97), prepared in `set` when the user switched the plugin on
+/// with `voiceUsers`, as on Windows: the classic channel list's rows and the new one's names, each
+/// on its own. The names of those prepared.
+fn voice_colours(log: &Logger, set: &mut crate::hook::HookSet, base: usize) -> Vec<&'static str> {
+    use crate::hooks::{voice_name_view, voice_user_color};
+    use phoecord_transport::config::{Config, Paths};
+    let paths = Paths::resolve();
+    let on = paths.config.is_file()
+        && Config::load(&paths.config).is_ok_and(|cfg| {
+            cfg.is_enabled("role_color_everywhere")
+                && crate::worker::plugin_flag(&cfg, "role_color_everywhere", "voiceUsers", true)
+        });
+    if !on {
+        return Vec::new();
+    }
+    if crate::hooks::skip::skipped("voice_colours") {
+        log.log("role colours: no voice users (PHOECORD_SKIP)");
+        return Vec::new();
+    }
+    let Some(targets) = crate::structural::current().map(|s| &s.targets) else {
+        log.log("role colours: no voice users (no structural locators on this build)");
+        return Vec::new();
+    };
+    let out: crate::hooks::guard::LogFn =
+        std::sync::Arc::new(|line: &str| Logger::from_env().log(line));
+    let mut on = Vec::new();
+    let mut say = |id: &'static str, prepared: Result<(), String>| match prepared {
+        Ok(()) => {
+            log.log(&format!("{id}: prepared"));
+            on.push(id);
+        }
+        Err(why) => log.log(&format!("{id}: off ({why})")),
+    };
+    let row = targets.voice_user_row.clone().and_then(|v| {
+        // SAFETY: the row builder and its theme lookup are the matches of the structural locator
+        // in this image, with the arguments and the palette offset it read.
+        unsafe {
+            voice_user_color::prepare(
+                set,
+                base + v.builder,
+                base + v.theme,
+                v.args,
+                v.name_at,
+                out.clone(),
+            )
+        }
+        .map_err(|e| e.to_string())
+    });
+    say(voice_user_color::ID, row);
+    let view = targets.voice_name_view.clone().and_then(|v| {
+        // SAFETY: the render and its theme lookup are the matches of the structural locator in
+        // this image, which checked the arguments, the ids and the palette offset there.
+        unsafe {
+            voice_name_view::prepare(set, base + v.render, base + v.theme, v.name_at, out.clone())
+        }
+        .map_err(|e| e.to_string())
+    });
+    say(voice_name_view::ID, view);
+    on
 }
 
 /// Which network entry points this build has, as on Windows (`entry::report_network_plan`).

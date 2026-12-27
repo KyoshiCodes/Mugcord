@@ -2,7 +2,7 @@
 //!
 //! Lookup order for a key: requested language, then English, then the key itself
 //! (a missing key is logged once). Other crates keep their own strings in
-//! `crates/<crate>/i18n/{en,ru}/main.ftl`; `scripts/check_i18n.py` keeps the two in sync.
+//! `crates/<crate>/i18n/<lang>/main.ftl`; `scripts/check_i18n.py` keeps translations in sync.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, RwLock};
@@ -17,13 +17,15 @@ const EN: &str = include_str!("../i18n/en/main.ftl");
 const RU: &str = include_str!("../i18n/ru/main.ftl");
 const PL: &str = include_str!("../i18n/pl/main.ftl");
 const ES: &str = include_str!("../i18n/es/main.ftl");
+const TR: &str = include_str!("../i18n/tr/main.ftl");
+const ID: &str = include_str!("../i18n/id/main.ftl");
 
 type Bundle = FluentBundle<FluentResource>;
 
 /// Languages with a translation. English is the source and the fallback.
-pub const SUPPORTED: &[&str] = &["en", "ru", "pl", "es"];
+pub const SUPPORTED: &[&str] = &["en", "ru", "pl", "es", "tr", "id"];
 
-/// Detects the OS language and returns a supported code (`"en"`, `"ru"`, `"pl"`, `"es"`), or `None`
+/// Detects the OS language and returns a supported code (one of [`SUPPORTED`]), or `None`
 /// when the OS language is unknown or has no translation.
 pub fn detect_os_language() -> Option<String> {
     sys_locale::get_locale().and_then(|tag| normalize(&tag))
@@ -35,6 +37,13 @@ pub fn normalize(tag: &str) -> Option<String> {
     let id: LanguageIdentifier = tag.parse().ok()?;
     let lang = id.language.as_str();
     SUPPORTED.contains(&lang).then(|| lang.to_string())
+}
+
+/// `text` for a search that ignores case in every language: lower case, with Turkish `İ` and `ı`
+/// as a plain `i`. `str::to_lowercase` alone turns `İ` into `i` and a combining dot, so "ingilizce"
+/// would not find "İngilizce". Fold both the text and the query.
+pub fn fold(text: &str) -> String {
+    text.to_lowercase().replace('\u{307}', "").replace('ı', "i")
 }
 
 /// Where the language in effect came from.
@@ -129,7 +138,7 @@ impl Localizer {
         }
     }
 
-    /// The language in effect (`"en"`, `"ru"`, `"pl"` or `"es"`).
+    /// The language in effect (one of [`SUPPORTED`]).
     pub fn language(&self) -> &str {
         &self.lang
     }
@@ -265,6 +274,8 @@ fn source(code: &str) -> &'static str {
         "ru" => RU,
         "pl" => PL,
         "es" => ES,
+        "tr" => TR,
+        "id" => ID,
         _ => EN,
     }
 }
@@ -346,7 +357,28 @@ mod tests {
     fn region_and_posix_tags_normalize() {
         assert_eq!(Localizer::new("ru-RU").language(), "ru");
         assert_eq!(Localizer::new("ru_RU.UTF-8").language(), "ru");
+        assert_eq!(Localizer::new("tr_TR.UTF-8").language(), "tr");
+        assert_eq!(Localizer::new("id-ID").language(), "id");
+        assert_eq!(Localizer::new("id_ID.UTF-8").language(), "id");
         assert_eq!(normalize("de-DE"), None);
+    }
+
+    #[test]
+    fn indonesian_lookup_and_arguments() {
+        let l = Localizer::new("id");
+        assert_eq!(l.t("proxy-stopped"), "Proxy dihentikan.");
+        assert_eq!(
+            l.t_args("plugin-enabled", &args("Spoof")),
+            "Plugin Spoof diaktifkan."
+        );
+    }
+
+    #[test]
+    fn a_search_finds_turkish_text_in_any_case() {
+        assert!(fold("İngilizce").contains(&fold("ingilizce")));
+        assert!(fold("Bağlantı").contains(&fold("BAĞLANTI")));
+        assert!(fold("İzinler").contains(&fold("İZİN")));
+        assert_eq!(fold("Русский, Español"), "русский, español");
     }
 
     #[test]

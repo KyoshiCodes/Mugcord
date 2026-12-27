@@ -51,7 +51,7 @@ Ask: *"Could a program between the client and Discord do this by changing the tr
 | `FluxDispatcher` events (`MESSAGE_CREATE`, …) | `Event::Dispatch { name, payload, extra }` | same event names as the Gateway; `payload` is the whole frame `{op, t, s, d}`, read the data with `state::dispatch_data(payload)` (or `_mut` to rewrite) |
 | `MessageEvents.addPreSendListener` | `Event::RestRequest` on `POST /channels/{id}/messages` | edit `body["content"]`, return `Verdict::Changed` |
 | `MessageEvents.addPreEditListener` | `Event::RestRequest` on `PATCH /channels/{id}/messages/{mid}` | |
-| `RestAPI` calls you make | `host.rest(method, route, body)` (route is a plain path like `/channels/{id}/messages`) | rate-limited (5 per 5 s per plugin, 5/s overall, Discord's own limits honoured; a refusal says `retry in X s`, treat it like a 429); warn the user in the plugin's description if it does bulk work |
+| `RestAPI` calls you make | `host.rest(method, route, body)` (route is a plain path like `/channels/{id}/messages`) | rate-limited (5 per 5 s per plugin, 5/s overall; WhoReacted's reactor lookups have 3/s of their own, Discord's own limits honoured; a refusal says `retry in X s`, treat it like a 429); warn the user in the plugin's description if it does bulk work |
 | uploading a file (`sendMessage` with attachments, `CloudUpload`) | `host.rest_files("POST", "/channels/{id}/messages", payload, &[FilePart {..}])` | multipart like the client; same limits as `rest` |
 | `fetch` to an outside site | `host.fetch(request)` (HTTPS, 16 MB answer cap, no redirects followed) | the host must be listed under `fetch = [...]` in the manifest |
 | Gateway sends (presence, voice state) | `Event::Send { op, payload }`, `host.emit_send(op, payload)` | op 3 presence, op 4 voice state |
@@ -99,7 +99,7 @@ Which `Verdict` to return:
 
 A complete, tested example: [`examples/plugins/clear_urls/`](../examples/plugins/clear_urls/) (build and install steps in its README).
 
-Same logic, different packaging: a crate built for `wasm32-wasip2` against `wit/phoecord.wit` (with `phoecord-plugin-sdk`, as in [`examples/hello-plugin`](../examples/hello-plugin/), or with `wit-bindgen` directly; in TypeScript, [`examples/hello-plugin-ts`](../examples/hello-plugin-ts/) builds the component with `componentize-js`), plus a `plugin.toml` from [`_template/code/plugin.toml`](_template/code/plugin.toml) listing `events`, `rights` and `fetch` hosts. The host only delivers the events and allows the `Host` calls the manifest lists. Drop the `plugin.toml` + `plugin.wasm` into the `plugins/<id>/` data folder: a running proxy loads it within 2 seconds. Switch it on in the PhoeCord window or on PhoeCord's Plugins page in Discord, or with `[plugins.<id>] enabled = true` in `config.toml` (`phoecord enable` knows built-ins only).
+Same logic, different packaging: a crate built for `wasm32-wasip2` against `wit/phoecord.wit` (with `phoecord-plugin-sdk`, as in [`examples/hello-plugin`](../examples/hello-plugin/), or with `wit-bindgen` directly; in TypeScript, [`examples/hello-plugin-ts`](../examples/hello-plugin-ts/) builds the component with `componentize-js`), plus a `plugin.toml` from [`_template/code/plugin.toml`](_template/code/plugin.toml) listing `events`, `rights` and `fetch` hosts. The host only delivers the events and allows the `Host` calls the manifest lists. Drop the `plugin.toml` + `plugin.wasm` into the `plugins/<id>/` data folder: a running proxy loads it within 2 seconds (where PhoeCord runs inside Discord, restart Discord). Switch it on in the PhoeCord window or on PhoeCord's Plugins page in Discord, or with `[plugins.<id>] enabled = true` in `config.toml` (`phoecord enable` knows built-ins only).
 
 **Check:** the build passes and the proxy log shows the package loaded.
 
@@ -107,8 +107,8 @@ Same logic, different packaging: a crate built for `wasm32-wasip2` against `wit/
 
 Notification titles and bodies, `/phoecord` answers and anything else the user reads go through `host.t(key, args)` (WIT: `host.t`, no right needed). `args` are `(name, value)` string pairs for `{ $name }` placeholders; pass numbers as text and avoid plural forms in the message (write "Sessions: 3", not "3 sessions").
 
-- **Built-in plugin:** `crates/phoecord-plugins/i18n/en/<plugin_id>.ftl` and `.../ru/<plugin_id>.ftl` (one file per plugin: keys cannot clash and a plugin's strings are found in one place; `pl` and `es` are optional), plus a line for each file in `I18N` in `crates/phoecord-plugins/src/lib.rs`. `scripts/check_i18n.py` fails when a `ru` key or variable is missing or a file is not listed. The text of a `/phoecord` subcommand answer is built while the `commands` plugin runs, so its keys go to `commands.ftl`, prefixed with your plugin id.
-- **WASM package:** `plugins/<id>/i18n/<lang>.ftl` (`en`, `ru`, `pl`, `es`) next to `plugin.toml`; it is loaded with the package and reloaded when edited. A file over 256 KB is skipped and reported in the log. The installer window copies `i18n/<lang>.ftl` too (`<lang>` like `ru` or `pt-BR`, nothing deeper, at most 16 files of 256 KB).
+- **Built-in plugin:** `crates/phoecord-plugins/i18n/en/<plugin_id>.ftl` and `.../ru/<plugin_id>.ftl` (one file per plugin: keys cannot clash and a plugin's strings are found in one place; `pl`, `es`, `tr` and `id` are optional), plus a line for each file in `I18N` in `crates/phoecord-plugins/src/lib.rs`. `scripts/check_i18n.py` fails when a `ru` key or variable is missing or a file is not listed. Text built inside a `/phoecord` subcommand's body runs as the `commands` plugin, so those keys go to `commands.ftl`, prefixed with your plugin id. With `commands::kept_answer` your plugin builds the answer itself, so its keys stay in your own file.
+- **WASM package:** `plugins/<id>/i18n/<lang>.ftl` (`en`, `ru`, `pl`, `es`, `tr`, `id`) next to `plugin.toml`; it is loaded with the package and reloaded when edited. A file over 256 KB is skipped and reported in the log. The installer window copies `i18n/<lang>.ftl` too (`<lang>` like `ru` or `pt-BR`, nothing deeper, at most 16 files of 256 KB).
 - Lookup: the user's language, then your `en` file, then the key itself. English is the source: write `en` first and keep the key names `lower-case-with-hyphens`.
 - Text the *user* writes (templates, rules) stays theirs: translate only your defaults and titles.
 
@@ -151,6 +151,10 @@ What Vencord does by patching the client (a different badge, no animation, anoth
 4. Read at client start? Add the id to `AT_START` in `crates/phoecord-loader/src/ui/restart.rs`, so the Plugins page asks for a restart.
 
 How the hooks and locators work: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+### 3.6 On Android
+
+A built-in plugin does not come to Android by itself. A network plugin that needs nothing the bridge lacks (frames to the gateway, sending files) is added to `plugins()` in `crates/phoecord-loader-android/src/engine.rs`, with a test in `crates/phoecord-android-bridge/src/tests/plugins.rs`. What a plugin has there and what not: [`phase-5/ai/android-plugins.md`](phase-5/ai/android-plugins.md). For something on screen, read [`phase-5/ai/android-screens.md`](phase-5/ai/android-screens.md) first: the interface is not GPUI there, so no loader hook of the desktop works. WASM packages do not run on Android.
 
 ---
 
