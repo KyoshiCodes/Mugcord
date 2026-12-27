@@ -12,7 +12,7 @@
 //!
 //! `[plugins.collapsible_ui]`, off by default. One switch per part ([`Part::setting`]), on while
 //! it is hidden: the button and the keys write them, so what is hidden is kept over restarts and
-//! can be brought back from PhoeCord's window too. `showOnHover` (on): a hidden server or channel
+//! can be brought back from Mugcord's window too. `showOnHover` (on): a hidden server or channel
 //! list comes back while the pointer is at the window's left edge. One key per part
 //! ([`Part::key_setting`]) and `keyAll`, `ctrl+shift+b` for the channel list and empty else.
 
@@ -27,7 +27,7 @@ pub const PLUGIN_ID: &str = "collapsible_ui";
 pub const SHOW_ON_HOVER: &str = "showOnHover";
 /// The setting with the key that hides everything, or shows it when something is hidden.
 pub const KEY_ALL: &str = "keyAll";
-/// The channel list's key when the setting is not there: Discord and PhoeCord have nothing on it.
+/// The channel list's key when the setting is not there: Discord and Mugcord have nothing on it.
 pub const DEFAULT_CHANNELS_KEY: &str = "ctrl+shift+b";
 
 /// A part of the window that can be hidden.
@@ -38,7 +38,7 @@ pub enum Part {
     /// The member list, a DM's profile and the friends page's "Active Now".
     Members,
     UserPanel,
-    /// Gift, GIF, sticker, emoji and apps in the message box, and PhoeCord's own there.
+    /// Gift, GIF, sticker, emoji and apps in the message box, and Mugcord's own there.
     MessageButtons,
     /// Back, forward, inbox and help in the title bar.
     TitleButtons,

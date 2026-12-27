@@ -78,7 +78,7 @@ pub fn parse(text: &str) -> Option<File> {
     })
 }
 
-/// The status file in PhoeCord's data folder; `None` when there is none or it is unreadable.
+/// The status file in Mugcord's data folder; `None` when there is none or it is unreadable.
 pub fn read(data: &Path) -> Option<File> {
     parse(&std::fs::read_to_string(data.join(phoecord_bypass::STATUS_FILE)).ok()?)
 }
@@ -90,15 +90,15 @@ pub enum Shown {
     Off,
     /// The user's own `upstream` proxy wins.
     Upstream,
-    /// Not known yet: PhoeCord has not been looked for, or it runs and has not written a fresh
+    /// Not known yet: Mugcord has not been looked for, or it runs and has not written a fresh
     /// status.
     Unknown,
-    /// No PhoeCord runs.
+    /// No Mugcord runs.
     NotRunning,
     Live(File),
 }
 
-/// `proxy`: whether PhoeCord runs, `None` before the first look.
+/// `proxy`: whether Mugcord runs, `None` before the first look.
 pub fn shown(
     settings: &Settings,
     upstream: Option<&str>,
@@ -113,7 +113,7 @@ pub fn shown(
         return Shown::Upstream;
     }
     match (proxy, file) {
-        // A fresh file may be left by a PhoeCord that was closed a moment ago: look first.
+        // A fresh file may be left by a Mugcord that was closed a moment ago: look first.
         (None, _) => Shown::Unknown,
         (Some(false), _) => Shown::NotRunning,
         // `abs_diff`: a time in the future (the clock was set back) is as wrong as an old one.
@@ -164,7 +164,7 @@ pub fn words(s: &Shown, more: bool) -> Words {
         return w(Mood::Quiet, "gui-bypass-newer", "gui-bypass-newer-sub");
     };
     match phase {
-        // Switched on here a moment ago: PhoeCord has not read the config yet.
+        // Switched on here a moment ago: Mugcord has not read the config yet.
         Phase::Off => w(Mood::Busy, "gui-bypass-starting", "gui-bypass-starting-sub"),
         Phase::Checking if counts(f) => {
             w(Mood::Busy, "gui-bypass-checking", "gui-bypass-checking-of")
@@ -428,7 +428,7 @@ pub fn mode_when_on(s: &Settings) -> Mode {
 /// (`Config::save` writes the whole file anew and drops the user's comments.)
 pub fn write(path: &Path, change: impl FnOnce(&mut Settings)) -> Result<()> {
     use phoecord_proxy::config::Config;
-    // Creates the file first when there is none; refuses a file PhoeCord cannot read.
+    // Creates the file first when there is none; refuses a file Mugcord cannot read.
     let mut s = Config::load_or_init(path)?.bypass;
     change(&mut s);
     let text =

@@ -1,10 +1,10 @@
 //! The steps, in the order that loses nothing:
 //!
 //! 1. The originals: the copy kept on this computer, or else taken from the phone and kept.
-//! 2. They are looked through for what PhoeCord needs (`phoecord-android-check`, 5.4.6): a Discord
+//! 2. They are looked through for what Mugcord needs (`phoecord-android-check`, 5.4.6): a Discord
 //!    it does not fit stops here, before the phone gets anything. Then they are patched and signed
 //!    with the user's key.
-//! 3. The phone gets them and tries to install over the Discord it has. With PhoeCord's copy of
+//! 3. The phone gets them and tries to install over the Discord it has. With Mugcord's copy of
 //!    the same key that is the whole update. With Discord's own the phone refuses because of the
 //!    key, and only because of it: whatever else it may have against these APKs or this
 //!    computer comes out here, while Discord is still in place.
@@ -13,7 +13,7 @@
 //!
 //! Two things begin elsewhere and then go the same way:
 //!
-//! - A newer Discord for a phone with PhoeCord ([`Installer::update_from`]): step 1 takes the
+//! - A newer Discord for a phone with Mugcord ([`Installer::update_from`]): step 1 takes the
 //!   originals from the user's files, which are checked first (`crate::files`).
 //! - The original Discord back ([`Installer::restore`]): the kept original in place of the patched
 //!   APKs. The phone refuses it because of the key, as in step 3, and step 4 is the same.
@@ -80,7 +80,7 @@ pub struct Look {
 pub enum Discord {
     Installed {
         version: Version,
-        /// It has PhoeCord already.
+        /// It has Mugcord already.
         patched: bool,
     },
     /// It was removed and what was to take its place did not get in: the original to go on with,
@@ -89,7 +89,7 @@ pub enum Discord {
     Missing,
 }
 
-/// How well PhoeCord fits a Discord which it fits.
+/// How well Mugcord fits a Discord which it fits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fit {
     /// It was seen working on this version (`signatures/android-tried.txt`).
@@ -107,7 +107,7 @@ pub enum Step {
     Reading,
     /// And looked at; APKs, not bytes.
     Checking { done: usize, total: usize },
-    /// Whether PhoeCord fits this Discord is being looked at.
+    /// Whether Mugcord fits this Discord is being looked at.
     Fitting,
     /// It does. The work goes on.
     Fits(Fit),
@@ -230,7 +230,7 @@ impl Ready {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Put {
     #[default]
-    PhoeCord,
+    Mugcord,
     /// Discord as it was.
     Original,
 }
@@ -261,7 +261,7 @@ impl Seen {
         Ok((now, installed))
     }
 
-    /// The same for what is only done to a Discord with PhoeCord.
+    /// The same for what is only done to a Discord with Mugcord.
     fn patched(self) -> Result<(Now, Installed), Problem> {
         let (now, installed) = self.installed()?;
         if installed.patched {
@@ -379,7 +379,7 @@ impl Installer {
     }
 
     /// Steps 1 to 3 with a newer Discord, or the same one, from files on this computer, for a
-    /// phone that has PhoeCord already.
+    /// phone that has Mugcord already.
     pub fn update_from(
         &self,
         phone: &mut dyn Phone,
@@ -444,7 +444,7 @@ impl Installer {
         }
     }
 
-    /// The kept original of a Discord with PhoeCord: the one this phone was given, or else any
+    /// The kept original of a Discord with Mugcord: the one this phone was given, or else any
     /// that is Discord's own. Never one the user agreed to for another phone.
     fn original_of(&self, now: &Now, installed: &Installed) -> Result<Kept, Problem> {
         let store = self.store();
@@ -478,14 +478,14 @@ impl Installer {
             is_discords: self.is_discords(&original),
             now,
             original,
-            put: Put::PhoeCord,
+            put: Put::Mugcord,
             apks,
             _dir: Some(Arc::new(dir)),
         };
         self.offer(phone, ready, run)
     }
 
-    /// Discord's own copy in place of the one with PhoeCord: all there is to it before the user
+    /// Discord's own copy in place of the one with Mugcord: all there is to it before the user
     /// has to agree.
     pub fn restore(&self, phone: &mut dyn Phone, run: &mut Run<'_>) -> Result<Outcome, Problem> {
         let (now, installed) = self.see(phone, run.cancel)?.patched()?;
@@ -536,7 +536,7 @@ impl Installer {
                     .is_ok_and(|(now, installed)| {
                         now.phone == ready.now.phone
                             && now.paths != ready.now.paths
-                            && now.patched == (ready.put == Put::PhoeCord)
+                            && now.patched == (ready.put == Put::Mugcord)
                             && installed.is_from(&ready.original)
                     });
                 if went {
@@ -544,7 +544,7 @@ impl Installer {
                     Ok(Outcome::Installed)
                 } else {
                     // If it does it later, `see` finds here which original it has.
-                    if ready.put == Put::PhoeCord {
+                    if ready.put == Put::Mugcord {
                         let (id, was) = (&ready.now.phone, &ready.now.paths);
                         let _ = self
                             .store()
@@ -561,14 +561,14 @@ impl Installer {
     fn settled(&self, ready: &Ready) {
         let store = self.store();
         match ready.put {
-            Put::PhoeCord
+            Put::Mugcord
                 if store
                     .set_original(&ready.now.phone, &ready.original)
                     .is_err() =>
             {
                 return;
             }
-            Put::PhoeCord => {}
+            Put::Mugcord => {}
             Put::Original => store.clear_original(&ready.now.phone),
         }
         store.clear_waiting(&ready.now.phone);
@@ -683,7 +683,7 @@ impl Installer {
         let mut work = None;
         let apks = match put {
             Put::Original => original.apks(),
-            Put::PhoeCord => {
+            Put::Mugcord => {
                 let loader = self.read_loader().map_err(gone)?;
                 let (dir, apks) = self.patch(&original, &loader, run).map_err(gone)?;
                 work = Some(dir);
@@ -699,7 +699,7 @@ impl Installer {
         answer.map_err(not_in).map_err(gone)?;
         match put {
             // Without this note it is only found by its version later.
-            Put::PhoeCord => {
+            Put::Mugcord => {
                 let _ = store.set_original(&seen.phone, &original);
             }
             Put::Original => store.clear_original(&seen.phone),
@@ -712,7 +712,7 @@ impl Installer {
         fs::read(&self.loader).map_err(|_| Problem::NoLoader(self.loader.clone()))
     }
 
-    /// Step 1 for a Discord without PhoeCord.
+    /// Step 1 for a Discord without Mugcord.
     fn copy(
         &self,
         phone: &mut dyn Phone,

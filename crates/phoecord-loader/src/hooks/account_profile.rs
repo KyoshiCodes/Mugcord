@@ -6,7 +6,7 @@
 //! your own profile popout for the server that is open (the account profile on Home), and with
 //! "prioritize server profile" a left press does too.
 //!
-//! **The press.** An empty `div` of PhoeCord's is pinned over the avatar and name, with one
+//! **The press.** An empty `div` of Mugcord's is pinned over the avatar and name, with one
 //! mouse-down listener of its own. It does not block the pointer, so hover and clicks reach the
 //! panel under it; only the press it takes is stopped from going further.
 //!
@@ -84,7 +84,7 @@ pub struct Client {
 /// [`Ask::own_user`].
 pub type Choose = dyn Fn(Option<u64>, Option<u64>) -> Option<(u64, &'static str)> + Send + Sync;
 
-/// What the surface asks PhoeCord.
+/// What the surface asks Mugcord.
 pub struct Ask {
     pub enabled: Box<dyn Fn() -> bool + Send + Sync>,
     pub left_too: Box<dyn Fn() -> bool + Send + Sync>,

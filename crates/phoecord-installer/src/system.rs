@@ -30,7 +30,7 @@ impl Os {
 #[derive(Clone, Debug)]
 pub struct Env {
     pub os: Os,
-    /// PhoeCord's data folder (`ca.pem`, `ca.key`, `install.log`).
+    /// Mugcord's data folder (`ca.pem`, `ca.key`, `install.log`).
     pub data_dir: PathBuf,
     /// The user's home folder (macOS LaunchAgents live under it).
     pub home: PathBuf,
@@ -114,7 +114,7 @@ pub trait System {
     fn systemd_disable(&self, unit: &str) -> Result<()>;
     /// Linux: `systemctl --user restart <unit>` (starts it when it does not run).
     fn systemd_restart(&self, unit: &str) -> Result<()>;
-    /// Stop the PhoeCord proxy processes (`<exe> run` or `<exe> launch ...`) of the binaries in
+    /// Stop the Mugcord proxy processes (`<exe> run` or `<exe> launch ...`) of the binaries in
     /// `exes`, except the calling process. Returns the process ids stopped; none running is `Ok([])`.
     fn stop_proxies(&self, exes: &[PathBuf]) -> Result<Vec<u32>>;
     /// Windows: stop what reads Discord ahead of its next start ([`crate::warm`]): `warm-client` of

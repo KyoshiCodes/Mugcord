@@ -1,19 +1,19 @@
-//! Open Discord through PhoeCord at sign-in (Windows).
+//! Open Discord through Mugcord at sign-in (Windows).
 //!
 //! Discord's own installer adds `Discord`, `DiscordCanary`, `DiscordPTB` or `DiscordDevelopment`
 //! to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (`Update.exe --processStart ...`), so at
-//! sign-in the plain client starts, without PhoeCord. With this option on:
+//! sign-in the plain client starts, without Mugcord. With this option on:
 //!
-//! * PhoeCord writes its own Run value ([`VALUE_NAME`]) that runs the command of the "Discord
+//! * Mugcord writes its own Run value ([`VALUE_NAME`]) that runs the command of the "Discord
 //!   (PhoeCord)" shortcut for the picked install;
 //! * Discord's own Run values are removed, each one logged as a [`Step::DiscordRunKeyRemoved`], and
 //!   Discord's `OPEN_ON_STARTUP` in its `settings.json` is set to `false` (logged too), because
 //!   Discord writes its Run value again whenever that setting is on;
 //! * Task Manager's "disabled" state of Discord's entry (`...\Explorer\StartupApproved\Run`, first
-//!   byte `03`) is carried over: PhoeCord's value gets the same 12 bytes (logged as a
+//!   byte `03`) is carried over: Mugcord's value gets the same 12 bytes (logged as a
 //!   [`Step::DiscordRunKeyDisabledKept`]), so a start-up entry the user switched off stays off;
 //! * turning the option off, and `uninstall`, put every removed value and setting back exactly
-//!   (Discord's `StartupApproved` state too) and drop PhoeCord's own state;
+//!   (Discord's `StartupApproved` state too) and drop Mugcord's own state;
 //! * `phoecord run` and `phoecord launch` call [`enforce`], which takes a value that came back away
 //!   again.
 //!
@@ -31,7 +31,7 @@ use crate::system::{Env, Os, System, bytes_of, hex_of};
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 
-/// PhoeCord's Run value.
+/// Mugcord's Run value.
 pub const VALUE_NAME: &str = "PhoeCord Discord";
 /// The Run values Discord's own clients write.
 pub const DISCORD_VALUES: [&str; 4] = [
@@ -61,12 +61,12 @@ pub enum Outcome {
     OptedOut,
     /// Portable mode: the PC's Run key and Discord's settings are never touched.
     Portable,
-    /// The option is on: PhoeCord's value is written; these are the names of Discord's own Run
+    /// The option is on: Mugcord's value is written; these are the names of Discord's own Run
     /// values taken away now.
     Enabled { removed: Vec<String> },
 }
 
-/// The command PhoeCord's Run value runs: `"<phoecord.exe>" launch --channel <c>`, plus
+/// The command Mugcord's Run value runs: `"<phoecord.exe>" launch --channel <c>`, plus
 /// `--client "<folder>"` for an install that is not the first of its channel. Exactly what the
 /// "Discord (PhoeCord)" shortcut runs.
 #[must_use]
@@ -103,7 +103,7 @@ pub fn is_disabled_state(bytes: &[u8]) -> bool {
     bytes.first().is_some_and(|b| b & 1 == 1)
 }
 
-/// The Run value of Discord's own that `channel`'s PhoeCord entry replaces. Phoenix has none of its
+/// The Run value of Discord's own that `channel`'s Mugcord entry replaces. Phoenix has none of its
 /// own: the plain Discord's entry is what it replaces.
 #[must_use]
 pub fn own_value_of(channel: Channel) -> &'static str {
@@ -114,7 +114,7 @@ pub fn own_value_of(channel: Channel) -> &'static str {
     }
 }
 
-/// The state PhoeCord's entry for `channel` inherits: the disabled state of the Discord value it
+/// The state Mugcord's entry for `channel` inherits: the disabled state of the Discord value it
 /// replaces, among `removed` (name, its `StartupApproved` bytes). `None` when that entry was
 /// enabled or had no state.
 #[must_use]
@@ -133,7 +133,7 @@ fn approved_of(list: &[(String, Vec<u8>)], name: &str) -> Option<Vec<u8>> {
         .map(|(_, b)| b.clone())
 }
 
-/// Did the user switch PhoeCord's entry off in Task Manager? A failed read says no.
+/// Did the user switch Mugcord's entry off in Task Manager? A failed read says no.
 #[must_use]
 pub fn disabled_in_task_manager(env: &Env, sys: &dyn System) -> bool {
     env.os == Os::Windows
@@ -244,7 +244,7 @@ pub fn set_opted_out(env: &Env, off: bool) -> Result<()> {
     Ok(())
 }
 
-/// Is PhoeCord's Run value in place (the install log says so)?
+/// Is Mugcord's Run value in place (the install log says so)?
 #[must_use]
 pub fn is_on(env: &Env) -> bool {
     env.os == Os::Windows
@@ -254,7 +254,7 @@ pub fn is_on(env: &Env) -> bool {
         })
 }
 
-/// The command PhoeCord's Run value runs now, from the install log; `None` when the option is off.
+/// The command Mugcord's Run value runs now, from the install log; `None` when the option is off.
 #[must_use]
 pub fn current_command(env: &Env) -> Option<String> {
     InstallLog::in_dir(&env.data_dir)
@@ -274,14 +274,14 @@ pub fn default_target(listed: &[Client]) -> Option<Target> {
     listed.first().map(|c| Target::of(listed, c))
 }
 
-/// Turn the option on for `t`: write PhoeCord's Run value and take Discord's own away. Safe to
+/// Turn the option on for `t`: write Mugcord's Run value and take Discord's own away. Safe to
 /// repeat. Does nothing (and says so) when the user turned the option off.
 pub fn enable(env: &Env, sys: &dyn System, log: &InstallLog, t: &Target) -> Result<Outcome> {
     enable_with(env, sys, log, t, true)
 }
 
 /// Like [`enable`], for the user asking for it just now (the Settings switch, `phoecord autostart
-/// discord on`): a "disabled" state in Task Manager is not carried over, and PhoeCord's own one is
+/// discord on`): a "disabled" state in Task Manager is not carried over, and Mugcord's own one is
 /// cleared, so the entry really is on.
 pub fn enable_explicit(
     env: &Env,
@@ -344,7 +344,7 @@ fn enable_with(
             sys.startup_approved_set(VALUE_NAME, &bytes)?;
         }
     } else {
-        // Explicit "on": whatever Task Manager state PhoeCord's entry has is cleared.
+        // Explicit "on": whatever Task Manager state Mugcord's entry has is cleared.
         let _ = sys.startup_approved_delete(VALUE_NAME);
         let rest: Vec<Entry> = log
             .read()?
@@ -428,7 +428,7 @@ fn write_atomic(path: &Path, text: &str) -> Result<()> {
     std::fs::rename(&tmp, path).with_context(|| format!("replacing {}", path.display()))
 }
 
-/// Put Discord's `OPEN_ON_STARTUP` back to `true` where PhoeCord set it to `false`.
+/// Put Discord's `OPEN_ON_STARTUP` back to `true` where Mugcord set it to `false`.
 pub(crate) fn restore_setting(path: &Path) -> Result<()> {
     let Ok(text) = std::fs::read_to_string(path) else {
         return Ok(());
@@ -453,7 +453,7 @@ pub fn enforce(env: &Env, sys: &dyn System) -> Result<Vec<String>> {
     suppress(env, sys, &log)
 }
 
-/// Turn the option off: delete PhoeCord's Run value, put back every Discord value and setting
+/// Turn the option off: delete Mugcord's Run value, put back every Discord value and setting
 /// that was taken away, and drop those steps from the log. Remembers the choice
 /// ([`OPT_OUT_FILE`]), so a repair does not turn it on again.
 pub fn disable(env: &Env, sys: &dyn System, log: &InstallLog) -> Result<()> {
@@ -773,7 +773,7 @@ mod tests {
             root: None,
         };
         enable(&e, &sys, &log, &stable).unwrap();
-        // PhoeCord's entry is disabled the same way; Discord's orphan is gone; logged.
+        // Mugcord's entry is disabled the same way; Discord's orphan is gone; logged.
         assert_eq!(approved(&sys, VALUE_NAME), Some(OFF.to_vec()));
         assert_eq!(approved(&sys, "Discord"), None);
         assert!(disabled_in_task_manager(&e, &sys));
@@ -792,7 +792,7 @@ mod tests {
         assert_eq!(n, 1);
         assert_eq!(approved(&sys, VALUE_NAME), Some(OFF.to_vec()));
 
-        // Off: Discord's value comes back with its own state, PhoeCord's state is gone.
+        // Off: Discord's value comes back with its own state, Mugcord's state is gone.
         disable(&e, &sys, &log).unwrap();
         assert_eq!(approved(&sys, VALUE_NAME), None);
         assert_eq!(approved(&sys, "Discord"), Some(OFF.to_vec()));

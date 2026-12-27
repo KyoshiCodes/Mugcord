@@ -1,4 +1,4 @@
-//! PhoeCord's own updates (task 2.4.5): `phoecord upgrade`, `phoecord stop`, and the automatic
+//! Mugcord's own updates (task 2.4.5): `phoecord upgrade`, `phoecord stop`, and the automatic
 //! update: at the start of `phoecord run`, before `phoecord launch` starts the client, and every
 //! [`update::RECHECK_EVERY`] (an hour) in a running `phoecord run` while no Discord uses it (owner,
 //! 2026-12-11). The logic is `phoecord_installer::update`; this file only prints.
@@ -67,7 +67,7 @@ pub fn at_run_start(paths: &Paths, l10n: &Localizer) -> bool {
     // not come to that, this one serves as it is.
     let waited = u.being_applied();
     if waited {
-        tracing::info!("another start is installing a PhoeCord update; waiting for it");
+        tracing::info!("another start is installing a Mugcord update; waiting for it");
         u.wait_applied();
     }
     if !auto_enabled(paths) {
@@ -127,12 +127,12 @@ fn watch_updates(paths: Paths) {
         let u = updater(&paths, &fetch);
         match u.check(update::now(), false) {
             Ok(Checked::Ready(p)) => {
-                tracing::info!("PhoeCord {} is downloaded", p.version);
+                tracing::info!("Mugcord {} is downloaded", p.version);
                 apply_while_idle(&paths, &u);
                 read_ahead(&paths, &u);
             }
             Ok(Checked::Manual { version, page }) => {
-                tracing::info!("PhoeCord {version} is out: {page}")
+                tracing::info!("Mugcord {version} is out: {page}")
             }
             Ok(_) => {}
             Err(e) => tracing::warn!("update check: {e:#}"),
@@ -163,7 +163,7 @@ fn apply_while_idle(paths: &Paths, u: &Updater<'_>) {
     };
     if !update::proxy_may_apply(auto, loaders, update::discord_running()) {
         tracing::info!(
-            "PhoeCord {} waits: Discord is running; it installs once Discord is closed",
+            "Mugcord {} waits: Discord is running; it installs once Discord is closed",
             p.version
         );
         return;
@@ -180,7 +180,7 @@ fn apply_while_idle(paths: &Paths, u: &Updater<'_>) {
     let Some(lock) = u.lock(&p) else {
         return;
     };
-    tracing::info!("installing PhoeCord {}: no Discord is running", p.version);
+    tracing::info!("installing Mugcord {}: no Discord is running", p.version);
     let restart = || stop_all().map(|_| ());
     let _ = u.begin_apply();
     match update::execute(&actions, lock, &restart) {
@@ -316,7 +316,7 @@ fn keep_this_launch(paths: &Paths, env: Vec<(String, String)>) -> bool {
 }
 
 /// A launch while the setup of an update runs (a second click, sign-in): a client started now would
-/// lose PhoeCord when the setup replaces it. The setup starts this launch when it is done, also when
+/// lose Mugcord when the setup replaces it. The setup starts this launch when it is done, also when
 /// it ends this process on its way. If it does not, this process does, through the build that is
 /// there then. `false`: the setup takes too long, start with this build.
 fn leave_to_running_setup(
@@ -343,7 +343,7 @@ fn leave_to_running_setup(
             .inspect_err(|e| tracing::warn!("the launch did not go on after the update: {e:#}"))
             .is_ok();
     }
-    tracing::warn!("the PhoeCord update is still being installed; starting without it");
+    tracing::warn!("the Mugcord update is still being installed; starting without it");
     update::take_relaunch(&paths.data, update::now()).is_none()
 }
 
@@ -353,9 +353,9 @@ pub fn splash_done(paths: &Paths) {
     update_splash::finish(&paths.data, update::now(), &update_splash::Outcome::Started);
 }
 
-/// After the client of `phoecord launch` is running: when the last look for a PhoeCord release is
+/// After the client of `phoecord launch` is running: when the last look for a Mugcord release is
 /// an hour or more old ([`update::launch_check_due`]; the shortcut may be the only thing that
-/// starts PhoeCord for hours), look now with a short budget ([`update::LaunchFetch`]), on a thread
+/// starts Mugcord for hours), look now with a short budget ([`update::LaunchFetch`]), on a thread
 /// of its own. Never before the client starts (2026-12-12: the check held Discord's window by up
 /// to 5 s). A release found is downloaded and verified here and installed by the next launch
 /// ([`at_launch_start`]) or `phoecord run`; a lookup that fails or times out is only logged.
@@ -375,11 +375,11 @@ pub fn spawn_launch_check(paths: &Paths) -> std::thread::JoinHandle<()> {
         let q = updater(&paths, &quick);
         match q.check(update::now(), false) {
             Ok(Checked::Ready(p)) => {
-                tracing::info!("PhoeCord {} is downloaded", p.version);
+                tracing::info!("Mugcord {} is downloaded", p.version);
                 read_ahead(&paths, &q);
             }
             Ok(Checked::Manual { version, page }) => {
-                tracing::info!("PhoeCord {version} is out: {page}")
+                tracing::info!("Mugcord {version} is out: {page}")
             }
             Ok(_) => {}
             Err(e) => tracing::warn!("update check at launch: {e:#}"),

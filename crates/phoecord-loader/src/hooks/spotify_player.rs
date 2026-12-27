@@ -15,7 +15,7 @@
 //! made per second. It asks for a frame every second like the timer, so the bar moves while a
 //! track plays and the requests stop when it ends.
 //!
-//! **Two looks** ([`Look`], the setting `look`): Vencord's player, drawn here, and PhoeCord's own
+//! **Two looks** ([`Look`], the setting `look`): Vencord's player, drawn here, and Mugcord's own
 //! smaller card (`compact`).
 //!
 //! **Layout** (as Vencord's): the cover and the title and artists on top, each line cut to the

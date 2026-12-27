@@ -11,7 +11,7 @@
 //! dialog's own switch back) and Close. The click makes the same two calls; the outcome is a
 //! notification. Where no window can be drawn, the state comes as a notification.
 //!
-//! `/phoecord pauseinvites guild:<id or name> [action:pause|resume|status]`, the same from the
+//! `/mugcord pauseinvites guild:<id or name> [action:pause|resume|status]`, the same from the
 //! chat:
 //! - `pause` (the default): `GET /guilds/{id}`, then `PATCH /guilds/{id}` with `INVITES_DISABLED`
 //!   added to the features.
@@ -138,7 +138,7 @@ impl PauseInvitesForever {
         host.notify(&title, &body);
     }
 
-    /// `/phoecord pauseinvites`. Register it with `Commands::with`.
+    /// `/mugcord pauseinvites`. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,
@@ -162,7 +162,7 @@ impl Default for PauseInvitesForever {
 fn pick_guild(guilds: &Shared<Guilds>, query: &str) -> Result<u64, String> {
     if query.is_empty() {
         return Err(
-            "Give a server id or part of its name: `/phoecord pauseinvites guild:<id>`.".into(),
+            "Give a server id or part of its name: `/mugcord pauseinvites guild:<id>`.".into(),
         );
     }
     if let Ok(id) = query.parse::<u64>() {
@@ -325,7 +325,7 @@ fn ui_text(host: &dyn Host, outcome: &Outcome) -> String {
     }
 }
 
-/// `/phoecord pauseinvites`.
+/// `/mugcord pauseinvites`.
 fn run_command(host: &mut dyn Host, guilds: &Shared<Guilds>, args: &Args) -> String {
     let query = args.get("guild").unwrap_or("").trim().to_string();
     let action = args

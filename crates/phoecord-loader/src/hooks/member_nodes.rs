@@ -5,7 +5,7 @@
 //! builder, `builder(user_id, ..) -> node`, and adds that node to the row with
 //! `add(row, &parts) -> row` (`phoecord_sigs::table::views::member_nodes`). Each call of the
 //! builder is pointed at [`builder_detour`], which notes the user id on this thread, and each call
-//! of `add` at [`add_detour`], which runs the add and then appends PhoeCord's marks to the row as
+//! of `add` at [`add_detour`], which runs the add and then appends Mugcord's marks to the row as
 //! text nodes, with the message header's own node functions (`node_new`, `text_color`,
 //! `push_text`, `child_node`). A platform is drawn as the client's bundled gray vector icon tinted
 //! in the status colour (as Vencord's), a node SVG leaf of the message header's (`svg_new`,
@@ -494,7 +494,7 @@ mod install {
         unsafe { (state.builder)(user_id, a1, a2, a3, a4, a5, a6, a7) }
     }
 
-    /// Adds the built name to the row, then PhoeCord's marks for the user the builder took.
+    /// Adds the built name to the row, then Mugcord's marks for the user the builder took.
     unsafe extern "C" fn add_detour<const SITE: usize>(
         row: *mut c_void,
         parts: *mut c_void,

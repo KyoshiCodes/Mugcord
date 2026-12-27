@@ -12,7 +12,7 @@ fn wrapped(text: &str) -> Vec<u8> {
     v
 }
 
-/// Settings as Discord keeps them: a version, the theme, a status with a field PhoeCord does not
+/// Settings as Discord keeps them: a version, the theme, a status with a field Mugcord does not
 /// know (99), and a field after it.
 fn settings(version: u64, status: &[u8]) -> Vec<u8> {
     let mut versions = Vec::new();
@@ -99,7 +99,7 @@ fn run(p: &StatusPresets, h: &mut Rec, opts: &[(&str, &str)]) -> String {
         })
         .collect();
     let mut body = j(&format!(
-        r#"{{"type":2,"channel_id":"9","data":{{"name":"phoecord","options":[{{"type":1,"name":"status","options":[{}]}}]}}}}"#,
+        r#"{{"type":2,"channel_id":"9","data":{{"name": "mugcord","options":[{{"type":1,"name":"status","options":[{}]}}]}}}}"#,
         options.join(",")
     ));
     p.on_event(

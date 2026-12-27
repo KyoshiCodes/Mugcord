@@ -8,7 +8,7 @@
 //! element the render returns. Whatever is pushed onto the stack there is laid out against the
 //! stack, not against the window, so it does not depend on how tall the voice panel is.
 //!
-//! PhoeCord does the same with two inline hooks, both found structurally (`user_panel_render`
+//! Mugcord does the same with two inline hooks, both found structurally (`user_panel_render`
 //! and `user_panel_wrap` of `phoecord_sigs::table`):
 //!
 //! - the **render** is only marked: while it runs, the slot it returns its element through is
@@ -56,7 +56,7 @@ pub const AT: Placement = Placement {
 pub const STREAM_PANEL: f32 = 60.0;
 
 /// Where the time goes in a stack whose top holds the stream's panel when `streaming`, and
-/// `room` pixels of PhoeCord's own (the Spotify card's room, first in the stack).
+/// `room` pixels of Mugcord's own (the Spotify card's room, first in the stack).
 pub fn at(streaming: bool, room: f32) -> Placement {
     Placement {
         top: AT.top + room + if streaming { STREAM_PANEL } else { 0.0 },

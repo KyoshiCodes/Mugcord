@@ -1,4 +1,4 @@
-//! A right press on a `Div` PhoeCord built, through GPUI's mouse-down listeners.
+//! A right press on a `Div` Mugcord built, through GPUI's mouse-down listeners.
 //!
 //! A GPUI click listener is called for a left press that went down and up on the `Div`; a right
 //! press never reaches it. The `Interactivity` keeps a `Vec` of mouse-down listeners beside the

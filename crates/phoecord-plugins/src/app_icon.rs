@@ -11,7 +11,7 @@
 //!
 //! Settings (`[plugins.app_icon]`, off by default): `color` (one of [`COLORS`] or `custom`),
 //! `customColor` (`#RRGGBB`) and `picture` (the path of a PNG, JPEG, GIF or ICO file, used instead
-//! of the colour). Read when Discord is started through PhoeCord: a change needs a client restart.
+//! of the colour). Read when Discord is started through Mugcord: a change needs a client restart.
 
 use image::imageops::FilterType;
 use image::{ImageFormat, RgbaImage};
@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 
 pub const PLUGIN_ID: &str = "app_icon";
 
-/// The folder of the made icons, in PhoeCord's data folder.
+/// The folder of the made icons, in Mugcord's data folder.
 pub const FOLDER: &str = "app-icon";
 /// What was applied last, in [`FOLDER`].
 const APPLIED: &str = "applied.json";

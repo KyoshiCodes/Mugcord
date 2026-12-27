@@ -1,5 +1,5 @@
 //! Puts the JavaScript engine (`js-engine/`) into the build when `PHOECORD_JS_ENGINE` names its
-//! component. Without it PhoeCord builds the same and only says it cannot run `.js` plugins, so
+//! component. Without it Mugcord builds the same and only says it cannot run `.js` plugins, so
 //! nobody needs the `wasm32-wasip2` target to work on something else.
 
 use sha2::{Digest, Sha256};

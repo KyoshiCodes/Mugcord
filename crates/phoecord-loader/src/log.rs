@@ -1,5 +1,5 @@
 //! Append-only log file of the loader: `%LOCALAPPDATA%\PhoeCord\loader.log` on Windows,
-//! `loader.log` in PhoeCord's data folder on Linux and macOS ([`linux_data_dir`], [`mac_data_dir`]: where the proxy and the
+//! `loader.log` in Mugcord's data folder on Linux and macOS ([`linux_data_dir`], [`mac_data_dir`]: where the proxy and the
 //! CLI keep `ca.pem` and the plugins, `~/.local/share/phoecord` by default).
 //!
 //! Plain `std::fs`, no logging framework: the loader lives inside someone else's process and must
@@ -20,7 +20,7 @@ pub fn log_path(local_app_data: Option<OsString>) -> Option<PathBuf> {
     (!base.as_os_str().is_empty()).then(|| base.join("PhoeCord").join("loader.log"))
 }
 
-/// PhoeCord's data folder on Linux, as `phoecord_transport::config::Paths::resolve` finds it:
+/// Mugcord's data folder on Linux, as `phoecord_transport::config::Paths::resolve` finds it:
 /// `$PHOECORD_DATA`, else `$XDG_DATA_HOME/phoecord` (an absolute one only, as the XDG spec and the
 /// `dirs` crate want), else `$HOME/.local/share/phoecord`. The loader runs inside the client, which
 /// `phoecord launch` started with its own environment, so both ends read the same variables.
@@ -41,7 +41,7 @@ pub fn linux_data_dir(
     Some(base.join("phoecord"))
 }
 
-/// PhoeCord's data folder on macOS (P.89), as the proxy finds it: `$PHOECORD_DATA`, else
+/// Mugcord's data folder on macOS (P.89), as the proxy finds it: `$PHOECORD_DATA`, else
 /// `$HOME/Library/Application Support/phoecord`.
 pub fn mac_data_dir(phoecord_data: Option<OsString>, home: Option<OsString>) -> Option<PathBuf> {
     let set = |v: Option<OsString>| v.filter(|v| !v.is_empty()).map(PathBuf::from);
@@ -66,7 +66,7 @@ pub fn data_dir_from_env() -> Option<PathBuf> {
     )
 }
 
-/// Default location: from the `LOCALAPPDATA` environment variable on Windows, in PhoeCord's data
+/// Default location: from the `LOCALAPPDATA` environment variable on Windows, in Mugcord's data
 /// folder on Linux.
 pub fn default_log_path() -> Option<PathBuf> {
     // The unit tests run on a developer's PC: their lines stay out of its real log.

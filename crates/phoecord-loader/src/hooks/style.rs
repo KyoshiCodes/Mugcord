@@ -322,7 +322,7 @@ pub fn moved(at: &StyleOffsets) -> Option<String> {
     single
         .chain(groups)
         .find(|(_, at, ours)| at != ours)
-        .map(|(name, at, ours)| format!("the style's {name} is {at:#x}, PhoeCord's is {ours:#x}"))
+        .map(|(name, at, ours)| format!("the style's {name} is {at:#x}, Mugcord's is {ours:#x}"))
 }
 
 /// `Option<WhiteSpace>`, one byte (`StyleOffsets::white_space`); `Nowrap` is 1.

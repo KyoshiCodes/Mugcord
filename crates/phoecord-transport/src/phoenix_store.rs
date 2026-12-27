@@ -1,5 +1,5 @@
 //! Read-only access to Phoenix's own message cache, `<data>/store/<account>/cache.sqlite`, as
-//! other Phoenix mods read it (third-party code, EUPL-1.2: see LICENSES/): MessageLogger takes a message deleted before PhoeCord saw it (one Phoenix
+//! other Phoenix mods read it (third-party code, EUPL-1.2: see LICENSES/): MessageLogger takes a message deleted before Mugcord saw it (one Phoenix
 //! drew from its cache at start, which never crossed the network) from there
 //! (`Host::phoenix_message`).
 //!
@@ -38,7 +38,7 @@ pub fn only_data_dir() -> Option<PathBuf> {
 }
 
 /// Phoenix's data folder for the client at `exe` (the reference mod `channel::data_dir` and `home`):
-/// `LIBDISCORD_DATA_DIR` when set (PhoeCord sets it for a kept build and in portable mode);
+/// `LIBDISCORD_DATA_DIR` when set (Mugcord sets it for a kept build and in portable mode);
 /// else `<root>\phoenix` for a build Discord's updater unpacked into `<root>\phoenix-<version>`
 /// beside `<root>\Update.exe`; else `local\DiscordPhoenix` (`local` is `%LOCALAPPDATA%`).
 pub fn data_dir_for(
@@ -314,7 +314,7 @@ mod tests {
             linux_data_dir_for(&exe, None, share.clone()),
             Some(discord.join("phoenix"))
         );
-        // PhoeCord's own install is no updater folder.
+        // Mugcord's own install is no updater folder.
         let own = discord.join("app/bin/discord-phoenix");
         assert_eq!(linux_data_dir_for(&own, None, share.clone()), elsewhere);
         assert_eq!(

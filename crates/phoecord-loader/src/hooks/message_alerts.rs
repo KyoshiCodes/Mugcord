@@ -27,7 +27,7 @@ fn answer_line(answer: u8) -> String {
             "this account has no access of its own, the client would hold its alerts back; \
               let through"
         }
-        _ => "an answer PhoeCord does not know; let through",
+        _ => "an answer Mugcord does not know; let through",
     };
     format!("message_alerts: the client answers {answer}: {what}")
 }
@@ -39,7 +39,7 @@ fn first_time(seen: &std::sync::atomic::AtomicU8, answer: u8) -> bool {
     seen.fetch_or(bit, std::sync::atomic::Ordering::Relaxed) & bit == 0
 }
 
-/// The hold's RVA for a gate-only start (Windows only): what `cache` holds for this exact exe and PhoeCord
+/// The hold's RVA for a gate-only start (Windows only): what `cache` holds for this exact exe and Mugcord
 /// release (`build`) while `read` still reads the same code there, else what `locate` finds,
 /// remembered there. A miss is not remembered.
 /// `true` when it came from the cache.

@@ -1,4 +1,4 @@
-//! PhoeCord native loader (UI layer). Windows first; Linux as an `LD_PRELOAD` shared object
+//! Mugcord native loader (UI layer). Windows first; Linux as an `LD_PRELOAD` shared object
 //! ([`linux`], task 3.4.3).
 //!
 //! Built as a `cdylib` named like a system DLL the client loads from its own folder (`version.dll`
@@ -142,7 +142,7 @@ pub mod pdf_window;
 /// In the DLL for the in-process transport, and with `player` in the CLI for the proxy's.
 #[cfg(any(feature = "dll", feature = "player"))]
 pub mod video_window;
-/// WebView2 for PhoeCord's own windows: the runtime found, its COM pieces.
+/// WebView2 for Mugcord's own windows: the runtime found, its COM pieces.
 #[cfg(any(feature = "dll", feature = "player"))]
 pub mod webview;
 

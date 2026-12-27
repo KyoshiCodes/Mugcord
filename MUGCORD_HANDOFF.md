@@ -1,11 +1,18 @@
 # Mugcord — Project Handoff & Continuity Guide
 
 > **Last updated:** 2026-12-27
-> **Repo:** `https://github.com/KyoshiCodes/Mugcord` (**Private**)
-> **Active branch:** `mugcord/restore-deleted-plugins`
-> **Upstream remote:** `https://github.com/Nanda070/phoecord.git` (v1.5.10, GPL-3.0)
+> **Repo:** `https://github.com/KyoshiCodes/Mugcord` (public, auto-merge on)
+> **Active branch:** `main` (PRs from short-lived feature branches; wait for CI green before merging)
+> **Upstream remote:** `https://github.com/Nanda070/phoecord.git` (v1.6.4 merged in PR #38, GPL-3.0)
 
 This document lets any AI agent or human pick up Mugcord immediately with zero lost context. Update this file locally and push to GitHub after every meaningful task.
+
+**2026-12-27 — Rebrand, CLI art, Jarvis HUD (`feat/mugcord-rebrand-and-cli-art`):**
+- **Rebrand (brand layer):** all six locale bundles (`crates/phoecord-i18n/i18n/*/main.ftl`) and the per-plugin i18n bundles say Mugcord; the Discord slash command is now `/mugcord` (`COMMAND_NAME` in `crates/phoecord-plugins/src/commands.rs`; hardcoded name checks in `rmcord`, `silent_delete`, `voice_chat_utilities` use the constant). Physical names stay `phoecord` until Phase 2 of `PLAN.md`: `phoecord.exe`, `%LOCALAPPDATA%\PhoeCord`, `%APPDATA%\phoecord`, crate names, `product-name` in the installer GUI (it drives artifact filenames and the NSIS install dir), `PhoeCord.app`, `PhoeCord Flow`.
+- **CLI banner:** `crates/phoecord-cli/src/banner.rs` — ASCII Mugcord wordmark + root beer mug (fizz, foam head, handle) in the Mug palette (root beer brown 52, caramel gold 178, cream 223, 256-color). `phoecord banner` prints it; `--help` shows it on a terminal and the plain tag line when piped. `cmd-banner` added to all six locales.
+- **Jarvis HUD:** `Season::Jarvis` (`"jarvis"`) added to `mugcord_effects` (preset list, `as_str`, `from_preset`, cycle after `celebration`, cyan `◉` name glyph, upward drift, labels in en/ru `mugcord_effects.ftl`); overlay in `crates/phoecord-loader/src/effects_window.rs`: cyan/gold/blue particles, arc-reactor companion (two cyan rings + gold core + gold corner brackets), gold full-window corner brackets with cyan ticks.
+- **Themes:** `themes/jarvis.toml` ("Jarvis HUD") and `themes/mug.toml` ("Mug Root Beer"), both Mugcord's own (cyberpunk-style token coverage, own palettes and element CSS); docs `docs/themes/jarvis.md`, `docs/themes/mug.md`; rows in `docs/plugins/themes.md`; credit entries in the installer themes tab. Test `the_shipped_jarvis_and_mug_themes_load_and_are_readable` loads both, checks real tokens, main surfaces and WCAG 4.5 body contrast.
+- **Docs:** README rewritten for Mugcord (upstream credit kept), `docs/CHANGELOG.md` Unreleased entries, `docs/CODE_MAP.md` row for `banner.rs`, `PLAN.md` with the three phases (Phase 1 this run; Phase 2 physical rename with install migration; Phase 3 QoL plugins).
 
 **2026-12-27 — CI green-up:** `cargo fmt --all`; clippy clean (dropped the duplicate `better_role_context` setting arm left by the v1.5.10 merge, `season_for_month` ranges, `TAU`, test struct update). Removed the duplicate `better_role_context` builtin registration; added gateway flags to `summaries`, `full_user_in_chatbox`, `mugcord_name_style`, `mugcord_effects`; `summaries` menu icon is now `ImageSparkle`. `open_in_app` layers are `Network + Ui`; added `setting-open-links-in-app` and the missing Studio option strings to en/ru; added `SHIPPED` 1.5.10 marks and `docs/PLUGINS.md` rows for the six restored/new plugins. `mugcord_effects` uses `current_month()` instead of a hard-coded 12 (plugin and overlay) and the overlay `ID` is a literal so non-`dll` loader builds work; two new preset/month tests.
 
@@ -137,10 +144,10 @@ Unrelated to Mugcord code, resolved during this session:
 
 ## 5. Next Steps / Backlog
 
-1. **Live smoke test:** Click your pinned taskbar icon to verify:
-   - `mugcord.ico` on the running taskbar button
-   - Unclipped Quest card in `#user-panels`
-   - Working **Name Style Preview** & **Cycle Seasonal Effect** titlebar buttons
-   - Growing snowdrift accumulation & cursor-reactive wind
-2. **Themed UI decorations (next):** Santa hat on Friends icon, Christmas trees / winter decor, Halloween elements, and username icon glyph rendering in `row_ui.rs`.
-3. **Merge decision:** Open PR or merge `mugcord/restore-deleted-plugins` → `main` once satisfied with live testing.
+1. **Phase 2 — physical rename with migration (see `PLAN.md`):** binary `phoecord.exe` -> `mugcord.exe`, install dir `%LOCALAPPDATA%\PhoeCord` -> `Mugcord`, config dir `%APPDATA%\phoecord` -> `mugcord`, env vars `PHOECORD_*`, crate names, installer `product-name`, `PhoeCord.app`, `PhoeCord Flow`. Start by centralizing the names as constants; add one-time migration for existing installs/config; then swap the `phoecord <cmd>` command examples in the locale bundles. Also swap `assets/logo.svg` and the installer icons (a multi-size `mugcord.ico` already exists in `mugcord-profile/themes/icons/`).
+2. **QoL scan candidates (from the code and Vencord gap map in `docs/PLUGINS.md`):**
+   - `/mugcord hud` — one slash subcommand that switches to the Jarvis HUD theme and turns on the `jarvis` effects preset together (and `off` to revert). Low risk, builds on `client_theme`'s theme command and `mugcord_effects`.
+   - `/mugcord banner` / `mugcord` CLI `doctor`: check loader, proxy, enabled plugins and themes, print a pass/fail table (uses the existing `selftest` and `check` modules).
+   - `/mugcord theme <jarvis|mug|...>`: `client_theme` already takes a theme name, so `jarvis` and `mug` work once shipped themes reach the themes folder — verify on Windows and document.
+   - Borrowed utility ideas not yet in the gap map: quick theme switcher hotkey per time of day (two built-in themes already switch by time), copy-message-as-markdown, per-channel notification profiles.
+3. **Live smoke test on Windows:** install the CI build from the merged `main`, run `phoecord banner`, `/mugcord` in Discord, turn on the Jarvis HUD theme and the `jarvis` effects preset, confirm the overlay (brackets + reactor companion) is click-through, <=30 FPS and pauses when Discord is unfocused.

@@ -1,13 +1,13 @@
 //! Themes from a link: reading what a link holds, saying what of it carries over, installing it
 //! and, when the user asks, fetching it again.
 //!
-//! A link is `https` to a PhoeCord theme (`theme.toml`) or to a CSS theme of the web client, which
+//! A link is `https` to a Mugcord theme (`theme.toml`) or to a CSS theme of the web client, which
 //! is converted as `phoecord theme import` converts one ([`super::import`]). A GitHub page of a
 //! file is turned into the link of the file itself ([`normalize`]). The download is the caller's
 //! ([`super::fetch::get`], or a test's closure), so all of this runs without a network.
 //!
 //! What a theme was installed from is kept in [`FILE`] in the themes folder: the link, what
-//! PhoeCord wrote (so a theme the user edited is told from one that is as it came) and whether it
+//! Mugcord wrote (so a theme the user edited is told from one that is as it came) and whether it
 //! may update by itself, which is off until the user turns it on.
 
 use super::elements::Src;
@@ -65,7 +65,7 @@ pub type Say<'a> = &'a dyn Fn(&str, &[(&str, &str)]) -> String;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LinkError {
-    /// Not an `https` link PhoeCord takes.
+    /// Not an `https` link Mugcord takes.
     Link,
     /// More than this many bytes.
     TooBig(u64),
@@ -75,7 +75,7 @@ pub enum LinkError {
     WebPage,
     /// A `theme.toml` that does not read: why.
     Theme(String),
-    /// CSS with no colour PhoeCord knows.
+    /// CSS with no colour Mugcord knows.
     Nothing,
     /// The download failed: why.
     Download(String),
@@ -414,7 +414,7 @@ pub fn look(link: &str, get: Get<'_>) -> Result<Preview, LinkError> {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Link {
     pub url: String,
-    /// The hash of what PhoeCord wrote: a theme file with another one was edited.
+    /// The hash of what Mugcord wrote: a theme file with another one was edited.
     #[serde(default)]
     pub hash: String,
     /// It may update by itself.

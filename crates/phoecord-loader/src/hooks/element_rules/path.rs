@@ -116,7 +116,7 @@ impl<'a> Stack<'a> {
             || crate::hooks::element::interned_at(ptr, len);
         // SAFETY: the `SharedString`'s own bytes while its entry is on the stack, the window's ID
         // stack holding the ID that owns them: a static name's inside Discord's image (or one of
-        // PhoeCord's own interned strings), checked above, an `Arc`'s after the counts its
+        // Mugcord's own interned strings), checked above, an `Arc`'s after the counts its
         // non-null, aligned pointer leads to, an inline one's in the entry.
         (fits && (1..=LONGEST).contains(&len))
             .then(|| unsafe { slice::from_raw_parts(ptr as *const u8, len) })

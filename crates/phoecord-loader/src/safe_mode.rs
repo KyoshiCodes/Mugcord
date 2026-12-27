@@ -14,7 +14,7 @@
 //! false alarm would take the plugins away from a user whose Discord works.
 //!
 //! - A crash after the window was closed is Discord ending badly on its way out, not a bad start.
-//! - Failures count together only for the same Discord build and PhoeCord version, within
+//! - Failures count together only for the same Discord build and Mugcord version, within
 //!   [`KEEP`], and with every plugin that was on then still on: after an update, or once the user
 //!   switched something off, the next start gets its own chances.
 //! - A PC that slept is no freeze: time in which the watcher did not run is not counted.

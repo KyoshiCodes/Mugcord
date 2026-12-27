@@ -1,7 +1,7 @@
 //! The unified Plugin API (v1).
 //!
 //! The v0 proxy gave each plugin a trait with eight hook methods and compiled every plugin into the binary.
-//! PhoeCord replaces that with **one entry point, one event enum and one verdict**, so the same
+//! Mugcord replaces that with **one entry point, one event enum and one verdict**, so the same
 //! contract can be implemented by a native Rust plugin today and by a sandboxed WASM plugin through
 //! `phoecord-plugin-runtime` (a single exported `on_event` function), without a stable Rust ABI.
 //!
@@ -89,7 +89,7 @@ pub struct Manifest {
     /// [`MenuKind`]) with its [`MenuEntry::id`]. WASM packages declare them as `[[menu]]` in
     /// `plugin.toml`.
     pub menu: Vec<MenuEntry>,
-    /// The plugin's settings, in the order the PhoeCord settings tab shows them (task 2.3.3).
+    /// The plugin's settings, in the order the Mugcord settings tab shows them (task 2.3.3).
     /// Only a description: values still come from [`Host::setting`], and a key missing here is
     /// still read. WASM packages declare them as `[[setting]]` in `plugin.toml`.
     pub settings: Vec<SettingSpec>,
@@ -280,9 +280,9 @@ impl MenuEntry {
 }
 
 /// A condition on a message-menu entry ([`MenuEntry::when`]): the loader draws the entry only on
-/// a message the condition holds for. It is decided from what PhoeCord saw of the message (the
+/// a message the condition holds for. It is decided from what Mugcord saw of the message (the
 /// gateway and the history the client loads), at once and without waiting for a plugin: on the
-/// proxy transport the proxy pushes the facts to the loader ahead of time. A message PhoeCord
+/// proxy transport the proxy pushes the facts to the loader ahead of time. A message Mugcord
 /// never saw fails every condition but [`MenuWhen::Always`], so the entry is left out rather than
 /// shown where it may not fit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -366,7 +366,7 @@ pub enum MenuKind {
     /// Not a menu: a button under Home in the server list (task 2.4.24):
     /// [`UiEvent::ServerListAction`]. The label is the button's text.
     ServerList,
-    /// Not a menu: a page of the plugin's in PhoeCord's section of the settings sidebar, shown
+    /// Not a menu: a page of the plugin's in Mugcord's section of the settings sidebar, shown
     /// while the plugin is on. Opening the page sends [`UiEvent::SettingsPageAction`]; what the
     /// plugin then gives [`crate::Host::open_modal`] is the page's content.
     SettingsPage,
@@ -1205,7 +1205,7 @@ pub trait Host {
     /// and the account the event came from, and brings its window to the front, so call it for
     /// something the user did (a menu entry, a button), never on a gateway event. With several
     /// accounts signed in only the one on screen can go anywhere. An `Ok` means the link was
-    /// handed over, not that the client had such a place. Windows only, with PhoeCord's loader in
+    /// handed over, not that the client had such a place. Windows only, with Mugcord's loader in
     /// the client; any other host answers `Err`, and so does a plugin that calls it too often.
     /// Added to v1 as an additive method; not in the WIT; the default (a host without it) returns
     /// `Err`.
@@ -1216,7 +1216,7 @@ pub trait Host {
     /// Message `message_id` of `channel_id` as the client keeps it in its own cache (Phoenix's
     /// `store/<account>/cache.sqlite`, read-only), its JSON as Discord sends it; `None` when the
     /// client keeps no such message or the host cannot read its cache. MessageLogger takes a
-    /// message deleted before PhoeCord saw it from there, as the reference mod does. Added to v1 as an
+    /// message deleted before Mugcord saw it from there, as the reference mod does. Added to v1 as an
     /// additive method (MessageLogger as the reference mod's, 2026-12-13); not in the WIT; the default
     /// (a host without it) is `None`.
     fn phoenix_message(&self, channel_id: u64, message_id: u64) -> Option<Val> {

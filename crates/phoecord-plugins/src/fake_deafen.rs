@@ -2,7 +2,7 @@
 //!
 //! Ported from the owner's userplugin `FakeDeafen`
 //! (https://github.com/Nanda070/vencord-plugins/tree/main/plugins/FakeDeafen, GPL-3.0-or-later per
-//! the monorepo README, the files carry no header), modified for PhoeCord 2026-11-25.
+//! the monorepo README, the files carry no header), modified for Mugcord 2026-11-25.
 //!
 //! What the script does on the wire: while its switch is on, every outbound voice state update
 //! (gateway op 4) is copied and gets `self_mute = true` (setting `fakeMute`) and `self_deaf = true`
@@ -11,7 +11,7 @@
 //! change shows at once. Here the same rewrite is done on `Event::Send { op: 4 }`.
 //!
 //! Switching it on: `[plugins.fake_deafen] enabled = true` loads the plugin; the script's own
-//! switch (the account-area button and Ctrl+Shift+Q) is `/phoecord fakedeafen [on|off]` (no
+//! switch (the account-area button and Ctrl+Shift+Q) is `/mugcord fakedeafen [on|off]` (no
 //! argument flips it) and starts off, like the script's `enabled = false`.
 //!
 //! Settings (`[plugins.fake_deafen]`, the script's names and defaults): `fakeMute` (`true`),
@@ -134,7 +134,7 @@ impl FakeDeafen {
         }
     }
 
-    /// The `/phoecord fakedeafen` command, sharing this plugin's switch. Register it with
+    /// The `/mugcord fakedeafen` command, sharing this plugin's switch. Register it with
     /// `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         let state = self.state.clone();

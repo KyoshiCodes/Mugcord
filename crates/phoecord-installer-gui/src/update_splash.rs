@@ -1,6 +1,6 @@
-//! The "Updating PhoeCord to x.y.z" splash (owner, 2026-12-13): a small borderless window that
+//! The "Updating Mugcord to x.y.z" splash (owner, 2026-12-13): a small borderless window that
 //! `phoecord launch` opens while the setup of a downloaded update runs, so the user can see that
-//! PhoeCord is updating instead of waiting for a Discord that starts late. Started as
+//! Mugcord is updating instead of waiting for a Discord that starts late. Started as
 //! `phoecord-installer --update-splash <version> --data <folder> --lang <code>` (from a copy of
 //! this exe: the setup replaces the real one); the protocol that ends it is
 //! `phoecord_installer::update_splash`.
@@ -19,7 +19,7 @@ use phoecord_installer::update_splash::{self as proto, Next};
 use std::path::PathBuf;
 use std::time::Instant;
 
-/// The window of its own (no PhoeCord window open), points: compact.
+/// The window of its own (no Mugcord window open), points: compact.
 const SIZE: [f32; 2] = [380.0, 300.0];
 /// Fade in and out, seconds.
 const FADE: f32 = 0.3;
@@ -43,7 +43,7 @@ pub fn maybe_run(args: &[String]) -> Option<eframe::Result<()>> {
     let data = PathBuf::from(value("--data")?);
     let lang = value("--lang");
     let viewport = egui::ViewportBuilder::default()
-        .with_title("PhoeCord")
+        .with_title("Mugcord")
         .with_app_id("dev.phoecord.update-splash")
         .with_inner_size(SIZE);
     // macOS: a real window with the system's rounded corners, its title bar hidden and its
@@ -75,7 +75,7 @@ pub fn maybe_run(args: &[String]) -> Option<eframe::Result<()>> {
         ..Default::default()
     };
     Some(eframe::run_native(
-        "PhoeCord update",
+        "Mugcord update",
         options,
         Box::new(move |cc| {
             theme::apply(&cc.egui_ctx);
@@ -272,8 +272,8 @@ fn client_window_visible() -> bool {
 /// The app's own launch screen, held: the installer window's near-black with its garnet light,
 /// the mark and the name where the opening puts them, and under them what is going on and a bar
 /// that slides in the app's rose.
-/// The first-start splash inside an open PhoeCord window: while `<data>/updates/splash.json` says
-/// PhoeCord is preparing (the loader's scan after an update), the splash covers the window, and
+/// The first-start splash inside an open Mugcord window: while `<data>/updates/splash.json` says
+/// Mugcord is preparing (the loader's scan after an update), the splash covers the window, and
 /// it fades out when the client has started. Call last in `update`.
 pub fn overlay(ctx: &egui::Context, data: &std::path::Path, tr: &Tr) {
     #[derive(Clone, Copy)]
@@ -405,7 +405,7 @@ fn paint(p: &egui::Painter, area: Rect, line: &str, t: f32, a: f32, failed: bool
     p.text(
         pos2(c.x, c.y + 66.0),
         Align2::CENTER_CENTER,
-        "PhoeCord",
+        "Mugcord",
         theme::semibold(22.0),
         color::TEXT,
     );

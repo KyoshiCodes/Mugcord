@@ -5,18 +5,18 @@
 //! reactors of every reaction on screen with `GET /channels/{c}/messages/{m}/reactions/{emoji}`
 //! (`limit=100`) and draws their avatars next to the count. This is the data part, on demand:
 //!
-//! - `/phoecord reactions <channel_id> <message_id>` reads the message and lists its reactions
+//! - `/mugcord reactions <channel_id> <message_id>` reads the message and lists its reactions
 //!   with their counts (one API call);
-//! - `/phoecord reactions <channel_id> <message_id> <emoji>` lists up to 100 people who reacted
+//! - `/mugcord reactions <channel_id> <message_id> <emoji>` lists up to 100 people who reacted
 //!   with that emoji (one API call). `<emoji>` is the emoji itself (`👍`), a custom emoji as
 //!   pasted (`<:name:123>` or `<a:name:123>`) or as `name:123`.
 //!
 //! Why not track `MESSAGE_REACTION_ADD`/`REMOVE` instead: the gateway only tells what changes
-//! while PhoeCord is running, never who reacted before, so the list would be wrong for almost
+//! while Mugcord is running, never who reacted before, so the list would be wrong for almost
 //! every message. The REST lookup is complete. The cost is the host's limit of one API call per
 //! second per plugin, which is why one command makes one call (it would otherwise need a sleep).
 //!
-//! Switching it on: `[plugins.who_reacted] enabled = true`, or `/phoecord toggle who_reacted`.
+//! Switching it on: `[plugins.who_reacted] enabled = true`, or `/mugcord toggle who_reacted`.
 //!
 //! **The avatars (P.7).** Up to five avatars beside the count in the native reaction
 //! button on Linux x86-64, or on a separate line under the message with "+N" elsewhere. As in Vencord the reactors are fetched for the
@@ -562,7 +562,7 @@ impl WhoReacted {
         }
     }
 
-    /// The `/phoecord reactions` command. Register it with `Commands::with`.
+    /// The `/mugcord reactions` command. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,
@@ -703,7 +703,7 @@ fn list_reactors(host: &mut dyn Host, channel: &str, message: &str, emoji: &str)
     out
 }
 
-/// `/phoecord reactions`.
+/// `/mugcord reactions`.
 fn run_command(host: &mut dyn Host, args: &Args) -> String {
     let (Some(channel), Some(message)) = (
         args.get("channel_id").and_then(digits),

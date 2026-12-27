@@ -1,4 +1,4 @@
-//! Signature-table names of GPUI's elements as PhoeCord's own UI uses them (its pages' rows, marks
+//! Signature-table names of GPUI's elements as Mugcord's own UI uses them (its pages' rows, marks
 //! and text fields), found structurally (see [`super`]), and the `Interactivity` offsets the loader
 //! writes into a `Div`.
 //!
@@ -1077,7 +1077,7 @@ fn field_reads<'ix>(ix: &'ix Index<'ix>, fields: &TextFields, any_map: bool) -> 
 /// [`input_value`]'s candidates are tried in its order, each kept only when [`input_read`] finds
 /// a read copy whose result goes straight into it; when none is, the same again over every small
 /// function naming `FieldState`, not only those calling the `EntityMap::get` [`TextFields`]
-/// found. A PhoeCord 1.4.0 start on Stable 2.0.101989 took a plain `SharedString` clone (its tag
+/// found. A Mugcord 1.4.0 start on Stable 2.0.101989 took a plain `SharedString` clone (its tag
 /// compared at `+0`, called from 7600 places) for `value`, and then found no read handed to it:
 /// "Entity<FieldState>::read matched 0 times", and every text field was off. Now the clone fails
 /// the read, and the real `value` (its tag compared at a positive offset inside the state) is

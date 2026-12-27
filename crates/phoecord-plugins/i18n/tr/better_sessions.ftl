@@ -1,4 +1,4 @@
-# BetterSessions: the new-session notification and the `/phoecord sessions` answer.
+# BetterSessions: the new-session notification and the `/mugcord sessions` answer.
 new-session = Yeni oturum:
 sessions-none = Discord hiç oturum döndürmedi.
 sessions-header = { $count } oturum

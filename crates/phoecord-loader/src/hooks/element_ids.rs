@@ -1116,7 +1116,7 @@ impl<'a> Stack<'a> {
         // SAFETY: the `SharedString`'s own bytes while its entry is on the stack, the window's
         // ID stack holding the ID that owns them: an inline one's in the entry (at most 23
         // bytes after its tag, inside the 24 checked above), a static one's inside Discord's
-        // image or one of PhoeCord's own interned strings, checked above, an `Arc<str>`'s after
+        // image or one of Mugcord's own interned strings, checked above, an `Arc<str>`'s after
         // the two counts its non-null, aligned pointer leads to.
         Some(unsafe { std::slice::from_raw_parts(ptr, len) })
     }

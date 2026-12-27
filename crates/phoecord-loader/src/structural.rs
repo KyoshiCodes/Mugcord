@@ -3,9 +3,9 @@
 //! AOB table of `signatures/*.toml` as the fallback ([`crate::found::Scan`]).
 //!
 //! Building the function index takes seconds on a 300 MB exe, so what it finds is kept per build
-//! in `%LOCALAPPDATA%\PhoeCord\locators.json` ([`Cache`]), keyed by the build (version and `.text`
+//! in `%LOCALAPPDATA%\Mugcord\locators.json` ([`Cache`]), keyed by the build (version and `.text`
 //! hash) and by [`phoecord_sigs::SOURCE`], the hash of the locators' own code: an entry found by
-//! other locator code is never trusted. Since #1160 an entry also names the PhoeCord release that
+//! other locator code is never trusted. Since #1160 an entry also names the Mugcord release that
 //! wrote it (another release runs the locators again) and keeps a fingerprint of its code: the
 //! bytes a little way into each hooked function ([`Probe`]), compared before the entry is used, so
 //! an entry that does not describe the running code is dropped instead of trusted. The worker
@@ -260,14 +260,14 @@ fn rva_in(t: &Targets, name: &str) -> Option<Result<u32, String>> {
     }))
 }
 
-/// The PhoeCord release that wrote a cache entry: an entry of another release is stale (#1160),
-/// so a PhoeCord update runs the locators once more even when their code hash stayed the same.
+/// The Mugcord release that wrote a cache entry: an entry of another release is stale (#1160),
+/// so a Mugcord update runs the locators once more even when their code hash stayed the same.
 pub const PHOECORD: &str = env!("CARGO_PKG_VERSION");
 
 /// Bytes of a probe ([`Probe`]).
 pub const PROBE_LEN: usize = 16;
 /// Where a probe starts, from the function's first byte: past the bytes a detour overwrites
-/// (`hook::PATCH_SPAN`), so a hook PhoeCord put in from `DllMain` (from this very cache) does not
+/// (`hook::PATCH_SPAN`), so a hook Mugcord put in from `DllMain` (from this very cache) does not
 /// turn its own entry stale.
 pub const PROBE_SKIP: u32 = 16;
 
@@ -359,7 +359,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// One cached result: the build it was found on, the locator code and the PhoeCord release that
+/// One cached result: the build it was found on, the locator code and the Mugcord release that
 /// found it, the fingerprint of its code ([`Probe`]), and what.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 struct Entry {
@@ -390,7 +390,7 @@ impl Entry {
         }
         if self.phoecord != phoecord {
             return Err(format!(
-                "written by PhoeCord {}, this is {phoecord}",
+                "written by Mugcord {}, this is {phoecord}",
                 if self.phoecord.is_empty() {
                     "of an older release"
                 } else {
@@ -421,7 +421,7 @@ pub enum Lookup<'a> {
     Hit(&'a Targets),
     /// No entry for this build (a first start, or a Discord update).
     Miss(String),
-    /// An entry for this build that cannot be used (other locator code, a PhoeCord update, a
+    /// An entry for this build that cannot be used (other locator code, a Mugcord update, a
     /// fingerprint that does not match).
     Stale(String),
 }
@@ -437,7 +437,7 @@ impl Lookup<'_> {
     }
 }
 
-/// The per-build cache, `%LOCALAPPDATA%\PhoeCord\locators.json`.
+/// The per-build cache, `%LOCALAPPDATA%\Mugcord\locators.json`.
 #[derive(Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Cache {
     /// One that another release wrote and this one cannot read stays as it is ([`Kept`]).
@@ -448,7 +448,7 @@ pub struct Cache {
 const KEEP: usize = 8;
 
 impl Cache {
-    /// Where the cache lives: `%LOCALAPPDATA%\PhoeCord\locators.json`.
+    /// Where the cache lives: `%LOCALAPPDATA%\Mugcord\locators.json`.
     pub fn default_path(local_app_data: Option<std::ffi::OsString>) -> Option<PathBuf> {
         Some(
             PathBuf::from(local_app_data?)
@@ -509,7 +509,7 @@ impl Cache {
         phoecord: &str,
         read: &ReadProbe<'_>,
     ) -> Lookup<'_> {
-        // The entry of this very PhoeCord when there is one: an update that is still to be put in
+        // The entry of this very Mugcord when there is one: an update that is still to be put in
         // may have added its own.
         let of_build = || self.read().filter(|e| e.build == build);
         let Some(e) = of_build()
@@ -560,7 +560,7 @@ impl Cache {
 
     /// Remembers `targets` for `build` and `source`, replacing what this release found there
     /// before; no fingerprint. Another release's entry stays until it is among the oldest: a
-    /// PhoeCord update searches the client while the release before it still starts it.
+    /// Mugcord update searches the client while the release before it still starts it.
     pub fn put(&mut self, build: &str, source: &str, targets: Targets) {
         self.put_with(build, source, targets, Vec::new());
     }
@@ -1045,7 +1045,7 @@ pub(crate) mod tests {
         assert_eq!(fingerprint(&t, &image(&[], 0x5000)).len(), 2);
     }
 
-    /// #1160: hit, miss (new build), stale (locator code, PhoeCord update, changed code).
+    /// #1160: hit, miss (new build), stale (locator code, Mugcord update, changed code).
     #[test]
     fn the_cache_lookup_says_hit_miss_or_stale() {
         let read = image(&[], u32::MAX);
@@ -1065,7 +1065,7 @@ pub(crate) mod tests {
         assert!(
             matches!(c.lookup("2.0.1+aa", "other", &read), Lookup::Stale(why) if why.contains("locator code"))
         );
-        // A PhoeCord update.
+        // A Mugcord update.
         assert!(matches!(
             c.lookup_as("2.0.1+aa", "s", "99.0.0", &read),
             Lookup::Stale(why) if why.contains(PHOECORD) && why.contains("99.0.0")

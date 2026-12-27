@@ -3,7 +3,7 @@
 //!
 //! Third-party code (EUPL-1.2): see LICENSES/.
 //!
-//! The marks go into one row `div` of PhoeCord's own ([`row`]), [`GAP`] pixels after the name,
+//! The marks go into one row `div` of Mugcord's own ([`row`]), [`GAP`] pixels after the name,
 //! its children centred: each mark is the client's bundled icon ([`Builders::icon`],
 //! [`ICON_SIZE`] square, tinted) where the `Svg` builders are located, else its glyph in its
 //! colour. The row is pushed onto the name's `Div` ([`Builders::push_into`]), so the client's own

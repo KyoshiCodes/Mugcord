@@ -1,5 +1,5 @@
 //! "Verbose logs": the switch testers turn on before sending their logs. It is a marker file in
-//! PhoeCord's data folder, so the window, the proxy and the loader can read it without the config.
+//! Mugcord's data folder, so the window, the proxy and the loader can read it without the config.
 
 use std::path::{Path, PathBuf};
 

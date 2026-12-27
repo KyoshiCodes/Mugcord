@@ -9,7 +9,7 @@ use windows_sys::Win32::Security::Authorization::{
 };
 use windows_sys::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 
-/// The folder and all in it: administrators write, users read (PhoeCord reads the version).
+/// The folder and all in it: administrators write, users read (Mugcord reads the version).
 /// Nothing is inherited from above.
 pub const FOLDER: &str = "O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FRFX;;;BU)";
 

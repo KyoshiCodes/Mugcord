@@ -30,7 +30,7 @@ fn write(plugins: &std::path::Path, id: &str, body: &str) {
     std::fs::write(dir.join("plugin.js"), source).unwrap();
 }
 
-/// A fresh runtime over the folder, as at a start of PhoeCord.
+/// A fresh runtime over the folder, as at a start of Mugcord.
 fn start(plugins: &std::path::Path) -> (Chain, PackageSet, Duration) {
     let rt = WasmRuntime::new().unwrap();
     rt.set_js_engine(common::js_engine().to_vec());

@@ -17,7 +17,7 @@ pub struct UninstallReport {
     /// `(step, why)` for steps that could not be undone; they remain in the log. `why` is the
     /// system's own error text.
     pub failed: Vec<(Step, String)>,
-    /// Process ids of running PhoeCord proxies that were stopped first.
+    /// Process ids of running Mugcord proxies that were stopped first.
     pub stopped: Vec<u32>,
     /// Why the running proxies could not be stopped (the files are removed anyway).
     pub stop_failed: Option<String>,
@@ -30,7 +30,7 @@ pub enum Kept {
     NotEmpty,
     /// The data folder, which still holds the log of failed steps.
     HoldsLog,
-    /// A loader DLL whose content is no longer what PhoeCord wrote there: someone else's file now.
+    /// A loader DLL whose content is no longer what Mugcord wrote there: someone else's file now.
     NotOurs,
 }
 
@@ -135,7 +135,7 @@ fn undo(env: &Env, step: &Step, entries: &[Entry], sys: &dyn System) -> Result<O
         }
         // Only a record of the user's choice: nothing on disk to undo.
         Step::LoaderWanted { .. } => Ok(Outcome::Removed),
-        // Ours only while it still holds bytes PhoeCord wrote there (this copy or a later update of
+        // Ours only while it still holds bytes Mugcord wrote there (this copy or a later update of
         // it); anything else is someone else's file now and stays.
         Step::LoaderCopy { path, .. } => match crate::loader::file_sha256(path)? {
             None => Ok(Outcome::Kept(Kept::AlreadyGone)),
@@ -145,7 +145,7 @@ fn undo(env: &Env, step: &Step, entries: &[Entry], sys: &dyn System) -> Result<O
     }
 }
 
-/// Stop the running PhoeCord proxies (`phoecord stop`): those of this binary and of every binary
+/// Stop the running Mugcord proxies (`phoecord stop`): those of this binary and of every binary
 /// the install log names. The Windows setup runs this before it replaces files (ruling 2.4.5 Q7);
 /// the autostart entry or the window starts the new one.
 pub fn stop_proxies(env: &Env, sys: &dyn System) -> Result<Vec<u32>> {
@@ -195,7 +195,7 @@ pub fn uninstall_all(env: &Env, sys: &dyn System) -> Result<UninstallReport> {
         .stop_warming(&proxy_exes(env, &entries))
         .is_ok_and(|pids| !pids.is_empty());
     remove_loader_files(env, ended, &mut report);
-    // The Phoenix check cache (2.2.8) is written by `launch`, never logged: PhoeCord's by definition.
+    // The Phoenix check cache (2.2.8) is written by `launch`, never logged: Mugcord's by definition.
     if crate::phoenix::remove_cache(&env.data_dir) {
         report.removed.push(Step::File {
             path: env.data_dir.join(crate::phoenix::CACHE_FILE),
@@ -310,7 +310,7 @@ fn proxy_exes(env: &Env, entries: &[Entry]) -> Vec<PathBuf> {
     out
 }
 
-/// `ca.pem` and `ca.key` in the data folder are PhoeCord's by definition, whichever command made them
+/// `ca.pem` and `ca.key` in the data folder are Mugcord's by definition, whichever command made them
 /// (`launch`, `run` and `paths` create the CA too, and only `setup` logs). Files the log lists are
 /// undone by their own step.
 fn remove_own_ca_files(env: &Env, entries: &[Entry], report: &mut UninstallReport) {
@@ -323,12 +323,12 @@ fn remove_own_ca_files(env: &Env, entries: &[Entry], report: &mut UninstallRepor
             report.removed.push(Step::File { path });
         }
     }
-    // Made while PhoeCord runs, never logged, and PhoeCord's own: the dev console token, the launch
+    // Made while Mugcord runs, never logged, and Mugcord's own: the dev console token, the launch
     // log, the window's onboarding marker (a reinstall shows the onboarding again). By name, never
     // by pattern: whatever else is in the folder is the user's. `plugins/` goes only when empty.
     for name in [
         "dev-token",
-        // The certificates a Phoenix started on Linux trusts, PhoeCord's among them.
+        // The certificates a Phoenix started on Linux trusts, Mugcord's among them.
         phoecord_proxy::trust::BUNDLE_FILE,
         crate::phoenix_release::LOCK_FILE,
         crate::loader::PRELOAD_LINK,
@@ -351,7 +351,7 @@ fn remove_own_ca_files(env: &Env, entries: &[Entry], report: &mut UninstallRepor
             report.removed.push(Step::File { path });
         }
     }
-    // Whole folders only PhoeCord writes to: downloads and unpacked builds of Discord waiting to be
+    // Whole folders only Mugcord writes to: downloads and unpacked builds of Discord waiting to be
     // installed, check results, and the re-signed copy of Discord on macOS (its account data is in
     // Discord's own folder).
     for name in [
@@ -377,7 +377,7 @@ fn remove_own_ca_files(env: &Env, entries: &[Entry], report: &mut UninstallRepor
     }
 }
 
-/// What the loader inside Discord and the search ahead of its start write, all of it PhoeCord's own
+/// What the loader inside Discord and the search ahead of its start write, all of it Mugcord's own
 /// and by name: the log, what was found in a build, what is off there. The folder goes with them
 /// when it is empty; with the program in it, the setup's uninstaller removes it last.
 fn remove_loader_files(env: &Env, ended: bool, report: &mut UninstallReport) {
@@ -425,7 +425,7 @@ fn remove_file_of(path: &Path, ended: bool) -> bool {
 }
 
 /// With every step undone: drop `install.log` if still there and the data folder if it is empty
-/// (it may predate PhoeCord's log). `config.toml` and anything else the user put there stays.
+/// (it may predate Mugcord's log). `config.toml` and anything else the user put there stays.
 fn remove_leftovers(env: &Env, log: &InstallLog, had_log: bool, report: &mut UninstallReport) {
     // The loop deletes the log itself once nothing is left to write to it; report it all the same.
     let _ = std::fs::remove_file(log.path());
@@ -673,7 +673,7 @@ mod tests {
         // `launch` made the CA before `setup` ran, so the log never claimed it.
         phoecord_proxy::ca::Authority::load_or_create(&e.data_dir).unwrap();
         std::fs::write(e.data_dir.join("config.toml"), b"x").unwrap();
-        // What a running PhoeCord leaves: none of it is in the log.
+        // What a running Mugcord leaves: none of it is in the log.
         for f in [
             "dev-token",
             "launch.log",

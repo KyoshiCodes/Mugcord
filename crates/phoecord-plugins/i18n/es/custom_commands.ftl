@@ -1,6 +1,6 @@
-# CustomCommands: answers of `/phoecord tags` and `/phoecord tag` (Vencord's wording where it
+# CustomCommands: answers of `/mugcord tags` and `/mugcord tag` (Vencord's wording where it
 # has one).
-custom_commands-none = ¡Vaya! Aún no hay etiquetas; usa `/phoecord tags action:create` para crear una.
+custom_commands-none = ¡Vaya! Aún no hay etiquetas; usa `/mugcord tags action:create` para crear una.
 custom_commands-missing = ¡No existe una etiqueta con el nombre **{ $name }**!
 custom_commands-deleted = ¡Etiqueta **{ $name }** eliminada correctamente!
 custom_commands-created = Etiqueta **{ $name }** creada.

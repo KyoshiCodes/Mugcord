@@ -1,5 +1,5 @@
 //! The menus of a build whose builders inline `Vec<MenuItem>::push` (Stable 2.0.101652, task
-//! 2.4.34): there is no append helper to detour, so PhoeCord's records go into the finished
+//! 2.4.34): there is no append helper to detour, so Mugcord's records go into the finished
 //! `Vec<MenuItem>` instead, right after the menu's anchor record:
 //! - the message menu: after its build call returns (the patched `call` lands in
 //!   [`build_entry_after`], which runs the builder and then [`on_built`] on its return slot);
@@ -34,7 +34,7 @@ pub(super) static ROWS_ORIGINAL_1: AtomicUsize = AtomicUsize::new(0);
 /// How many rows passes can be detoured (the user menu's and the channel menu's).
 pub const MAX_PASSES: usize = 2;
 
-/// Where a grow-mode menu's PhoeCord records go: after the anchor record, told by its element id
+/// Where a grow-mode menu's Mugcord records go: after the anchor record, told by its element id
 /// (the first of `ids` the Vec holds) or by its click handler's vtable.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Anchor {
@@ -163,7 +163,7 @@ pub(super) extern "C" fn grow_push(vec: usize, item: *const u8) {
     }
     // SAFETY: `grow` is the client's `RawVec<MenuItem>::grow_one` (`phoecord-sigs` checked it grows
     // records of `size` bytes, the size the builders copy); `vec` is the finished menu Vec the hook
-    // was handed on the client's UI thread; `item` is one of PhoeCord's records of that size.
+    // was handed on the client's UI thread; `item` is one of Mugcord's records of that size.
     unsafe {
         let grow: unsafe extern "C" fn(usize) = std::mem::transmute(grow);
         push_with(vec, item, size, grow);
@@ -194,9 +194,9 @@ impl Skip {
     }
 }
 
-/// Puts PhoeCord's records for `menu` into the finished `Vec<MenuItem>` at `vec`, right after the
+/// Puts Mugcord's records for `menu` into the finished `Vec<MenuItem>` at `vec`, right after the
 /// anchor: they are appended as copies of it (the same as at a push helper, [`super::append_from`])
-/// and then moved there. Nothing when the Vec holds no anchor or PhoeCord's records already.
+/// and then moved there. Nothing when the Vec holds no anchor or Mugcord's records already.
 pub(super) fn insert_finished(state: &State, menu: &Menu, vec: usize) -> Result<(), Skip> {
     // The user menu's ids are the ones its builder was entered with (`on_user`): a pass another
     // builder hands a Vec with the same anchor gets no entries, which would act on a stale user.
@@ -250,7 +250,7 @@ fn insert_dm(state: &State, index: usize, vec: usize) -> bool {
         Ok(()) => {
             if DM_SAID.fetch_add(1, Ordering::Relaxed) < 3 {
                 (state.log)(&format!(
-                    "context menu: DM row menu: PhoeCord's user menu entries put in at rows pass {index} (length {len} -> {})",
+                    "context menu: DM row menu: Mugcord's user menu entries put in at rows pass {index} (length {len} -> {})",
                     mem.word(vec + 0x10)
                         .map_or("?".to_owned(), |l| l.to_string())
                 ));
@@ -335,7 +335,7 @@ fn insert_user(state: &State, index: usize, vec: usize) -> bool {
             let first = USER_SAID.fetch_or(bit, Ordering::Relaxed) & bit == 0;
             if after > len && (first || USER_SAID_COUNT.fetch_add(1, Ordering::Relaxed) < 3) {
                 (state.log)(&format!(
-                    "context menu: user menu Vec told by its ids at rows pass {index}: PhoeCord's entries put in (length {len} -> {after})"
+                    "context menu: user menu Vec told by its ids at rows pass {index}: Mugcord's entries put in (length {len} -> {after})"
                 ));
             }
         }
@@ -370,7 +370,7 @@ fn insert_at_anchor(state: &State, menu: &Menu, vec: usize) -> Result<(), Skip> 
     Ok(())
 }
 
-/// Puts the rows PhoeCord just appended to the user menu Vec at `vec` (after its `len` own records)
+/// Puts the rows Mugcord just appended to the user menu Vec at `vec` (after its `len` own records)
 /// where Vencord has them ([`place::arrange`]), with the separators that takes. `false`, with the
 /// Vec as it was, where nothing goes elsewhere than after the anchor, or this build's separator
 /// record is not known ([`super::section_boundary`]).
@@ -396,7 +396,7 @@ fn place_user_rows(state: &State, menu: &Menu, vec: usize, len: usize, anchor: u
         if !mem.read(ptr + i * size, record) {
             return false;
         }
-        // A submenu row of PhoeCord's has its id elsewhere: it stays at the anchor.
+        // A submenu row of Mugcord's has its id elsewhere: it stays at the anchor.
         let id = menu.shape.id_of(record);
         own.push(
             shown
@@ -419,7 +419,7 @@ fn place_user_rows(state: &State, menu: &Menu, vec: usize, len: usize, anchor: u
         return false;
     };
     // `section_boundary` checked that the anchor is a plain entry: every other kind of record but
-    // the separator opens a submenu ("Roles" is of another kind than PhoeCord's submenu rows).
+    // the separator opens a submenu ("Roles" is of another kind than Mugcord's submenu rows).
     let plain = tags[anchor];
     let native: Vec<Native> = tags
         .iter()
@@ -444,7 +444,7 @@ fn place_user_rows(state: &State, menu: &Menu, vec: usize, len: usize, anchor: u
         })
         .collect();
     // SAFETY: `vec` is the finished menu Vec the hook was handed on the client's UI thread; its
-    // records are the menu's own, PhoeCord's rows and the separators just pushed.
+    // records are the menu's own, Mugcord's rows and the separators just pushed.
     let placed = unsafe { reorder(vec, &order, size) };
     if PLACED_SAID.fetch_add(1, Ordering::Relaxed) == 0 {
         (state.log)(&format!(
@@ -461,7 +461,7 @@ static PLACED_SAID: AtomicUsize = AtomicUsize::new(0);
 /// The (menu, reason) pairs whose skip was logged ([`say_skip`]).
 static SKIPS_SAID: Mutex<Vec<(phoecord_core::MenuKind, Skip)>> = Mutex::new(Vec::new());
 
-/// Says once per menu and reason why a finished Vec got no PhoeCord entries, with what the Vec
+/// Says once per menu and reason why a finished Vec got no Mugcord entries, with what the Vec
 /// holds (the length, each record's element id, and for an anchor told by its handler, the
 /// handler vtables as RVAs), so a live check names the cause at once.
 fn say_skip(state: &State, menu: &Menu, vec: usize, why: Skip) {
@@ -483,7 +483,7 @@ fn say_skip(state: &State, menu: &Menu, vec: usize, why: Skip) {
         None => "no anchor".to_owned(),
     };
     (state.log)(&format!(
-        "context menu: {} menu: a finished Vec {vec:#x} got no PhoeCord entries: {} ({anchor}){what}",
+        "context menu: {} menu: a finished Vec {vec:#x} got no Mugcord entries: {} ({anchor}){what}",
         menu.kind.name(),
         why.name()
     ));

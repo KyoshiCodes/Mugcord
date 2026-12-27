@@ -4,6 +4,6 @@ setting-formatting-bar-underline = Подчёркнутый
 setting-formatting-bar-strikethrough = Зачёркнутый
 setting-formatting-bar-quote = Цитата
 setting-formatting-bar-code = Код
-setting-formatting-bar-code-block = Блок кода (добавляет PhoeCord)
+setting-formatting-bar-code-block = Блок кода (добавляет Mugcord)
 setting-formatting-bar-spoiler = Спойлер
 formatting-bar-code-block = Блок кода

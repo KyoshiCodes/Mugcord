@@ -189,10 +189,10 @@ fn is_cut(pem: &[u8]) -> bool {
     begins && !body.windows(END.len()).any(|w| w == END)
 }
 
-/// The rustls crypto provider every TLS config of PhoeCord uses: `ring`.
+/// The rustls crypto provider every TLS config of Mugcord uses: `ring`.
 ///
 /// rustls 0.23.48 deprecates `ring`'s provider because it has no post-quantum key exchange and
-/// points to `aws-lc-rs`. PhoeCord stays on `ring` for now: `aws-lc-rs` is built from C (cmake and
+/// points to `aws-lc-rs`. Mugcord stays on `ring` for now: `aws-lc-rs` is built from C (cmake and
 /// NASM on Windows), which the installers, the MSRV build and the cross builds do not have. A move
 /// to `aws-lc-rs` is its own task.
 #[allow(deprecated)]

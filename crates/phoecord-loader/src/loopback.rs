@@ -1,7 +1,7 @@
 //! What another process plays (VoiceTimeMachine): Windows' process loopback, the sound of a
 //! process and its children alone, whatever device it goes to. Windows 10 2004 or later.
 //!
-//! Here for its `unsafe` (the rule in `docs/AGENTS.md`), as the pipe is. It runs in PhoeCord's own
+//! Here for its `unsafe` (the rule in `docs/AGENTS.md`), as the pipe is. It runs in Mugcord's own
 //! process, the proxy, which uses this crate without the `dll` feature; never in the client.
 //!
 //! [`Loopback::start`] opens the capture on a thread of its own and says whether that worked. The

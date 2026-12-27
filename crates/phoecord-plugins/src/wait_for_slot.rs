@@ -7,17 +7,17 @@
 //! **What a user sees.** The menu of a full voice channel has "Tell me when there is room". When
 //! someone leaves, or the limit is raised, a card in the window's corner says so with a "Join"
 //! button, a sound, and a system notification while Discord is not in front
-//! ([`phoecord_core::Modal::as_card`]). **PhoeCord never joins by itself**: only that button does.
+//! ([`phoecord_core::Modal::as_card`]). **Mugcord never joins by itself**: only that button does.
 //! If the place is taken before you click, the card goes and the wait goes on.
 //!
 //! **Counting.** Everyone in the channel counts, as in Discord: people who may move members get into
 //! a full channel, so there can be more than the limit, and there is room only below it. Stage
 //! channels have no such limit and are left out. Who is in a server's channels comes with
 //! `READY_SUPPLEMENTAL`, `GUILD_CREATE` and the voice states after them; for a server not told of
-//! yet the menu has the entry, and a click says that PhoeCord does not know.
+//! yet the menu has the entry, and a click says that Mugcord does not know.
 //!
 //! **A wait ends** when you join the channel (from anywhere on this account), stop it (the
-//! channel's menu, the card, the list or `/phoecord waitslot`), its time is up (`timeLimit`,
+//! channel's menu, the card, the list or `/mugcord waitslot`), its time is up (`timeLimit`,
 //! 120 minutes), the channel or its server is gone, or Discord is started again. Waits are kept in
 //! memory only. Each account has its own.
 
@@ -310,7 +310,7 @@ impl Account {
         news
     }
 
-    /// The channels whose menu offers to wait: full ones, and limited ones of a server PhoeCord
+    /// The channels whose menu offers to wait: full ones, and limited ones of a server Mugcord
     /// does not know the calls of (the click says so).
     fn offers(&self, me: u64) -> impl Iterator<Item = u64> {
         let mine = self.voices.channel_of(me);
@@ -414,7 +414,7 @@ impl WaitForSlot {
             "Tells you when a full voice channel has room again",
         );
         manifest.layers = vec![phoecord_core::Layer::Network, phoecord_core::Layer::Ui];
-        manifest.authors = vec!["PhoeCord".into()];
+        manifest.authors = vec!["Mugcord".into()];
         // Each is drawn only where it fits (`menu_gate`).
         manifest.menu = vec![
             MenuEntry::new(MENU_WAIT, "menu-wait-for-slot")
@@ -434,7 +434,7 @@ impl WaitForSlot {
         }
     }
 
-    /// `/phoecord waitslot`, also for the systems with no menu entries.
+    /// `/mugcord waitslot`, also for the systems with no menu entries.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,

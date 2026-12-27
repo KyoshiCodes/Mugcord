@@ -13,7 +13,7 @@
 //! then the system's open dialog asks for files (`outside::pick`, on a thread of its own in the
 //! process that runs the plugins), which the plugin collects on its timer. The message is read
 //! again and edited with one `PATCH` carrying the files (`Host::rest_files`, as the client uploads)
-//! and the attachments it has then. Files over [`MAX_BYTES`] together are refused (what PhoeCord's
+//! and the attachments it has then. Files over [`MAX_BYTES`] together are refused (what Mugcord's
 //! upload sends), and so are more than the message has room for.
 //! The box a message is edited in has a button for the same entry (the loader's
 //! `hooks::edit_box`). Difference from Vencord: no paste of files while editing (Phoenix's message

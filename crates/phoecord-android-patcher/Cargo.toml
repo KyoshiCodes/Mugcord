@@ -6,7 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 # The DT_NEEDED rename (src/needed.rs) follows the same idea as EUPL-1.2 code we have the
 # owner's permission to learn from (licence text in LICENSES/); the crate as a whole, written
-# fresh for PhoeCord, is distributed under the workspace's GPL-3.0.
+# fresh for Mugcord, is distributed under the workspace's GPL-3.0.
 license.workspace = true
 repository.workspace = true
 authors.workspace = true

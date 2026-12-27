@@ -142,7 +142,7 @@ static GENERATION: AtomicU64 = AtomicU64::new(0);
 static DIV_IN: AtomicBool = AtomicBool::new(false);
 /// What the last [`apply`] was given, to leave an unchanged theme alone.
 static LAST: Mutex<Option<Arc<Elements>>> = Mutex::new(None);
-/// Rules of PhoeCord's own over whatever theme is in effect ([`set_own`]).
+/// Rules of Mugcord's own over whatever theme is in effect ([`set_own`]).
 static OWN: Mutex<[Option<Arc<Elements>>; Owner::COUNT]> =
     Mutex::new([const { None }; Owner::COUNT]);
 /// Held while rules are put in effect: the theme's thread and [`set_own`]'s caller both do it.
@@ -286,7 +286,7 @@ fn apply_elements(elements: Option<&Arc<Elements>>, dir: Option<&Path>, log: &Lo
     put_in_effect(log);
 }
 
-/// Why PhoeCord's own rules would do nothing now: the engine did not start yet, misses on this
+/// Why Mugcord's own rules would do nothing now: the engine did not start yet, misses on this
 /// build, or was turned off.
 pub fn unusable() -> Option<String> {
     if let Some(why) = off_reason() {
@@ -340,7 +340,7 @@ pub fn zoom() -> f32 {
     layout::at_zoom(1.0)
 }
 
-/// Publishes the theme's rules with PhoeCord's own over them, and hooks what they need.
+/// Publishes the theme's rules with Mugcord's own over them, and hooks what they need.
 fn put_in_effect(log: &Logger) {
     let _putting = PUTTING.lock().unwrap_or_else(PoisonError::into_inner);
     let own = OWN.lock().unwrap_or_else(PoisonError::into_inner).clone();

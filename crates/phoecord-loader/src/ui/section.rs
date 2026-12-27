@@ -1,4 +1,4 @@
-//! What the four pages of PhoeCord's settings section show, and what a click on them does (task
+//! What the four pages of Mugcord's settings section show, and what a click on them does (task
 //! 2.3.24), as plain data. The models are [`super::phoecord_page`], [`super::plugins_page`],
 //! [`super::themes_page`] and [`super::backup`]; this module lays each out as a tree of [`Node`]s
 //! after Vencord's pages, which `hooks::section_draw` turns into the client's elements, and keeps
@@ -132,7 +132,7 @@ pub const KEYS: &[&str] = &[
 /// One of the section's pages.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SectionPage {
-    PhoeCord,
+    Mugcord,
     Plugins,
     Themes,
     Backup,
@@ -428,7 +428,7 @@ pub enum Press {
     No,
     /// Closes the notice.
     Dismiss,
-    /// NoTrack on or off, from PhoeCord's page.
+    /// NoTrack on or off, from Mugcord's page.
     Analytics,
     /// Automatic updates on or off.
     AutoUpdate,
@@ -1266,14 +1266,14 @@ fn top(state: &State, title: String, subtitle: String, ui: Ui<'_>) -> Vec<Node> 
     out
 }
 
-/// The PhoeCord page, after Vencord's: the support banner, the quick actions as tiles in a card,
+/// The Mugcord page, after Vencord's: the support banner, the quick actions as tiles in a card,
 /// then the settings as plain rows (a switch, or a label and its choices), each with its note under it.
 pub fn phoecord(state: &State, config: &Config, ui: Ui<'_>) -> Vec<Node> {
     let plain = |key: &str| ui(key, &[]);
     let page = phoecord_page::page(config, &plain);
     let mut out = top(state, page.title, page.subtitle, ui);
 
-    // Vencord's "Support the Project" card: what PhoeCord is and where to help.
+    // Vencord's "Support the Project" card: what Mugcord is and where to help.
     out.push(Node::Banner {
         title: plain("phoenix-pc-banner-title"),
         body: plain("phoenix-pc-banner-body"),
@@ -1760,12 +1760,12 @@ fn settings_modal(
             },
         )]));
     }
-    // Vencord's website and source icons, as labelled buttons: the plugin's page on PhoeCord's
+    // Vencord's website and source icons, as labelled buttons: the plugin's page on Mugcord's
     // own site (named as in `docs/PLUGINS.md`: Vencord's name for a port, else its own), and the
-    // source of a built-in one in PhoeCord's repository.
+    // source of a built-in one in Mugcord's repository.
     let mut links = Vec::new();
     if !dialog.package {
-        // PhoeCord's own commands have no page there.
+        // Mugcord's own commands have no page there.
         if dialog.id != "commands" {
             let name = dialog.vencord.as_deref().unwrap_or(&dialog.name);
             links.push(button(

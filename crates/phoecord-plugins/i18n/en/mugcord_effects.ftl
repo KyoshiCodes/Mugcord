@@ -22,5 +22,6 @@ setting-mfx-preset-option-tornado = Tornado
 setting-mfx-preset-option-sandstorm = Sandstorm
 setting-mfx-preset-option-celebration = Celebration fireworks
 setting-mfx-preset-option-kyoshi = Kyoshi
+setting-mfx-preset-option-jarvis = Jarvis HUD
 mfx-burst = Confetti burst
 mfx-burst-fired = Confetti burst: { $sparks } sparks in the air

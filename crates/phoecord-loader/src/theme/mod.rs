@@ -344,7 +344,7 @@ pub fn is_network_path(path: &str) -> bool {
 /// effect = "waves"   # or "gradient", "stars", "aurora": instead of the picture, on Windows
 /// ```
 ///
-/// The picture is drawn as it is: the setup's "Save to PhoeCord" bakes the theme's blur and
+/// The picture is drawn as it is: the setup's "Save to Mugcord" bakes the theme's blur and
 /// brightness into it, since Phoenix cannot blur (docs/phase-3/ai/ledger.md, 3.1.4). The client's
 /// surfaces cover it unless the theme makes their background tokens translucent.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -700,8 +700,8 @@ impl Theme {
     }
 
     /// [`Theme::load`], a picture that is not next to the file looked for in `themes`: the picker
-    /// copies only the theme file out of PhoeCord's themes folder, and what the setup saves
-    /// ("Save to PhoeCord") keeps its picture there.
+    /// copies only the theme file out of Mugcord's themes folder, and what the setup saves
+    /// ("Save to Mugcord") keeps its picture there.
     fn load_with(path: &Path, themes: Option<&Path>) -> Result<(Theme, Vec<Problem>), ThemeError> {
         let text = std::fs::read_to_string(path).map_err(ThemeError::Io)?;
         let fallback = path
@@ -915,6 +915,41 @@ mod tests {
         }
     }
 
+    /// Mugcord's own themes (Jarvis HUD and Mug Root Beer) load cleanly, use real Phoenix
+    /// tokens, paint every main surface, and keep body text readable (WCAG 4.5).
+    #[test]
+    fn the_shipped_jarvis_and_mug_themes_load_and_are_readable() {
+        const SURFACES: [&str; 9] = [
+            "background-base-low",
+            "background-base-lower",
+            "background-base-lowest",
+            "chat-background",
+            "chat-input-background",
+            "channeltextarea-background",
+            "input-background-default",
+            "interactive-background-hover",
+            "interactive-background-selected",
+        ];
+        for (text, name) in [
+            (include_str!("../../../../themes/jarvis.toml"), "Jarvis HUD"),
+            (include_str!("../../../../themes/mug.toml"), "Mug Root Beer"),
+        ] {
+            let (theme, problems) = Theme::from_toml(text, "x").unwrap();
+            assert_eq!(theme.name, name);
+            assert!(problems.is_empty(), "{name}: {problems:?}");
+            for key in theme.colors.keys() {
+                assert!(tokens::token_index(key).is_some(), "{name}: {key}");
+            }
+            for key in SURFACES {
+                assert!(theme.colors.contains_key(key), "{name} misses {key}");
+            }
+            for back in ["chat-background", "background-base-lower"] {
+                let got = contrast(&theme, "text-default", back);
+                assert!(got >= 4.5, "{name}: text-default on {back}: {got:.2}");
+            }
+        }
+    }
+
     /// The two palette-wide built-in themes paint every main surface, not only the chat: the
     /// three `background-base-*` (rail, channel list, title bar, chat, members) and the chat
     /// input, menus and selected row, so one side of the window cannot stay the client's own grey.
@@ -1086,7 +1121,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// "Save to PhoeCord" puts `<id>.bg.png` beside `<id>.toml` in the themes folder; the picked
+    /// "Save to Mugcord" puts `<id>.bg.png` beside `<id>.toml` in the themes folder; the picked
     /// theme is a copy next to `config.toml`, without the picture.
     #[test]
     fn a_picked_themes_picture_is_found_in_the_themes_folder() {

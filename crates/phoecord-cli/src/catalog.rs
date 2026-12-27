@@ -129,7 +129,7 @@ fn confirm(l: &Localizer, c: &Candidate, author: &str, yes: bool) -> Result<bool
     Ok(is_yes(&line))
 }
 
-/// Whether an answer typed at a question is yes, in any of PhoeCord's languages.
+/// Whether an answer typed at a question is yes, in any of Mugcord's languages.
 pub fn is_yes(line: &str) -> bool {
     matches!(
         line.trim().to_lowercase().as_str(),

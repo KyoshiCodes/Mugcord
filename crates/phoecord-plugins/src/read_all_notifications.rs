@@ -4,7 +4,7 @@
 //! Copyright (c) 2023 Vendicated and contributors; author kemo). Vencord puts a "Read All" button
 //! above the server list; it collects every channel and joined thread of every server that has
 //! unread messages and dispatches `BULK_ACK` to the client. Here the button sits in the server
-//! list (and `/phoecord readall` does the same), and the ack goes to Discord as
+//! list (and `/mugcord readall` does the same), and the ack goes to Discord as
 //! `POST /read-states/ack-bulk` (what the client's own `BULK_ACK` sends), so every device is
 //! marked read. Unread DMs and group DMs are marked too.
 //!
@@ -307,7 +307,7 @@ impl Reads {
                 let mine = me.is_some() && d.id_at(&["author", "id"]) == me;
                 let c = match self.chans.get_mut(&ch) {
                     Some(c) => c,
-                    // A DM PhoeCord had not seen (a new one, or one READY left out): it was
+                    // A DM Mugcord had not seen (a new one, or one READY left out): it was
                     // read before this message.
                     None if d.get("guild_id").is_none() => {
                         let c = self.chans.entry(ch).or_default();
@@ -692,7 +692,7 @@ fn mark_all(host: &mut dyn Host, reads: &Shared<Reads>) -> String {
 pub struct ReadAllNotificationsButton {
     manifest: Manifest,
     reads: Accounts,
-    /// What `/phoecord readall` shows.
+    /// What `/mugcord readall` shows.
     kept: Kept,
 }
 
@@ -719,7 +719,7 @@ impl ReadAllNotificationsButton {
         }
     }
 
-    /// `/phoecord readall`. Register it with `Commands::with`. The run itself starts in
+    /// `/mugcord readall`. Register it with `Commands::with`. The run itself starts in
     /// [`Plugin::on_event`]: the timer of its next requests has to be this plugin's own.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
@@ -853,10 +853,10 @@ mod tests {
         p.on_event(h, Event::Ui(UiEvent::ServerListAction { entry: BUTTON }));
     }
 
-    /// `/phoecord readall` as the client sends it, and the answer shown.
+    /// `/mugcord readall` as the client sends it, and the answer shown.
     fn readall(p: &ReadAllNotificationsButton, h: &mut Rec) -> String {
         let mut body = j(
-            r#"{"type":2,"data":{"name":"phoecord","options":[{"type":1,"name":"readall","options":[]}]}}"#,
+            r#"{"type":2,"data":{"name": "mugcord","options":[{"type":1,"name":"readall","options":[]}]}}"#,
         );
         p.on_event(
             h,
@@ -976,7 +976,7 @@ mod tests {
         let mut frame = j(&format!(r#"{{"op":0,"t":"READY","s":1,"d":{READY}}}"#));
         chain.dispatch(&mut h, "READY", &mut frame, &mut Vec::new());
         let mut body = j(
-            r#"{"type":2,"data":{"name":"phoecord","options":[{"type":1,"name":"readall","options":[]}]}}"#,
+            r#"{"type":2,"data":{"name": "mugcord","options":[{"type":1,"name":"readall","options":[]}]}}"#,
         );
         chain.rest_request(&mut h, "POST", "/interactions", Some(&mut body));
         let out = cmd.run(&mut h, &Args { options: vec![] });
@@ -1131,7 +1131,7 @@ mod tests {
             "MESSAGE_CREATE",
             r#"{"id":"30","channel_id":"300","author":{"id":"5"}}"#,
         );
-        // A message in a server channel PhoeCord does not know (a thread you did not join): left.
+        // A message in a server channel Mugcord does not know (a thread you did not join): left.
         feed(
             &p,
             &mut h,

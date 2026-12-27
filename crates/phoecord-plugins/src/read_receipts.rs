@@ -1,7 +1,7 @@
 //! ReadReceipts: Instagram-style receipts under your own last message in a direct message (P.107,
 //! GitHub issue #1184).
 //!
-//! Written for PhoeCord from the behaviour the issue and the README of the userplugin
+//! Written for Mugcord from the behaviour the issue and the README of the userplugin
 //! ReadReceiptsVencord describe; that repository carries no license, so none of its code is used.
 //!
 //! Discord tells nobody whether another user read a message. "Seen" is therefore an estimate,

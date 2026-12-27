@@ -171,7 +171,7 @@ pub fn preview(path: &str, volume: f32) -> Result<(), String> {
     }
 }
 
-/// Plays samples of PhoeCord's own once at `volume`; `false` without an output device.
+/// Plays samples of Mugcord's own once at `volume`; `false` without an output device.
 pub fn play_samples(samples: Vec<[f32; 2]>, volume: f32) -> bool {
     send(Order::Shot(Arc::new(samples), volume))
 }

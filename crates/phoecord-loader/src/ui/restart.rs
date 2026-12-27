@@ -315,7 +315,7 @@ mod tests {
             .collect();
         for plugin in phoecord_plugins::builtin() {
             let id = plugin.manifest().id.as_str();
-            // PhoeCord's own commands are no switch.
+            // Mugcord's own commands are no switch.
             if id == "settings" || !code.contains(&format!("\"{id}\"")) {
                 continue;
             }

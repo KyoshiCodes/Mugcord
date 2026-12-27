@@ -1,4 +1,4 @@
-//! Saving the theme project as a PhoeCord theme (task 3.1.3): a `theme.toml` of Phoenix palette
+//! Saving the theme project as a Mugcord theme (task 3.1.3): a `theme.toml` of Phoenix palette
 //! tokens (2.3.1) next to the project's own CSS, so the same look applies to the native client
 //! too, not only to Electron ones.
 //!
@@ -49,7 +49,7 @@ pub fn color_tokens(s: &Settings) -> Vec<(&'static str, String)> {
 /// `name` for a `theme.toml`, empty text falling back as [`Theme::from_toml`] would.
 fn theme_name(s: &Settings) -> &str {
     let t = s.theme_name.trim();
-    if t.is_empty() { "PhoeCord theme" } else { t }
+    if t.is_empty() { "Mugcord theme" } else { t }
 }
 
 /// A TOML string literal: PDSTheme's own project may hold quotes or backslashes in its text
@@ -100,7 +100,7 @@ fn hex_alpha(c: Hsla) -> (String, f64) {
 }
 
 /// The reverse of [`color_tokens`]: reads the same eight Phoenix tokens out of `theme` and puts
-/// them into the editor's settings, so a PhoeCord theme (Midnight, a saved one) can be the start
+/// them into the editor's settings, so a Mugcord theme (Midnight, a saved one) can be the start
 /// of a project. Each editor field has one token it is read from (the first of the list that the
 /// theme sets): the chat surface, sidebar and rail colours, the accent (`background-brand`, else
 /// `text-link`), the text and muted text. The surface opacity comes from the chat surface's alpha.
@@ -264,7 +264,7 @@ mod tests {
             ..Settings::default()
         };
         let (theme, _) = Theme::from_toml(&to_toml(&s, None), "x").unwrap();
-        assert_eq!(theme.name, "PhoeCord theme");
+        assert_eq!(theme.name, "Mugcord theme");
     }
 
     #[test]

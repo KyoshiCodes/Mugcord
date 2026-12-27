@@ -15,7 +15,7 @@ const DARK: &str = include_str!("../../../../themes/modern-glass.toml");
 const LIGHT: &str = include_str!("../../../../themes/modern-glass-light.toml");
 const PATHS: &str = include_str!("modern_glass/element-paths.txt");
 
-/// The parts of PhoeCord's own Spotify card (`hooks::spotify_player`), newer than the recordings:
+/// The parts of Mugcord's own Spotify card (`hooks::spotify_player`), newer than the recordings:
 /// a path under the host the card is put in stands for each.
 const SPOTIFY: [&str; 12] = [
     "phoecord-spotify-card",

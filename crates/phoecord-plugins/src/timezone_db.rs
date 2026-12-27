@@ -2,7 +2,7 @@
 //!
 //! Ported from the TimezoneDB plugin for Vencord (https://wiki.vencord.dev/article/TimezoneDB,
 //! Vencord pull request 376; GPL-3.0-or-later, Copyright (c) 2022 AAGaming and contributors). The
-//! plugin keeps a timezone per user in two places: a list of your own (`/phoecord timezone`,
+//! plugin keeps a timezone per user in two places: a list of your own (`/mugcord timezone`,
 //! saved in the plugin's store, always wins) and the public TimezoneDB service, where people set
 //! their own zone (the browser's zone, after signing in with Discord). Vencord shows the local
 //! time on profiles and next to message timestamps.
@@ -19,7 +19,7 @@
 //!
 //! A user's context menu has "Local time" with their time in the label (the loader's
 //! `hooks::user_time`, from [`Zones::clock_of_user`]); a click tells the time and the zone's name.
-//! Vencord's entry there sets a zone, which needs a text window: `/phoecord timezone` does it here.
+//! Vencord's entry there sets a zone, which needs a text window: `/mugcord timezone` does it here.
 //!
 //! needs: the profile popout line; the service's sign-in (to
 //! set your own zone) stays on its web page.
@@ -453,13 +453,13 @@ impl TimezoneDb {
         Some(author)
     }
 
-    /// `/phoecord timezone`.
+    /// `/mugcord timezone`.
     fn run_command(&self, host: &mut dyn Host, args: &Args) -> String {
         let mine = read_mine(host);
         self.state.lock().mine = mine.clone();
         let Some(typed) = args.get("user") else {
             if mine.is_empty() {
-                return "No timezones of your own yet. `/phoecord timezone user:<id> \
+                return "No timezones of your own yet. `/mugcord timezone user:<id> \
                             zone:Europe/Berlin` sets one, `zone:clear` removes it."
                     .into();
             }
@@ -515,7 +515,7 @@ impl TimezoneDb {
         }
     }
 
-    /// The `/phoecord timezone` command. Register it with `Commands::with`.
+    /// The `/mugcord timezone` command. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,

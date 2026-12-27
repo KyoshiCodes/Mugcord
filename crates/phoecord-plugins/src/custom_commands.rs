@@ -7,12 +7,12 @@
 //! registers every tag as its own slash command and manages them with `/tags create | list |
 //! delete` (create opens a modal).
 //!
-//! PhoeCord's commands are fixed subcommands of `/phoecord`, so here:
+//! Mugcord's commands are fixed subcommands of `/mugcord`, so here:
 //!
-//! - `/phoecord tags action:create name:<tag> message:<text>` makes or overwrites a tag (the
+//! - `/mugcord tags action:create name:<tag> message:<text>` makes or overwrites a tag (the
 //!   argument name `ephemeral` is reserved, as in Vencord's modal);
-//! - `/phoecord tags action:list` and `action:delete name:<tag>`, with Vencord's answers;
-//! - `/phoecord tag name:<tag> [args:"a=1; b=2"] [ephemeral:true]` fills the arguments (typed
+//! - `/mugcord tags action:list` and `action:delete name:<tag>`, with Vencord's answers;
+//! - `/mugcord tag name:<tag> [args:"a=1; b=2"] [ephemeral:true]` fills the arguments (typed
 //!   value, else the default, else the `{{…}}` stays) and sends the result to the channel with
 //!   `POST /channels/{id}/messages`, or with `ephemeral` shows it only to you.
 //!
@@ -53,7 +53,7 @@ impl CustomCommands {
         }
     }
 
-    /// `/phoecord tags` and `/phoecord tag`.
+    /// `/mugcord tags` and `/mugcord tag`.
     pub fn commands(&self) -> Vec<Box<dyn Subcommand>> {
         vec![
             kept_answer(PLUGIN_ID, "tags", "Manage all custom commands", &self.kept)
@@ -322,7 +322,7 @@ mod tests {
             })
             .collect();
         let mut body = j(&format!(
-            r#"{{"type":2,"channel_id":"9","data":{{"name":"phoecord","options":[{{"type":1,"name":"{sub}","options":[{}]}}]}}}}"#,
+            r#"{{"type":2,"channel_id":"9","data":{{"name":"mugcord","options":[{{"type":1,"name":"{sub}","options":[{}]}}]}}}}"#,
             options.join(",")
         ));
         p.on_event(
@@ -376,7 +376,7 @@ mod tests {
         let mut h = Rec::default().answer("POST", "/channels/9/messages", 200, "{}");
         assert_eq!(
             run(&p, &mut h, "tags", &[("action", "list")]),
-            "Woops! There are no tags yet, use `/phoecord tags action:create` to create one!"
+            "Woops! There are no tags yet, use `/mugcord tags action:create` to create one!"
         );
         let msg = "Hello {{who=world}}!\\nBye";
         assert_eq!(

@@ -170,6 +170,12 @@ mod win {
                 1 => (59, 255, 156),
                 _ => (247, 184, 204),
             },
+            Season::Jarvis => match idx % 4 {
+                0 => (0, 212, 255),   // arc-reactor cyan
+                1 => (245, 197, 66),  // HUD gold
+                2 => (96, 176, 255),  // hologram blue
+                _ => (255, 214, 120), // warm gold spark
+            },
             Season::Off => (0, 0, 0),
         }
     }
@@ -348,7 +354,49 @@ mod win {
                 draw_rect(buf, w, h, cx - 5, base_y - 17, 10, 10, 59, 255, 156, 215);
                 draw_rect(buf, w, h, cx - 9, base_y - 22, 18, 3, 212, 168, 67, 230);
             }
+            Season::Jarvis => {
+                // Arc reactor: cyan hologram ring, inner glow and gold triangle core
+                draw_ring(buf, w, h, cx, base_y - 16, 12, 1, 0, 212, 255, 200);
+                draw_ring(buf, w, h, cx, base_y - 16, 8, 1, 96, 176, 255, 170);
+                draw_circle(buf, w, h, cx, base_y - 16, 4, 245, 197, 66, 230);
+                draw_circle(buf, w, h, cx, base_y - 16, 2, 255, 245, 210, 240);
+                // HUD corner brackets around the reactor
+                for k in 0..10 {
+                    blend_pixel(buf, w, h, cx - 16 + k, base_y - 30, 245, 197, 66, 140);
+                    blend_pixel(buf, w, h, cx + 16 - k, base_y - 30, 245, 197, 66, 140);
+                    blend_pixel(buf, w, h, cx - 16, base_y - 30 + k, 245, 197, 66, 120);
+                    blend_pixel(buf, w, h, cx + 16, base_y - 30 + k, 245, 197, 66, 120);
+                }
+            }
             _ => {}
+        }
+    }
+
+    /// One-pixel-wide ring outline: the pixels whose distance from (cx, cy) is near `rad`.
+    #[allow(clippy::too_many_arguments)]
+    fn draw_ring(
+        buf: &mut [u8],
+        w: i32,
+        h: i32,
+        cx: i32,
+        cy: i32,
+        rad: i32,
+        thick: i32,
+        r: u8,
+        g: u8,
+        b: u8,
+        a: u8,
+    ) {
+        let outer = rad + thick;
+        let outer2 = outer * outer;
+        let inner2 = (rad - 1).max(0) * (rad - 1).max(0);
+        for dy in -outer..=outer {
+            for dx in -outer..=outer {
+                let d2 = dx * dx + dy * dy;
+                if d2 <= outer2 && d2 >= inner2 {
+                    blend_pixel(buf, w, h, cx + dx, cy + dy, r, g, b, a);
+                }
+            }
         }
     }
 
@@ -376,6 +424,27 @@ mod win {
                     blend_pixel(buf, w, h, bx, y, 225, 242, 255, bolt_a);
                     blend_pixel(buf, w, h, bx + 1, y, 160, 215, 255, bolt_a / 2);
                 }
+            }
+        }
+
+        // Jarvis HUD: gold corner brackets framing the client, with cyan accent ticks
+        if state.season == Season::Jarvis {
+            let arm = (w.min(h) / 12).clamp(16, 44);
+            let thick = 2;
+            for (x0, y0) in [(0, 0), (w - arm, 0), (0, h - thick), (w - arm, h - thick)] {
+                draw_rect(buf, w, h, x0, y0, arm, thick, 245, 197, 66, 150);
+            }
+            for (x0, y0) in [(0, 0), (w - thick, 0), (0, h - arm), (w - thick, h - arm)] {
+                draw_rect(buf, w, h, x0, y0, thick, arm, 245, 197, 66, 150);
+            }
+            let tick = arm / 3;
+            for (x0, y0) in [
+                (arm, 0),
+                (w - arm - tick, 0),
+                (arm, h - thick),
+                (w - arm - tick, h - thick),
+            ] {
+                draw_rect(buf, w, h, x0, y0, tick, thick, 0, 212, 255, 190);
             }
         }
 

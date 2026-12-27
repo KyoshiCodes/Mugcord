@@ -1,4 +1,4 @@
-# SpoilerMode: `/phoecord spoiler` and its notification.
+# SpoilerMode: `/mugcord spoiler` and its notification.
 spoiler_mode-title = SpoilerMode
 spoiler_mode-too-long = Mesaj spoiler içine alınamayacak kadar uzun, bu yüzden olduğu gibi gönderildi.
 spoiler_mode-on = Spoiler modu **açık**: gönderdiklerin spoiler arkasına gizlenir.

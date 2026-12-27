@@ -1,5 +1,5 @@
 //! ExportMessages' files: the plugin asks for messages from the newest back, a page at a time,
-//! and a file reads from the oldest on. Each page is written at once to a spool in PhoeCord's own
+//! and a file reads from the oldest on. Each page is written at once to a spool in Mugcord's own
 //! folder (`<data>/export`), so nothing but the pages' places is kept in memory; [`Spool::save`]
 //! then writes the pages in reverse into a new file of the Downloads folder.
 //!

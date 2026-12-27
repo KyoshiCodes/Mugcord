@@ -4,7 +4,7 @@
 //! * [`found`]: typed locators (`Found<T>`) over the `signatures/*.toml` entries; each one that
 //!   fails turns off only its own hook.
 //! * [`guard`]: the panic guard every hook entry runs under.
-//! * [`view_wrap`]: PhoeCord code around a Phoenix view's render, keyed by view (2.3.10).
+//! * [`view_wrap`]: Mugcord code around a Phoenix view's render, keyed by view (2.3.10).
 //! * [`theme`]: writes a loaded theme into the live `ManaTheme` palette by token name, from a detour on the accessor (2.3.1).
 //! * [`icon_colour`]: the theme's colours for icon buttons, rest and hover, as [`mana_theme`] last read them.
 //! * [`mana_theme`]: the theme from the client's start, a detour on `App::set_global::<ManaTheme>` (2.4.20); [`theme`] is its fallback.
@@ -110,7 +110,7 @@ pub mod character_counter;
 /// Translate's chat bar button over the chat input, drawn with the UI kit (task 2.4.11).
 #[cfg(feature = "dll")]
 pub mod chat_bar;
-/// A click on a `div` of PhoeCord's own (task 2.3.24).
+/// A click on a `div` of Mugcord's own (task 2.3.24).
 pub mod click;
 pub mod client_state;
 #[cfg(all(native_hooks, target_arch = "x86_64"))]
@@ -249,7 +249,7 @@ pub mod icon_colour;
 /// The theme from the client's start (task 2.4.20): a detour on `App::set_global::<ManaTheme>`.
 /// The icons of an icon pack in place of the client's (`theme::icon_packs`).
 pub mod icon_pack;
-/// The client's text field on PhoeCord's pages (task 2.3.24).
+/// The client's text field on Mugcord's pages (task 2.3.24).
 pub mod input;
 pub mod input_handler;
 /// ComposerSelect (P.88): Ctrl+Shift+Up/Down extend the selection in the message box, Ctrl+Up/Down
@@ -342,7 +342,7 @@ pub mod profile;
 pub mod profile_probe;
 /// QuickSwitcherFilter (P.108): people who are no friends go last in the quick switcher's list.
 pub mod quick_switcher;
-/// Phoenix's own restart (Ctrl+R) goes through `phoecord launch`, so it keeps PhoeCord.
+/// Phoenix's own restart (Ctrl+R) goes through `phoecord launch`, so it keeps Mugcord.
 #[cfg(windows)]
 pub mod restart;
 /// PermissionsViewer's button beside the client's own role pills, on the roles section's builder
@@ -359,10 +359,10 @@ pub mod row_phone;
 pub mod row_ui;
 /// BetterSearch: its filters in the search box's menu (P.75).
 pub mod search_menu;
-/// A right press on a `Div` PhoeCord built, through GPUI's mouse-down listeners (Translate's
+/// A right press on a `Div` Mugcord built, through GPUI's mouse-down listeners (Translate's
 /// composer button flips auto-translate on a right click).
 pub mod secondary;
-/// PhoeCord's settings pages as the client's elements (task 2.3.24).
+/// Mugcord's settings pages as the client's elements (task 2.3.24).
 pub mod section_draw;
 /// SplitLargeMessages: a long text gets through the message box's length check.
 pub mod send_limit;
@@ -381,10 +381,10 @@ pub mod settings_host;
 pub mod settings_menu;
 #[cfg(native_hooks)]
 pub mod settings_page;
-/// PhoeCord's section in the settings sidebar (task 2.3.24).
+/// Mugcord's section in the settings sidebar (task 2.3.24).
 #[cfg(native_hooks)]
 pub mod settings_sidebar;
-/// The settings pane's title for PhoeCord's pages (task 2.3.24).
+/// The settings pane's title for Mugcord's pages (task 2.3.24).
 #[cfg(native_hooks)]
 pub mod settings_title;
 /// Plugin keys in the chat, QuickReply's Ctrl+Up and Ctrl+Down (task 2.3.15).
@@ -398,7 +398,7 @@ pub mod sounds;
 pub mod sticker_server_icons;
 /// StreamerModeOnStream's switch: the client's own streamer mode setter at the next frame (P.73).
 pub mod streamer_mode;
-/// Layout and colours of a `div` of PhoeCord's own (task 2.3.24).
+/// Layout and colours of a `div` of Mugcord's own (task 2.3.24).
 pub mod style;
 /// SuperReactionTweaks (P.45): the reaction picker opens with Super Reaction on.
 pub mod super_reaction;

@@ -1,7 +1,7 @@
 //! CollapsibleUI in the client: what [`crate::ui::collapsible_ui`] decides is put in effect here.
 //!
 //! - **Rules and state**: one thread ([`start`]) follows `config.toml` (a switch turned in
-//!   PhoeCord's window, the CLI or by hand counts at once), the call, the theme and the presses,
+//!   Mugcord's window, the CLI or by hand counts at once), the call, the theme and the presses,
 //!   and gives the element rules engine the plugin's own rules over the theme's
 //!   ([`element_rules::set_own`]). Never the UI thread: putting hooks in holds the others.
 //! - **Widths** ([`prepare_configured`]): detours on the functions Discord sizes the two lists at

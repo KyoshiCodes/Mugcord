@@ -6,9 +6,9 @@
 //! `createFriendInvite`, `getAllFriendInvites` and `revokeFriendInvites`; here the same calls go
 //! through `Host::rest`:
 //!
-//! - `/phoecord create-friend-invite`: `POST /users/@me/invites` with `{}`;
-//! - `/phoecord view-friend-invites`: `GET /users/@me/invites`;
-//! - `/phoecord revoke-friend-invites`: `DELETE /users/@me/invites`.
+//! - `/mugcord create-friend-invite`: `POST /users/@me/invites` with `{}`;
+//! - `/mugcord view-friend-invites`: `GET /users/@me/invites`;
+//! - `/mugcord revoke-friend-invites`: `DELETE /users/@me/invites`.
 //!
 //! The answers are Vencord's: `discord.gg/<code> · Expires: <t:…:R> · Max uses: N`, shown as a
 //! message only the user sees. Unverified against a live account: the request body the client
@@ -47,7 +47,7 @@ impl FriendInvites {
         }
     }
 
-    /// `/phoecord create-friend-invite`, `view-friend-invites` and `revoke-friend-invites`.
+    /// `/mugcord create-friend-invite`, `view-friend-invites` and `revoke-friend-invites`.
     pub fn commands(&self) -> Vec<Box<dyn Subcommand>> {
         vec![
             kept_answer(
@@ -225,7 +225,7 @@ mod tests {
 
     fn run(p: &FriendInvites, h: &mut Rec, sub: &str) -> String {
         let mut body = j(&format!(
-            r#"{{"type":2,"channel_id":"9","data":{{"name":"phoecord","options":[{{"type":1,"name":"{sub}"}}]}}}}"#
+            r#"{{"type":2,"channel_id":"9","data":{{"name": "mugcord","options":[{{"type":1,"name":"{sub}"}}]}}}}"#
         ));
         let v = p.on_event(
             h,
@@ -301,7 +301,7 @@ mod tests {
         let p = FriendInvites::new();
         let mut h = Rec::default();
         let mut body =
-            j(r#"{"type":2,"data":{"name":"phoecord","options":[{"type":1,"name":"plugins"}]}}"#);
+            j(r#"{"type":2,"data":{"name": "mugcord","options":[{"type":1,"name":"plugins"}]}}"#);
         p.on_event(
             &mut h,
             Event::RestRequest {

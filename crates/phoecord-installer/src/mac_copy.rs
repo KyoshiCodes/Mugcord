@@ -1,11 +1,11 @@
-//! The re-signed copy of Discord Phoenix that PhoeCord starts on macOS (P.89).
+//! The re-signed copy of Discord Phoenix that Mugcord starts on macOS (P.89).
 //!
 //! Phoenix is signed with the hardened runtime: dyld ignores `DYLD_INSERT_LIBRARIES` for it and
 //! refuses libraries Discord did not sign, and its code pages may not be changed. So
 //! `phoecord launch --channel phoenix` never starts Discord's own bundle with the loader: it keeps
-//! a copy in PhoeCord's data folder (`<data>/phoenix-macos/Discord.app`), signed ad hoc without
+//! a copy in Mugcord's data folder (`<data>/phoenix-macos/Discord.app`), signed ad hoc without
 //! the hardened runtime, and starts that. Discord's own bundle is never written to, so its updates
-//! never undo PhoeCord and an uninstall leaves it as it was.
+//! never undo Mugcord and an uninstall leaves it as it was.
 //!
 //! The copy is made again whenever the source changes: [`Stamp`] records the source's path,
 //! bundle version and executable size and time; a copy whose stamp matches is reused. A new copy
@@ -19,7 +19,7 @@ use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The folder in PhoeCord's data folder that holds the copy.
+/// The folder in Mugcord's data folder that holds the copy.
 pub const COPY_DIR: &str = "phoenix-macos";
 /// The file in [`COPY_DIR`] that records what the copy was made from.
 const STAMP: &str = "source.txt";
@@ -182,7 +182,7 @@ fn changed(m: &std::fs::Metadata) -> std::io::Result<std::time::SystemTime> {
 /// `LSEnvironment`, so a relaunch through LaunchServices carries them (P.89).
 ///
 /// Phoenix's own restart (Cmd+R / "Restart Discord") reopens its bundle through LaunchServices,
-/// which does not inherit the launching process's environment. On Windows and Linux PhoeCord hooks
+/// which does not inherit the launching process's environment. On Windows and Linux Mugcord hooks
 /// that restart to route it back through `phoecord launch` (`hooks::restart`), but that hook is
 /// x86-64 only; on Apple Silicon the reopened process would come up with no `DYLD_INSERT_LIBRARIES`
 /// and no proxy, so Phoenix shows the "No Access" screen again. `LSEnvironment` is the bundle-level

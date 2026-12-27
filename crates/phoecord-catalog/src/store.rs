@@ -430,7 +430,7 @@ impl Store {
                 // It would never run (the built-in plugin wins), and installing or removing it
                 // would switch the built-in one.
                 return Err(Error::Manifest(format!(
-                    "the id {id} belongs to a built-in plugin of PhoeCord, the package needs another one"
+                    "the id {id} belongs to a built-in plugin of Mugcord, the package needs another one"
                 )));
             }
             let asks: Asks = toml::from_str(&text).unwrap_or_default();
@@ -547,7 +547,7 @@ impl Store {
     }
 }
 
-/// Whether `id` is a plugin of PhoeCord's own, one that runs or one that was retired.
+/// Whether `id` is a plugin of Mugcord's own, one that runs or one that was retired.
 fn is_builtin(id: &str) -> bool {
     use std::sync::OnceLock;
     static IDS: OnceLock<Vec<String>> = OnceLock::new();

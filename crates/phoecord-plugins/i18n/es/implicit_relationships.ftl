@@ -1,6 +1,6 @@
 # Settings tab labels (2.4.2)
 setting-sort-by-affinity = Ordenar por afinidad
-# ImplicitRelationships (P.4): its page in PhoeCord's settings section.
+# ImplicitRelationships (P.4): its page in Mugcord's settings section.
 implicit-friends = Amigos implícitos
 implicit-heading = Implícitos — { $count }
 implicit-affinity = afinidad { $score }

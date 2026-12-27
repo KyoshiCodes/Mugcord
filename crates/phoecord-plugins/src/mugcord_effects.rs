@@ -71,6 +71,7 @@ pub const PRESETS: &[&str] = &[
     "hurricane",
     "kyoshi",
     "celebration",
+    "jarvis",
     "off",
 ];
 
@@ -90,6 +91,7 @@ pub enum Season {
     Hurricane,
     Kyoshi,
     Celebration,
+    Jarvis,
     Off,
 }
 
@@ -110,6 +112,7 @@ impl Season {
             Season::Hurricane => "hurricane",
             Season::Kyoshi => "kyoshi",
             Season::Celebration => "celebration",
+            Season::Jarvis => "jarvis",
             Season::Off => "off",
         }
     }
@@ -130,6 +133,7 @@ impl Season {
             "hurricane" => Season::Hurricane,
             "kyoshi" => Season::Kyoshi,
             "celebration" => Season::Celebration,
+            "jarvis" => Season::Jarvis,
             "off" => Season::Off,
             _ => season_for_month(month),
         }
@@ -150,7 +154,8 @@ impl Season {
             Season::Sandstorm => Season::Tornado,
             Season::Tornado => Season::Hurricane,
             Season::Hurricane => Season::Celebration,
-            Season::Celebration => Season::Off,
+            Season::Celebration => Season::Jarvis,
+            Season::Jarvis => Season::Off,
             Season::Off => Season::Kyoshi,
         }
     }
@@ -198,6 +203,7 @@ pub fn seasonal_glyph(season: Season) -> Option<(&'static str, u32)> {
         Season::Tornado | Season::Hurricane => Some(("\u{1F32A}", 0x9AA5B1)),
         Season::Kyoshi => Some(("\u{1F343}", 0x7FB069)),
         Season::Celebration => Some(("\u{1F389}", 0xE87BB0)),
+        Season::Jarvis => Some(("\u{25C9}", 0x00D4FF)),
         Season::Off => None,
     }
 }
@@ -274,6 +280,7 @@ impl EffectsState {
             Season::Hurricane => (-0.26, 0.28),
             Season::Kyoshi => (0.012, -0.025),
             Season::Celebration => (0.02, 0.095),
+            Season::Jarvis => (0.02, -0.02),
             Season::Off => (0.0, 0.0),
         };
         for i in 0..self.max_particles {
@@ -648,7 +655,8 @@ mod tests {
         assert_eq!(season_for_month(10), Season::Halloween);
 
         let mut s = Season::Kyoshi;
-        for _ in 0..15 {
+        let cycle = PRESETS.iter().filter(|p| **p != "auto").count();
+        for _ in 0..cycle {
             s = s.next();
         }
         assert_eq!(s, Season::Kyoshi);

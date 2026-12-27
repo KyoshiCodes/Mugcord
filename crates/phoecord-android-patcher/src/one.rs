@@ -32,7 +32,7 @@ pub use crate::zip_out::Part;
 /// Written only here. After a release another name is another app to Android, with a new sign-in.
 pub const BESIDE_PACKAGE: &str = "dev.phoecord.discord";
 /// Its name on the phone.
-pub const BESIDE_LABEL: &str = "PhoeCord";
+pub const BESIDE_LABEL: &str = "Mugcord";
 
 const RESOURCES: &str = "resources.arsc";
 /// Discord's is some MB.
@@ -150,7 +150,7 @@ impl fmt::Display for Lack {
                 f.write_str("the split for the screen is missing, such as config.xxhdpi")
             }
             Self::Versions => f.write_str("the files are of different versions of Discord"),
-            Self::Unknown(split) => write!(f, "a split PhoeCord does not know: {split}"),
+            Self::Unknown(split) => write!(f, "a split Mugcord does not know: {split}"),
         }
     }
 }

@@ -630,10 +630,10 @@ fn removing_a_package_asks_from_its_modal_and_no_goes_back_to_it() {
 #[test]
 fn leaving_a_page_drops_what_waited_there() {
     let mut state = State::default();
-    state.enter(SectionPage::PhoeCord);
+    state.enter(SectionPage::Mugcord);
     state.press(&Press::AskRestart, true);
     state.tell(true, vec!["x".into()]);
-    state.enter(SectionPage::PhoeCord);
+    state.enter(SectionPage::Mugcord);
     assert!(state.pending.is_some() && state.notice.is_some());
     state.enter(SectionPage::Themes);
     assert!(state.pending.is_none() && state.notice.is_none());
@@ -1215,7 +1215,7 @@ fn every_plugins_links_open_a_page_and_a_file_that_exist() {
         let m = plugin.manifest();
         let file = source_file(&m.id);
         assert!(src.join(&file).is_file(), "{}: no {file}", m.id);
-        // PhoeCord's own commands are no plugin of the site: their card has no page link.
+        // Mugcord's own commands are no plugin of the site: their card has no page link.
         if m.id != "commands" {
             let slug = site_slug(m.vencord.as_deref().unwrap_or(&m.name));
             assert!(pages.contains_key(&slug), "{}: no page {slug}", m.id);

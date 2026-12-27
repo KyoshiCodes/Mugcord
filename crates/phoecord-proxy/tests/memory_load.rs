@@ -1,5 +1,5 @@
 //! Whether the proxy process grows: a stand-in Discord on loopback (gateway, REST, CDN) behind an
-//! `upstream` CONNECT proxy, a client that speaks to PhoeCord's real listener as Phoenix does, and
+//! `upstream` CONNECT proxy, a client that speaks to Mugcord's real listener as Phoenix does, and
 //! this process's private memory after each round. No network, no Discord.
 //!
 //! Ignored in CI (a minute of load, and the reading is the whole process's). Run it with
@@ -173,7 +173,7 @@ async fn connect_head(s: &mut TcpStream) -> Option<String> {
     )
 }
 
-/// The stand-in Discord, behind the CONNECT proxy PhoeCord's `upstream` names.
+/// The stand-in Discord, behind the CONNECT proxy Mugcord's `upstream` names.
 async fn discord(l: TcpListener, tls: Arc<rustls::ServerConfig>) {
     while let Ok((mut s, _)) = l.accept().await {
         let tls = tokio_rustls::TlsAcceptor::from(tls.clone());
@@ -183,7 +183,7 @@ async fn discord(l: TcpListener, tls: Arc<rustls::ServerConfig>) {
             };
             s.write_all(b"HTTP/1.1 200 OK\r\n\r\n").await.unwrap();
             if host.starts_with("cdn.") {
-                // Tunnelled bytes: PhoeCord never looks inside.
+                // Tunnelled bytes: Mugcord never looks inside.
                 let part = vec![7u8; 64 * 1024];
                 for _ in 0..DOWNLOAD / part.len() {
                     if s.write_all(&part).await.is_err() {
@@ -203,7 +203,7 @@ async fn discord(l: TcpListener, tls: Arc<rustls::ServerConfig>) {
     }
 }
 
-/// A client connection to `host` through PhoeCord's listener.
+/// A client connection to `host` through Mugcord's listener.
 async fn connect(proxy: SocketAddr, host: &str) -> TcpStream {
     let mut s = TcpStream::connect(proxy).await.unwrap();
     s.write_all(format!("CONNECT {host}:443 HTTP/1.1\r\nHost: {host}:443\r\n\r\n").as_bytes())

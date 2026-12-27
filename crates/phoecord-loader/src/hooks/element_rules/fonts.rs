@@ -2,7 +2,7 @@
 //! made to stand for another.
 //!
 //! The files a `url()` names are read when the theme is applied, from the theme's folder or
-//! PhoeCord's `themes` folder and nowhere else, and kept for the process: GPUI keeps the bytes
+//! Mugcord's `themes` folder and nowhere else, and kept for the process: GPUI keeps the bytes
 //! without copying them. They are handed to `TextSystem::add_fonts` on Discord's UI thread, at the
 //! next layout of the outermost container ([`super::layout::enter_div`]), on the `TextSystem` the
 //! `resolve_font` detour last saw. That detour also rewrites a `gg sans` (or `ABC Ginto`) family
@@ -237,7 +237,7 @@ fn load(url: &str, roots: &[Option<PathBuf>]) -> Result<Vec<String>, String> {
             path.starts_with(&root).then_some(path)
         })
         .ok_or_else(|| {
-            format!("no font file {url} next to the theme or in PhoeCord's themes folder")
+            format!("no font file {url} next to the theme or in Mugcord's themes folder")
         })?;
     let known = LOADED
         .lock()

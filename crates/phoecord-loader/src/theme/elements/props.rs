@@ -1,6 +1,6 @@
 //! Properties, their values, and the one table of which target takes which.
 //!
-//! Third-party code (EUPL-1.2): see LICENSES/. Colours are PhoeCord's [`Hsla`], read by
+//! Third-party code (EUPL-1.2): see LICENSES/. Colours are Mugcord's [`Hsla`], read by
 //! [`crate::theme::parse_color`].
 
 use super::read::{list, strip_important, words};

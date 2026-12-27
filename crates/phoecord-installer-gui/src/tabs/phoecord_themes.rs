@@ -1,6 +1,6 @@
-//! The "PhoeCord themes" section at the top of the themes tab: PhoeCord's own built-in Phoenix
+//! The "Mugcord themes" section at the top of the themes tab: Mugcord's own built-in Phoenix
 //! themes (`themes/*.toml`, `phoecord_loader::ui::themes::SHIPPED`) and the user's saved ones
-//! ("Save to PhoeCord"), a card each, with Apply, Open in editor and (saved ones) Delete.
+//! ("Save to Mugcord"), a card each, with Apply, Open in editor and (saved ones) Delete.
 //!
 //! Apply is the in-Discord Themes page's own call, `phoecord_loader::ui::themes::select`: the
 //! chosen file's bytes are copied onto `theme.toml`, which the loader's theme watcher polls, so
@@ -45,7 +45,7 @@ pub struct Card {
     /// The file stem (`midnight` for `midnight.toml`).
     pub id: String,
     pub name: String,
-    /// One of PhoeCord's shipped themes (its id is in `SHIPPED`); the others are the user's.
+    /// One of Mugcord's shipped themes (its id is in `SHIPPED`); the others are the user's.
     pub builtin: bool,
     /// The one `theme.toml` holds now.
     pub active: bool,
@@ -58,9 +58,9 @@ pub struct Card {
 }
 
 /// Credit line of a shipped theme. The `.toml` has no author field (its comments carry the
-/// attribution), so the setup knows them by id: PhoeCord's own, Midnight and system24 by refact0r (MIT,
+/// attribution), so the setup knows them by id: Mugcord's own, Midnight and system24 by refact0r (MIT,
 /// `LICENSES/MIT-midnight-discord.txt`, `LICENSES/MIT-system24.txt`) and ClearVision by the ClearVision Team (Apache-2.0,
-/// `LICENSES/Apache-2.0-clearvision.txt`). Cyberpunk is PhoeCord's own, after bielak's look (its
+/// `LICENSES/Apache-2.0-clearvision.txt`). Cyberpunk is Mugcord's own, after bielak's look (its
 /// docs say so; nothing of that theme is copied); so is Modern Glass, after Alexis Modern. Dark
 /// Matter and Discord+ are MIT too (`LICENSES/MIT-dark-matter.txt`,
 /// `LICENSES/MIT-discord-plus.txt`), NotAnotherAnimeTheme is in the public domain; a theme that
@@ -75,10 +75,11 @@ pub fn credit(id: &str) -> Option<&'static str> {
         "dark-matter" => Some("Tropical and Hammock (MIT), without its picture"),
         "discord-plus" => Some("PlusInsta (MIT)"),
         "not-another-anime-theme" => Some("puckzxz (Unlicense), without its pictures"),
-        "default" | "light" | "high-contrast" => Some("PhoeCord"),
-        "cyberpunk" => Some("PhoeCord, after bielak's Cyberpunk 2077"),
+        "default" | "light" | "high-contrast" => Some("Mugcord"),
+        "cyberpunk" => Some("Mugcord, after bielak's Cyberpunk 2077"),
+        "jarvis" | "mug" => Some("Mugcord"),
         "modern-glass" | "modern-glass-light" => {
-            Some("PhoeCord, after Alexis Modern by AlexisJonsson and hxntxihero")
+            Some("Mugcord, after Alexis Modern by AlexisJonsson and hxntxihero")
         }
         _ => None,
     }
@@ -130,7 +131,7 @@ fn read_theme(dir: &Path, id: &str) -> Option<Theme> {
 }
 
 /// The shipped themes first (in their own order), then the user's, each as a [`Card`]. `dir` is
-/// PhoeCord's themes folder and `active_file` the `theme.toml` next to `config.toml`; which card
+/// Mugcord's themes folder and `active_file` the `theme.toml` next to `config.toml`; which card
 /// is active is the loader's own rule (`ui::themes::page`: the file whose bytes `theme.toml`
 /// holds; with no `theme.toml` at all, the default theme).
 pub fn cards(dir: &Path, active_file: &Path) -> Vec<Card> {
@@ -188,7 +189,7 @@ pub fn apply(dir: &Path, id: &str, active_file: &Path) -> Result<(), loader_them
     loader_themes::select(dir, id, active_file)
 }
 
-/// Deletes a saved theme: its file and the `<id>.bg.png` "Save to PhoeCord" bakes next to it.
+/// Deletes a saved theme: its file and the `<id>.bg.png` "Save to Mugcord" bakes next to it.
 /// A shipped theme (the loader would only write it again) or an id that is not a bare file stem
 /// is refused. The active `theme.toml` is a copy and is left as it is.
 pub fn delete(dir: &Path, id: &str) -> std::io::Result<()> {

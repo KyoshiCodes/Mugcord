@@ -1,17 +1,17 @@
-//! Discord's own colour theme against a PhoeCord theme (owner's PC, Stable 2.0.101321,
+//! Discord's own colour theme against a Mugcord theme (owner's PC, Stable 2.0.101321,
 //! 2026-12-16): with a Nitro colour theme on in Settings → Appearance (a gradient theme such as
-//! "Midnight Blurple"), the client paints its own backgrounds over the palette PhoeCord writes,
+//! "Midnight Blurple"), the client paints its own backgrounds over the palette Mugcord writes,
 //! so the theme is installed (`theme: installed: 273 colours painted`) and almost nothing changes
 //! on screen. With the plain Dark or Light theme the palette shows.
 //!
 //! The theme hook already reads the installed `ManaTheme`'s `Option<GradientTheme>` byte
 //! (`ReadBack::Read::gradient`); a value other than the layout's `None` marker means a colour
 //! theme is on ([`colour_theme_on`]). The hook records it with [`note_client`]; the worker records
-//! whether PhoeCord's theme sets anything with [`note_theme`]. This module keeps both and decides:
+//! whether Mugcord's theme sets anything with [`note_theme`]. This module keeps both and decides:
 //!
 //! - [`conflict`]: the Themes page shows a notice.
 //!
-//! There is no toast: PhoeCord's toasts are drawn in the root view's content, under the client's
+//! There is no toast: Mugcord's toasts are drawn in the root view's content, under the client's
 //! own layer stack, and the Themes page is inside the user-settings modal, so a toast shown
 //! when a theme is picked there stayed behind the modal (live, 2026-12-16).
 //!

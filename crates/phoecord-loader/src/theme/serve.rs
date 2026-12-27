@@ -144,7 +144,7 @@ fn listen(
     Ok(port)
 }
 
-/// Serves the small pictures PhoeCord draws itself: `icon` makes the PNG of a file name, or
+/// Serves the small pictures Mugcord draws itself: `icon` makes the PNG of a file name, or
 /// `None` (`404`). Returns what their URLs begin with.
 pub fn serve_icons(
     icon: impl Fn(&str) -> Option<Vec<u8>> + Send + 'static,

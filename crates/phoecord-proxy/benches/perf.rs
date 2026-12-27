@@ -1,4 +1,4 @@
-//! One piece of PhoeCord's work, counted instead of timed: the numbers hardly depend on the machine,
+//! One piece of Mugcord's work, counted instead of timed: the numbers hardly depend on the machine,
 //! so `scripts/perf.sh` can compare two commits on a busy one (`.github/workflows/perf.yml`).
 //!
 //! `perf <case> <inputs>` prints `<case> allocations <n>`, `peak <bytes>` (the most memory held at

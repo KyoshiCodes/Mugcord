@@ -22,7 +22,7 @@
 //!
 //! The plugin learns your tier from `READY`, so after switching it on press Ctrl+R once; until
 //! then it does nothing. The tier is also kept in the plugin's store: a client that goes on with
-//! its session after PhoeCord was restarted (`RESUME`) gets no second `READY`.
+//! its session after Mugcord was restarted (`RESUME`) gets no second `READY`.
 //!
 //! What a UI draws in place of received fake emoji and sticker links (Vencord's
 //! `transformEmojis`, `transformStickers`, `transformCompoundSentence`) is kept in
@@ -969,7 +969,7 @@ mod tests {
         first.dispatch(&mut host, "READY", &mut ready(0), &mut Vec::new());
         assert_eq!(send(&first, &mut host, route, text).0, Outcome::Changed);
 
-        // PhoeCord starts again and the client resumes: no READY, the account is known.
+        // Mugcord starts again and the client resumes: no READY, the account is known.
         let next = Chain::new(vec![Box::new(FakeNitro::new())]);
         assert_eq!(send(&next, &mut host, route, text).0, Outcome::Changed);
         // Nitro bought meanwhile is noticed, and nobody else's update is taken for it.

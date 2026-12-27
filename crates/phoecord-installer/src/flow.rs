@@ -7,7 +7,7 @@
 //! the protected folder ([`phoecord_flow::setup`]): this side runs with the user's rights, and so may
 //! something that wants to change the files.
 //!
-//! A PhoeCord update leaves an installed Flow alone and it goes on working: the pipe's messages only
+//! A Mugcord update leaves an installed Flow alone and it goes on working: the pipe's messages only
 //! ever get new optional fields, and the strategies are the ones the service names. When this version
 //! carries a newer Flow, [`outdated`] says so, and [`install`] replaces the old one (one more
 //! administrator question, so never by itself).
@@ -126,7 +126,7 @@ fn fetch(get: Get, base: &str, key: &str, version: &str, progress: &dyn Fn(u8)) 
     let name = package::asset_name(version);
     let file = |file: &str, limit, told: &dyn Fn(u64, Option<u64>)| {
         get(&format!("{base}/{file}"), limit, told)
-            .context("Flow could not be downloaded from PhoeCord's release")
+            .context("Flow could not be downloaded from Mugcord's release")
     };
     let sums = file(package::SUMS, package::SUMS_LIMIT, &|_, _| {})?;
     let sig = file(package::SUMS_SIG, package::SIG_LIMIT, &|_, _| {})?;
@@ -162,12 +162,12 @@ fn base_url(version: &str) -> String {
     })
 }
 
-/// Fetches PhoeCord's own signed flow package, checks it and installs the service, or replaces the
+/// Fetches Mugcord's own signed flow package, checks it and installs the service, or replaces the
 /// one that is there. `progress` gets 0 to 100, most of it the download as it comes in. Every step has a time limit. The error is one short
 /// text for the user.
 pub fn install(progress: &dyn Fn(u8)) -> Result<()> {
     if phoecord_core::portable::current().is_some() {
-        bail!("the portable PhoeCord does not install a driver on this PC");
+        bail!("the portable Mugcord does not install a driver on this PC");
     }
     on_windows::ready()?;
     progress(0);

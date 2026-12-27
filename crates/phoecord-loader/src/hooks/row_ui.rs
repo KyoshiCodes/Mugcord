@@ -20,7 +20,7 @@
 //! block whose text is not found keeps the card under the message.
 //!
 //! This replaces the 2.3.4 marks and the unstyled translation lines (`super::message_row`) when
-//! the style functions are found: without them PhoeCord cannot colour, hide or pin anything, and
+//! the style functions are found: without them Mugcord cannot colour, hide or pin anything, and
 //! the loader keeps the older hooks. Not run on Phoenix (2.5.1).
 
 use super::abi::Memory;
@@ -1586,7 +1586,7 @@ impl<M: Memory + Send + Sync + 'static, S: RowSource> ViewHook for RowUiHook<M, 
         let translation = plan.translation.take();
         let has_result = ready && translation.is_some();
         // A deleted message's pictures are under the row's cover ([`Composed::cover`], pushed
-        // into PhoeCord's own root below): none is wrapped where the client keeps it. A picture
+        // into Mugcord's own root below): none is wrapped where the client keeps it. A picture
         // wrapped in its slot here crashed the client ("must call prepaint before paint",
         // Stable 2.0.101321, loader 1.1.1, 2026-12-16; [`super::media_tint`]). Read only: the
         // first deleted row with pictures is logged.
@@ -2372,7 +2372,7 @@ mod tests {
 
     /// The crash of 2026-12-16 ("must call prepaint before paint"): a deleted row's pictures
     /// are never moved out of the slots the client keeps them in. The red over them is the
-    /// cover, a layer in PhoeCord's own root made when the row's render returns, and the
+    /// cover, a layer in Mugcord's own root made when the row's render returns, and the
     /// client's element goes into that root whole.
     #[test]
     fn a_deleted_rows_pictures_stay_in_their_slots_under_the_cover() {
@@ -2435,9 +2435,9 @@ mod tests {
             !calls.iter().any(
                 |c| matches!(c, stand_in::Call::Push { child, .. } if *child == picture_words)
             ),
-            "the picture is pushed into nothing of PhoeCord's"
+            "the picture is pushed into nothing of Mugcord's"
         );
-        // The client's element went whole into PhoeCord's root, with the cover over it.
+        // The client's element went whole into Mugcord's root, with the cover over it.
         assert!(
             calls
                 .iter()
@@ -2754,7 +2754,7 @@ mod tests {
             !text.contains(&"rust".to_string()),
             "no card with its language"
         );
-        // The client's leaf went into a new `div`, and the slot now holds PhoeCord's column.
+        // The client's leaf went into a new `div`, and the slot now holds Mugcord's column.
         assert!(
             calls
                 .iter()

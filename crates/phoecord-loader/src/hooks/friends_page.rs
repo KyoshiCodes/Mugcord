@@ -6,7 +6,7 @@
 //! - `gather`: once the client has its rows, they are put in order in place
 //!   (`phoecord_plugins::better_friend_list::order`), before the page sees them;
 //! - `list`, the page's render: it keeps the rows it gathered last until something it knows of
-//!   changes. What only PhoeCord knows of (a changed setting, a new date, statuses that waited for
+//!   changes. What only Mugcord knows of (a changed setting, a new date, statuses that waited for
 //!   their turn) is told to it by turning over a `bool` of the key it compares ([`stale`]), and
 //!   it gathers anew. While statuses wait, the page is asked to render once more when they are
 //!   due;

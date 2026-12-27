@@ -76,7 +76,7 @@ impl State {
             return if here {
                 Ok(Some(pid))
             } else {
-                Err("the client that asked takes no links (PhoeCord's loader is not there)".into())
+                Err("the client that asked takes no links (Mugcord's loader is not there)".into())
             };
         }
         let mut of_account = self
@@ -85,7 +85,7 @@ impl State {
             .filter(|c| c.accounts.contains(&account));
         match (of_account.next(), of_account.next(), &self.clients[..]) {
             (Some(one), None, _) | (None, None, [one]) => Ok(one.pid),
-            (_, _, []) => Err("no client to open it in (PhoeCord's loader is not there)".into()),
+            (_, _, []) => Err("no client to open it in (Mugcord's loader is not there)".into()),
             _ => Err("several clients are open and it is not known which one asked".into()),
         }
     }
@@ -199,7 +199,7 @@ impl ModalSink for ModalRelay {
         state.drop_gone();
         let window = (plugin.to_string(), modal.id.clone());
         let Some(pid) = state.place(account, &window) else {
-            return Err("no client window to show it in (PhoeCord's loader is not there)".into());
+            return Err("no client window to show it in (Mugcord's loader is not there)".into());
         };
         let before = state.windows.insert(window, pid);
         if let Some(other) = before.filter(|p| *p != pid) {

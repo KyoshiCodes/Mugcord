@@ -5,7 +5,7 @@
 //! **Where the row is.** The client builds the account row (`account-row`: the avatar and name
 //! trigger, then `account-input-pair`, `account-output-pair` and `settings`) inside the user
 //! panel's stack (`user-panels-host` > `user-panels`), the `Div` the panel stack hooks already
-//! hand PhoeCord once per render ([`crate::hooks::user_stack`]: the wrapper of the render's last
+//! hand Mugcord once per render ([`crate::hooks::user_stack`]: the wrapper of the render's last
 //! call, or the returned stack on builds without one, Stable 2.0.101989 among them). The row's own
 //! render is not hooked: the buttons are pinned onto that stack ([`StackPin`]), from its bottom
 //! and right edges, at the place the client's own buttons leave free on their left. The place is
@@ -138,7 +138,7 @@ const CLIENT_BUTTON: f32 = 25.3 / SEEN_ZOOM;
 /// From one button's centre to the next one's on the left: one client button and the 6 px the
 /// client leaves between its pairs.
 const PAIR: f32 = CLIENT_BUTTON + 6.0 / SEEN_ZOOM;
-/// Between two of PhoeCord's buttons.
+/// Between two of Mugcord's buttons.
 const GAP: f32 = 0.0;
 
 /// Where the row is pinned: its right edge so that the first button's centre is [`PAIR`] left
@@ -274,7 +274,7 @@ pub trait Toggles: Send + Sync + 'static {
     /// yet). Called on the UI thread for every draw: it must not block for long.
     fn enabled(&self, plugin: &str) -> Option<bool>;
     /// Switches `plugin` on or off, as the settings page's switch does: on the UI thread in the
-    /// click's dispatch, or on a thread of PhoeCord's for clicks coalesced after it.
+    /// click's dispatch, or on a thread of Mugcord's for clicks coalesced after it.
     fn set_enabled(&self, plugin: &str, on: bool);
     /// Whether the button of `plugin` is shown now (`showButton`). Called for every draw.
     fn shown(&self, _plugin: &str) -> bool {
@@ -876,7 +876,7 @@ mod tests {
         )
     }
 
-    /// The client's button as it was in the dump, and half of one of PhoeCord's there.
+    /// The client's button as it was in the dump, and half of one of Mugcord's there.
     const SEEN: f32 = CLIENT_BUTTON * SEEN_ZOOM;
     const HALF: f32 = ICON_BUTTON * SEEN_ZOOM / 2.0;
 

@@ -1,6 +1,6 @@
 # Settings tab labels (2.4.2)
 setting-sort-by-affinity = Urutkan berdasarkan kedekatan
-# ImplicitRelationships (P.4): its page in PhoeCord's settings section.
+# ImplicitRelationships (P.4): its page in Mugcord's settings section.
 implicit-friends = Teman Implisit
 implicit-heading = Implisit - { $count }
 implicit-affinity = kedekatan { $score }

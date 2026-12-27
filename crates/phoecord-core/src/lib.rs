@@ -1,4 +1,4 @@
-//! PhoeCord core: the shared value model and the Plugin API.
+//! Mugcord core: the shared value model and the Plugin API.
 //!
 //! Every other crate depends on this one and on nothing else of ours. It must stay small, free of
 //! I/O (the exceptions: [`portable`] looks for `portable.txt` beside the executable, [`atomic`]

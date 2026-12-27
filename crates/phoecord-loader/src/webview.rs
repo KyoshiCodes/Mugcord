@@ -1,4 +1,4 @@
-//! WebView2 without its SDK: finding the runtime on the PC and the few COM pieces PhoeCord's own
+//! WebView2 without its SDK: finding the runtime on the PC and the few COM pieces Mugcord's own
 //! windows need (`video_window`, PictureInPicture; `pdf_window`, PdfPreview).
 //!
 //! The runtime is the one Phoenix itself uses for its embeds; how it is found and how its
@@ -60,7 +60,7 @@ pub fn find_dll(installs: Vec<(std::path::PathBuf, Option<String>)>) -> Option<s
     None
 }
 
-/// The folder PhoeCord's own web views keep their data in: never the client's.
+/// The folder Mugcord's own web views keep their data in: never the client's.
 pub fn data_folder() -> std::path::PathBuf {
     phoecord_transport::config::Paths::resolve()
         .data
@@ -142,7 +142,7 @@ pub mod com {
         (hr >= 0 && !out.is_null()).then_some(out)
     }
 
-    // ---- a completed handler of PhoeCord's own ----
+    // ---- a completed handler of Mugcord's own ----
 
     /// What a callback runs with the result.
     type Done = Box<dyn FnOnce(HRESULT, *mut c_void)>;
@@ -234,7 +234,7 @@ pub mod com {
         Box::into_raw(cb).cast()
     }
 
-    // ---- an event handler of PhoeCord's own ----
+    // ---- an event handler of Mugcord's own ----
 
     /// What an event runs with its arguments object (borrowed: the runtime keeps it).
     pub type OnEvent = Box<dyn Fn(*mut c_void)>;

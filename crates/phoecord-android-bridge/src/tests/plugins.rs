@@ -4,7 +4,7 @@
 use super::*;
 use phoecord_plugins as p;
 
-/// A bridge with this plugin and `/phoecord`, which is never off, signed in as [`ME`].
+/// A bridge with this plugin and `/mugcord`, which is never off, signed in as [`ME`].
 fn on(plugin: impl Plugin + 'static) -> Test {
     let test = Test::with(vec![Box::new(plugin), Box::new(Commands::new(Vec::new()))]);
     test.bridge.on_dispatch(GUEST, &batch(&ready(ME, 10)));
@@ -533,7 +533,7 @@ fn a_mentioned_user_gets_a_name() {
     assert_eq!(update["mentions"][0]["id"], "62");
 }
 
-/// `/phoecord gifname` saves where GifNames looks, and answers with a sentence.
+/// `/mugcord gifname` saves where GifNames looks, and answers with a sentence.
 #[test]
 fn gif_names_finds_what_its_command_saved() {
     let names = p::gif_names::GifNames::new();
@@ -547,7 +547,7 @@ fn gif_names_finds_what_its_command_saved() {
         value("url", "https://a.com/cat"),
     ]);
     let run = json!({"type": 2, "channel_id": "10", "data": {
-        "name": "phoecord", "options": [{"type": 1, "name": "gifname", "options": options}],
+        "name": "mugcord", "options": [{"type": 1, "name": "gifname", "options": options}],
     }});
     let frame = call(1, "POST", "/interactions", &[], run.to_string().as_bytes());
     let answered = test.bridge.on_invoke(Some(GUEST), &frame);

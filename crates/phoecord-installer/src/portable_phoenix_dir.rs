@@ -46,7 +46,7 @@ fn this_pc() -> Option<String> {
     (!name.is_empty()).then(|| name.to_string())
 }
 
-/// Whether the marker's text says PhoeCord saw `dir` missing on the PC `pc`. A damaged marker, one
+/// Whether the marker's text says Mugcord saw `dir` missing on the PC `pc`. A damaged marker, one
 /// of another PC and one that names no PC (written before 1.4.4) do not.
 fn marks(text: &str, dir: &Path, pc: Option<&str>) -> bool {
     let mut lines = text.lines().map(str::trim);
@@ -120,7 +120,7 @@ pub struct Guard {
 
 impl Guard {
     /// Before the client starts. `Ok(None)` when not portable and when the folder exists already
-    /// (the PC's own, never PhoeCord's to delete).
+    /// (the PC's own, never Mugcord's to delete).
     pub fn begin(portable: bool, real: &Path, data: &Path) -> Result<Option<Guard>> {
         Guard::begin_on(this_pc().as_deref(), portable, real, data)
     }

@@ -275,7 +275,7 @@ fn hiding(n: usize) -> Real {
     let real = real(n);
     let plugins = &real.setup.calls.plugins;
     plugins.switch("block_keywords", true).unwrap();
-    // As `/phoecord blockword` does it.
+    // As `/mugcord blockword` does it.
     let file = real.files.join("phoecord/config.toml");
     let mut config = std::fs::read_to_string(&file).unwrap();
     config = config.replace(

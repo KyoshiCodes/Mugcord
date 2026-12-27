@@ -2,7 +2,7 @@
 //!
 //! Ported from the owner's userplugin `FollowUser`
 //! (https://github.com/Nanda070/vencord-plugins/tree/main/plugins/FollowUser, GPL-3.0-or-later,
-//! Copyright (c) 2024 Vendicated and contributors), modified for PhoeCord 2026-11-25.
+//! Copyright (c) 2024 Vendicated and contributors), modified for Mugcord 2026-11-25.
 //!
 //! What the script does: it watches voice state changes. When the followed user joins or moves to
 //! a channel you are not in, it joins that channel; when they leave voice and `followLeave` is on,
@@ -20,9 +20,9 @@
 //!   the one entry does both and a notification says which it did; the script's two labels and
 //!   icons are not ported;
 //! - setting `followUserId` (a user id), or
-//! - `/phoecord follow <user>` (an id or a mention; sets the target, and joins them at once when
-//!   `executeOnFollow` is on), `/phoecord follow` with no user (the header icon's click: join the
-//!   followed user's channel now), `/phoecord unfollow` (the right-click). The command's choice
+//! - `/mugcord follow <user>` (an id or a mention; sets the target, and joins them at once when
+//!   `executeOnFollow` is on), `/mugcord follow` with no user (the header icon's click: join the
+//!   followed user's channel now), `/mugcord unfollow` (the right-click). The command's choice
 //!   (and the menu's) lives in memory and wins over the setting until the proxy restarts.
 //!
 //! Settings (`[plugins.follow_user]`, the script's names and defaults): `executeOnFollow` (`true`),
@@ -339,7 +339,7 @@ impl FollowUser {
         }
     }
 
-    /// The `/phoecord follow` and `/phoecord unfollow` commands, sharing this plugin's state.
+    /// The `/mugcord follow` and `/mugcord unfollow` commands, sharing this plugin's state.
     /// Register both with `Commands::with`.
     pub fn commands(&self) -> Vec<Box<dyn Subcommand>> {
         let follow = kept_answer(
@@ -370,7 +370,7 @@ fn wanted(name: &str) -> bool {
     is_one_of(name, VoiceStates::EVENTS) || is_one_of(name, CHANNEL_EVENTS)
 }
 
-/// `/phoecord follow`.
+/// `/mugcord follow`.
 fn follow_command(state: &Shared<State>, host: &mut dyn Host, user: Option<&str>) -> String {
     let mut st = state.lock();
     match user {

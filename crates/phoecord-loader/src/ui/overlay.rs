@@ -1,10 +1,10 @@
-//! The content of PhoeCord's overlay (task 2.3.21): one PhoeCord element drawn over the whole
+//! The content of Mugcord's overlay (task 2.3.21): one Mugcord element drawn over the whole
 //! client. Pure data: what is on screen at a given moment and what its words are.
 //!
 //! Three things show there. A **banner** is a plugin's `outside::toast_or_notify`: Discord's own
 //! toast, one line at the top of the window, one at a time for [`BANNER_LIFETIME`]. A **toast** is one [`Host::notify`] of a plugin; it stays for
 //! [`TOAST_LIFETIME`] from the moment it is first on screen, at most [`VISIBLE_TOASTS`] at a time,
-//! the rest wait. A **notice** is PhoeCord's own and stays until the user closes it: so far only
+//! the rest wait. A **notice** is Mugcord's own and stays until the user closes it: so far only
 //! "some features are off on this build".
 //!
 //! `hooks::overlay` writes it on the root view's render and, in an in-process launch, adds each
@@ -434,7 +434,7 @@ mod tests {
         overlay.toast("t", "");
         overlay.set_features_off(2);
         let view = overlay.view(start, &en());
-        assert_eq!(titles(&view), ["PhoeCord", "t"]);
+        assert_eq!(titles(&view), ["Mugcord", "t"]);
         assert_eq!(view.cards[0].kind, CardKind::Notice);
         assert_eq!(
             view.cards[0].body,
@@ -443,7 +443,7 @@ mod tests {
         let notice = view.cards[0].id;
         // It does not expire.
         let view = overlay.view(start + secs(3600), &en());
-        assert_eq!(titles(&view), ["PhoeCord"]);
+        assert_eq!(titles(&view), ["Mugcord"]);
         assert_eq!(overlay.next_change(), None);
         assert!(overlay.dismiss(notice));
         // Reporting the same state again does not bring it back; a change does.

@@ -1,4 +1,4 @@
-//! PhoeCord installer window (stage 1.4.3): terms of use, install / repair / uninstall per
+//! Mugcord installer window (stage 1.4.3): terms of use, install / repair / uninstall per
 //! Discord client, and plugin packages, without a terminal. The work itself is done by
 //! `phoecord-installer`, the same code `phoecord setup` and `phoecord uninstall` run.
 //!
@@ -39,7 +39,7 @@ fn main() -> eframe::Result<()> {
         return r;
     }
     let mode = backend::Mode::from_args(&args);
-    // A downloaded PhoeCord update is installed before the window opens (exits when it takes over).
+    // A downloaded Mugcord update is installed before the window opens (exits when it takes over).
     let notes = update::at_start(&mode);
     // Debug builds: `PHOECORD_GUI_SIZE` (crate::devshot) fixes the size, ignoring the saved one.
     #[cfg(debug_assertions)]
@@ -47,7 +47,7 @@ fn main() -> eframe::Result<()> {
     #[cfg(not(debug_assertions))]
     let fixed: Option<[f32; 2]> = None;
     let size = fixed.unwrap_or(window::DEFAULT);
-    let viewport = eframe::egui::ViewportBuilder::default().with_title("PhoeCord");
+    let viewport = eframe::egui::ViewportBuilder::default().with_title("Mugcord");
     // macOS: no separate grey title bar. The window's own near-black runs under the traffic
     // lights, which sit in a strip of `theme::TOP_INSET` the layout leaves free.
     #[cfg(target_os = "macos")]
@@ -76,7 +76,7 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "PhoeCord",
+        "Mugcord",
         options,
         Box::new(move |cc| Ok(Box::new(app::App::new(cc, mode, notes)))),
     )

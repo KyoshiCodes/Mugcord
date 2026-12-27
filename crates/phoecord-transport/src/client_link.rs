@@ -16,7 +16,7 @@ pub struct Asked {
     pub link: ClientLink,
     /// The account whose event asked.
     pub account: u64,
-    /// Whether PhoeCord knows of another account beside it.
+    /// Whether Mugcord knows of another account beside it.
     pub several: bool,
 }
 
@@ -31,7 +31,7 @@ pub struct NoClientLinks;
 
 impl ClientLinkSink for NoClientLinks {
     fn go(&self, _: &str, _: Asked) -> Result<(), String> {
-        Err("Host::open_link_in_client needs PhoeCord's loader inside the client".into())
+        Err("Host::open_link_in_client needs Mugcord's loader inside the client".into())
     }
 }
 

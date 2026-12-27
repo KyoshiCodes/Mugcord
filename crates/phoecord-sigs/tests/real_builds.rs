@@ -1071,7 +1071,7 @@ fn the_alert_hold_on_the_given_builds() {
     }
 }
 
-/// The client page PhoeCord's settings pages are shown on is found on each given build (28 on
+/// The client page Mugcord's settings pages are shown on is found on each given build (28 on
 /// Stable 2.0.101989 and 2.0.102170, 25 on Canary 2.0.102020 to 2.0.102196).
 #[test]
 fn the_settings_carrier_on_the_given_builds() {

@@ -1,4 +1,4 @@
-# petpet: answers of `/phoecord petpet` (Vencord's wording where it has one).
+# petpet: answers of `/mugcord petpet` (Vencord's wording where it has one).
 petpet-no-image = Resim belirtilmedi!
 petpet-delay = Gecikme en az 20 olmalı.
 petpet-resolution = Çözünürlük 1 ile 512 arasında bir sayı olmalı.

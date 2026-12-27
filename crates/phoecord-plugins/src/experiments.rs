@@ -9,7 +9,7 @@
 //! What this port does:
 //! - It reads the experiment assignments from `READY` (`experiments`, `guild_experiments`,
 //!   `apex_experiments`) and from `GET /experiments`.
-//! - The "Experiments" page of PhoeCord's settings section (`MenuKind::SettingsPage`, entry
+//! - The "Experiments" page of Mugcord's settings section (`MenuKind::SettingsPage`, entry
 //!   `experiments`), as Vencord's tab: a warning, a search field, and a row per experiment with its
 //!   name, id and whether it is an account's or a server's. A click on a row opens "Variant
 //!   Override" (Not Eligible, Control, Variant 1..N) with what is assigned now.
@@ -17,7 +17,7 @@
 //!   `GET /experiments` on every start ([`crate::experiment_data`]), so the client takes it as its
 //!   assignment. It applies after a restart of Discord. The server does not know: features it
 //!   gates itself stay off.
-//! - `/phoecord experiments [filter]` shows the counts, the staff flag and the assignments.
+//! - `/mugcord experiments [filter]` shows the counts, the staff flag and the assignments.
 //!
 //! Switching it on:
 //! - `[plugins.experiments] enabled = true` (off by default, like every plugin). Without an
@@ -570,7 +570,7 @@ impl Experiments {
         }
     }
 
-    /// The `/phoecord experiments` command. Register it with `Commands::with`.
+    /// The `/mugcord experiments` command. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,
@@ -585,7 +585,7 @@ impl Experiments {
 
 impl Experiments {
     /// Draw the window at its filter and page; where the host draws no windows, the
-    /// `/phoecord experiments` answer for the filter comes as a notification.
+    /// `/mugcord experiments` answer for the filter comes as a notification.
     fn show(&self, host: &mut dyn Host) {
         let staff = staff_on(host);
         let overrides = load_overrides(host);
@@ -1097,7 +1097,7 @@ mod tests {
         assert!(matches!(&m.body[1], ModalItem::Alert(t) if t.contains("riskiest")));
         assert!(
             texts(m)
-                .contains(&"Staff flag: set by PhoeCord (\"Act as Discord staff\").".to_string())
+                .contains(&"Staff flag: set by Mugcord (\"Act as Discord staff\").".to_string())
         );
     }
 

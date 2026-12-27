@@ -10,7 +10,7 @@
 //! row ever matched: seen live on 0.1.0.2498). A card is drawn only for an id the `call_timer`
 //! plugin has a join time for, so a word that is something else draws nothing.
 //!
-//! Discord's new channel list builds its rows of nodes, which take no element of PhoeCord's. There
+//! Discord's new channel list builds its rows of nodes, which take no element of Mugcord's. There
 //! the card goes over the layer the client lays on each row ([`crate::hooks::voice_row_over`]).
 //!
 //! **Static on 0.1.0.2498** (2.5.1): the argument roles, that the card takes on the builder's

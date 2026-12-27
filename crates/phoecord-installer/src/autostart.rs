@@ -48,7 +48,7 @@ pub(crate) fn plist_text(exe: &Path) -> String {
 
 pub(crate) fn unit_text(exe: &Path) -> String {
     format!(
-        "[Unit]\nDescription=PhoeCord local proxy\n\n\
+        "[Unit]\nDescription=Mugcord local proxy\n\n\
          [Service]\nExecStart=\"{}\" run\nRestart=on-failure\n\n\
          [Install]\nWantedBy=default.target\n",
         exe.display()

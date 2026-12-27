@@ -1,4 +1,4 @@
-# Translate: answers of `/phoecord translate` and `/phoecord autotranslate`.
+# Translate: answers of `/mugcord translate` and `/mugcord autotranslate`.
 translate-result = { $text }
     -# Przetłumaczono z: { $language }
 translate-auto-on = Automatyczne tłumaczenie jest **włączone**: twoje wiadomości są tłumaczone przed wysłaniem.
@@ -32,7 +32,7 @@ window-hint = Wpisz kod lub angielską nazwę. Użyj auto dla języka źródłow
 language-interface = Język interfejsu Discorda
 window-save = Zapisz
 window-close = Zamknij
-window-not-here = Okno tłumaczenia wymaga PhoeCord wewnątrz Phoenix; zamiast tego użyj karty ustawień lub /phoecord translate.
+window-not-here = Okno tłumaczenia wymaga Mugcord wewnątrz Phoenix; zamiast tego użyj karty ustawień lub /mugcord translate.
 setting-replace-text = Zastępuj tekst wiadomości tłumaczeniem, gdy jest to bezpieczne; edycja własnej wiadomości zacznie się wtedy od tłumaczenia
 setting-quick-translate = Przycisk tłumaczenia po najechaniu
 setting-show-button = Pokazuj przycisk na pasku czatu

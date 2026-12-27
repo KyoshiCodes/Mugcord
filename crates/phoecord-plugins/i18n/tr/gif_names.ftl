@@ -1,5 +1,5 @@
-# GifNames: answers of `/phoecord gifname`.
-gif_names-none = Henüz ad verilmiş GIF yok. Şunu kullan: `/phoecord gifname action:save name:jolly url:https://...`.
+# GifNames: answers of `/mugcord gifname`.
+gif_names-none = Henüz ad verilmiş GIF yok. Şunu kullan: `/mugcord gifname action:save name:jolly url:https://...`.
 gif_names-missing = :{ $name }: adlı GIF yok.
 gif_names-saved = :{ $name }: kaydedildi.
 gif_names-replaced = :{ $name }: değiştirildi.

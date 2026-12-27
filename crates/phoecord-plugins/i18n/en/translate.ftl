@@ -1,4 +1,4 @@
-# Translate: answers of `/phoecord translate` and `/phoecord autotranslate`.
+# Translate: answers of `/mugcord translate` and `/mugcord autotranslate`.
 translate-result = { $text }
     -# Translated from { $language }
 translate-auto-on = Auto-translate is **on**: your messages are translated before they are sent.
@@ -32,7 +32,7 @@ window-hint = Enter a code or English name. Use auto for a source, interface for
 language-interface = Discord interface language
 window-save = Save
 window-close = Close
-window-not-here = The Translate window needs PhoeCord inside Phoenix; use the settings tab or /phoecord translate instead.
+window-not-here = The Translate window needs Mugcord inside Phoenix; use the settings tab or /mugcord translate instead.
 setting-replace-text = Replace the message text with its translation where safe; editing your own message then starts from the translation
 setting-quick-translate = Translation button on hover
 setting-show-button = Show a button in the chat bar

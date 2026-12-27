@@ -33,7 +33,7 @@
 //!                              # has_images, has_videos, has_text_files, has_custom_emoji, has_media,
 //!                              # has_pdfs
 //!
-//! # Settings shown in the PhoeCord settings tab, in this order. Values are still read with
+//! # Settings shown in the Mugcord settings tab, in this order. Values are still read with
 //! # `Host::setting(key)` from the plugin's `config.toml` section; this only describes them.
 //! [[setting]]
 //! key = "mode"                 # the config key, unique in the plugin
@@ -659,7 +659,7 @@ pub struct PackagePlugin {
     runtime: Arc<WasmRuntime>,
     dir: PathBuf,
     /// The manifest of the first load. The id never changes; other fields (name, version, …) show
-    /// the first load until PhoeCord restarts, because [`Plugin::manifest`] hands out a reference.
+    /// the first load until Mugcord restarts, because [`Plugin::manifest`] hands out a reference.
     manifest: Manifest,
     /// The events of the first load's manifest: what a plugin that waits will want.
     events: EventFilter,
@@ -959,7 +959,7 @@ impl PackageSet {
         let plugin = PackagePlugin::load_with(&self.runtime, &dir, self.strings.clone())?;
         if plugin.manifest().id != id {
             return Err(format!(
-                "the package in {} now has the id {}: restart PhoeCord to rename a plugin",
+                "the package in {} now has the id {}: restart Mugcord to rename a plugin",
                 dir.display(),
                 plugin.manifest().id
             ));

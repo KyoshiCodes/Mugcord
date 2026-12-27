@@ -19,7 +19,7 @@ pub struct Marks {
     pub hidden_buttons: BTreeSet<String>,
 }
 
-/// The PhoeCord version each plugin first shipped in, for the plugins added since 1.2.0. A
+/// The Mugcord version each plugin first shipped in, for the plugins added since 1.2.0. A
 /// version above the running one is a plugin merged but not released yet. A plugin added to the
 /// registry gets its line here (a test asks for it), else it is "new" only by the visit rule of
 /// [`Marks::visit`].

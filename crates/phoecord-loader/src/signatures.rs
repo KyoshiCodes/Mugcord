@@ -42,7 +42,7 @@ pub const STRUCTURAL: &[&str] = &[
 
 pub const BUILTIN: &str = include_str!("../../../signatures/phoenix.toml");
 
-/// Where the loader reads signatures: `%LOCALAPPDATA%\PhoeCord\signatures`, given the value of
+/// Where the loader reads signatures: `%LOCALAPPDATA%\Mugcord\signatures`, given the value of
 /// `LOCALAPPDATA`. The installer writes hot-fixes to the same place (2.2.10).
 pub fn default_dir(local_app_data: Option<OsString>) -> Option<PathBuf> {
     Some(
@@ -70,7 +70,7 @@ fn toml_files(dir: &Path) -> io::Result<Vec<PathBuf>> {
 /// even a comment) changes it; a folder that does not exist hashes like an empty one. Part of the
 /// key of the Phoenix check cache (2.2.8): a signature hot-fix (2.2.10) re-runs the check.
 ///
-/// The PhoeCord release and its locators' code are part of it: most hooks are found by the
+/// The Mugcord release and its locators' code are part of it: most hooks are found by the
 /// structural locators, not by a table, so what one release did not find (or failed with, the
 /// "failed" mark) says nothing about the next one.
 pub fn folder_hash(dir: &Path) -> io::Result<String> {
@@ -90,7 +90,7 @@ fn folder_hash_as(dir: &Path, phoecord: &str, source: &str) -> io::Result<String
         h.update((part.len() as u64).to_le_bytes());
         h.update(part.as_bytes());
     }
-    // The compiled-in tables count too: a PhoeCord update with new signatures re-runs the check.
+    // The compiled-in tables count too: a Mugcord update with new signatures re-runs the check.
     h.update((BUILTIN.len() as u64).to_le_bytes());
     h.update(BUILTIN.as_bytes());
     for p in files {

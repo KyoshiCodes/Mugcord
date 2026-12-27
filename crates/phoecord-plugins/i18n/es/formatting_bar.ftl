@@ -4,6 +4,6 @@ setting-formatting-bar-underline = Subrayado
 setting-formatting-bar-strikethrough = Tachado
 setting-formatting-bar-quote = Cita
 setting-formatting-bar-code = Código
-setting-formatting-bar-code-block = Bloque de código (lo añade PhoeCord)
+setting-formatting-bar-code-block = Bloque de código (lo añade Mugcord)
 setting-formatting-bar-spoiler = Spoiler
 formatting-bar-code-block = Bloque de código

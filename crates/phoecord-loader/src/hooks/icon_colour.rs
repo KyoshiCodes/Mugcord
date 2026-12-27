@@ -1,5 +1,5 @@
 //! The colours of the client's own icon buttons (chat input, account panel, title bar), for the
-//! buttons PhoeCord puts beside them: the theme's `interactive-icon-default`, and
+//! buttons Mugcord puts beside them: the theme's `interactive-icon-default`, and
 //! `interactive-icon-hover` while the pointer is on one. [`crate::hooks::mana_theme`] reads both
 //! each time the client installs a theme, so they follow a change of theme; until it has, or
 //! where it is not hooked, they are the dark theme's.

@@ -28,7 +28,7 @@ pub enum Tab {
     Settings,
     /// Reaching Discord on blocked networks (experimental).
     Bypass,
-    /// PhoeCord on a phone; only where its library is (`crate::android`).
+    /// Mugcord on a phone; only where its library is (`crate::android`).
     Android,
     About,
 }
@@ -125,12 +125,12 @@ pub enum Dialog {
     AndroidReplace,
     /// Before Flow is downloaded and installed: what it puts on the PC.
     FlowInstall,
-    /// Delete one of the user's saved PhoeCord themes (its folder file).
+    /// Delete one of the user's saved Mugcord themes (its folder file).
     DeleteTheme {
         id: String,
         name: String,
     },
-    /// Install a PhoeCord theme from a link (`tabs/theme_link.rs`).
+    /// Install a Mugcord theme from a link (`tabs/theme_link.rs`).
     ThemeLink(crate::tabs::theme_link::State),
     /// The result of "Import plugins from Vencord" (the text shown).
     VencordDone(String),
@@ -200,7 +200,7 @@ pub struct App {
     pub android: crate::android::State,
     /// The themes tab (`tabs/themes.rs`).
     pub themes: crate::tabs::themes::State,
-    /// PhoeCord's own updates: the latest note and the last error (`crate::update`).
+    /// Mugcord's own updates: the latest note and the last error (`crate::update`).
     pub update_note: Option<crate::update::Note>,
     pub update_error: Option<String>,
     /// The "Check for updates" button's state (`crate::update::check_now`).
@@ -409,7 +409,7 @@ impl App {
         self.dialog = Some(d);
     }
 
-    /// Start `c` through PhoeCord, once at a time; the answer comes as [`Msg::Launched`].
+    /// Start `c` through Mugcord, once at a time; the answer comes as [`Msg::Launched`].
     pub fn open_discord(&mut self, c: Channel, client: Option<PathBuf>) {
         if !self.launching {
             self.launching = true;
@@ -641,7 +641,7 @@ impl App {
     }
 
     /// The name of one client: Phoenix that lives anywhere but Discord's own early-access folder
-    /// (PhoeCord's `DiscordPhoenix\app`, a folder the user chose) says so.
+    /// (Mugcord's `DiscordPhoenix\app`, a folder the user chose) says so.
     pub fn client_name(&self, c: &Client) -> String {
         if c.channel == Channel::Phoenix && !is_early_access_phoenix(c) {
             self.tr.t("gui-client-phoenix-elsewhere")
@@ -702,7 +702,7 @@ impl App {
             p.text(
                 pos2(mark.right() + 10.0, mark.center().y),
                 Align2::LEFT_CENTER,
-                "PhoeCord",
+                "Mugcord",
                 theme::semibold(16.0),
                 color::TEXT,
             );
@@ -1315,7 +1315,7 @@ pub fn button_row(ui: &mut egui::Ui, buttons: Vec<Button<'_>>) -> Option<usize> 
 }
 
 /// The pick after a refresh: the same card when it is still listed, else the first card with
-/// PhoeCord on, else the first card.
+/// Mugcord on, else the first card.
 pub fn keep_pick(current: Option<Pick>, s: &Status) -> Option<Pick> {
     if let Some(p) = current
         && s.client_of(&p).is_some()
@@ -1365,7 +1365,7 @@ mod early_access_tests {
             r"C:\Users\a\AppData\Local\DiscordPhoenix\app"
         )));
         assert!(!is_early_access_phoenix(&phoenix(r"D:\Games\Phoenix")));
-        // Linux: any channel's config folder; PhoeCord's own install is "elsewhere".
+        // Linux: any channel's config folder; Mugcord's own install is "elsewhere".
         assert!(is_early_access_phoenix(&phoenix(
             "/home/a/.config/discordptb/phoenix-2.0.101321"
         )));

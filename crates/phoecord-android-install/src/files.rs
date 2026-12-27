@@ -1,4 +1,4 @@
-//! Discord's APKs from files on this computer, for a phone whose Discord has PhoeCord already:
+//! Discord's APKs from files on this computer, for a phone whose Discord has Mugcord already:
 //! the store can't update that one, so the original of a newer version never gets to the phone.
 //!
 //! The files are not trusted, and neither are their names. They are copied into a folder of our

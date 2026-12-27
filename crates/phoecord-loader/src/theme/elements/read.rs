@@ -5,7 +5,7 @@
 //! Third-party code (EUPL-1.2): see LICENSES/.
 //!
 //! The theme metadata, `@param`s and token
-//! reader are left out: PhoeCord's tokens come from `theme.toml`'s `[colors]`.
+//! reader are left out: Mugcord's tokens come from `theme.toml`'s `[colors]`.
 
 use super::ThemeMode;
 use std::collections::BTreeMap;

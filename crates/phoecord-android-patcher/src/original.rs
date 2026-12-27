@@ -30,7 +30,7 @@ pub enum Unfit {
     NotApk(String),
     /// Another app's.
     OtherPackage,
-    /// PhoeCord is in it already.
+    /// Mugcord is in it already.
     Patched,
     /// Not signed, or changed since.
     Signature(String),
@@ -41,7 +41,7 @@ impl fmt::Display for Unfit {
         match self {
             Self::NotApk(why) => write!(f, "not an APK: {why}"),
             Self::OtherPackage => f.write_str("not an APK of Discord"),
-            Self::Patched => f.write_str("already patched with PhoeCord"),
+            Self::Patched => f.write_str("already patched with Mugcord"),
             Self::Signature(why) => write!(f, "not as its signer left it: {why}"),
         }
     }

@@ -1,4 +1,4 @@
-# Translate: answers of `/phoecord translate` and `/phoecord autotranslate`.
+# Translate: answers of `/mugcord translate` and `/mugcord autotranslate`.
 translate-result = { $text }
     -# { $language } dilinden çevrildi
 translate-auto-on = Otomatik çeviri **açık**: mesajların gönderilmeden önce çevrilir.
@@ -32,7 +32,7 @@ window-hint = Bir kod veya İngilizce ad gir. Kaynak için auto, hedef için int
 language-interface = Discord arayüz dili
 window-save = Kaydet
 window-close = Kapat
-window-not-here = Çeviri penceresi için PhoeCord'un Phoenix içinde çalışması gerekir; bunun yerine ayarlar sekmesini veya /phoecord translate komutunu kullan.
+window-not-here = Çeviri penceresi için Mugcord'un Phoenix içinde çalışması gerekir; bunun yerine ayarlar sekmesini veya /mugcord translate komutunu kullan.
 setting-replace-text = Güvenli olduğunda mesaj metnini çevirisiyle değiştir; bu durumda kendi mesajını düzenlemek çeviriden başlar
 setting-quick-translate = Üzerine gelince çeviri düğmesi
 setting-show-button = Mesaj kutusunda düğme göster

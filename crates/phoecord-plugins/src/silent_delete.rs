@@ -3,7 +3,7 @@
 //!
 //! Ported from the owner's userplugin `SilentDelete`
 //! (https://github.com/Nanda070/vencord-plugins/tree/main/plugins/SilentDelete, GPL-3.0-or-later,
-//! Copyright (c) 2026 Vendicated and contributors), modified for PhoeCord 2026-11-25.
+//! Copyright (c) 2026 Vendicated and contributors), modified for Mugcord 2026-11-25.
 //!
 //! What the script does, step by step (`silentDeleteMessage`): it sends a NEW message
 //! `POST /channels/{id}/messages` with `content` = `replacementText`, `flags` 4096 (suppress
@@ -16,10 +16,10 @@
 //!
 //! Switching it on: `[plugins.silent_delete] enabled = true` (off by default). Commands, both with
 //! `channel` defaulting to the channel the command is run in:
-//! - `/phoecord silentdelete <message> [channel] [history]`: the message action. `history: true`
+//! - `/mugcord silentdelete <message> [channel] [history]`: the message action. `history: true`
 //!   is the context menu's "Silent Delete History" (the original is NOT deleted, only the
 //!   placeholder round trip is done); without it, the popover button's "Silent Delete".
-//! - `/phoecord silentpurge <count> [channel]`: the script's `/silentpurge`. It pages through
+//! - `/mugcord silentpurge <count> [channel]`: the script's `/silentpurge`. It pages through
 //!   `GET /channels/{id}/messages?limit=100[&before=..]` (100 ms between pages) until it has
 //!   `count` of your own messages, then silently deletes them one by one with `purgeInterval` ms
 //!   (`|| 500`) between them, and shows "Successfully silently deleted N message(s)." as a local
@@ -55,7 +55,7 @@ use phoecord_core::{
 };
 
 /// Message context menu entries (Phoenix, task 2.4.2 d): the script's "Silent Delete" and
-/// "Silent Delete History" (`/phoecord silentdelete history:true`).
+/// "Silent Delete History" (`/mugcord silentdelete history:true`).
 const MENU_DELETE: &str = "silent_delete";
 const MENU_HISTORY: &str = "silent_delete_history";
 use std::collections::HashMap;
@@ -132,12 +132,12 @@ fn text_of(v: &Val) -> Option<String> {
     }
 }
 
-/// `(subcommand, options, channel the command was run in)` of a `/phoecord <sub>` interaction.
+/// `(subcommand, options, channel the command was run in)` of a `/mugcord <sub>` interaction.
 type Parsed = (String, Vec<(String, String)>, Option<String>);
 
 fn parse_interaction(body: &Val) -> Option<Parsed> {
     let data = body.get("data")?;
-    if data.get("name").and_then(text_of).as_deref() != Some("phoecord") {
+    if data.get("name").and_then(text_of).as_deref() != Some(crate::commands::COMMAND_NAME) {
         return None;
     }
     let sub = data
@@ -332,7 +332,7 @@ fn bot_message(st: &mut State, channel: &str, text: &str) -> Val {
             "author",
             obj(vec![
                 ("id", Val::Str(APP_ID.into())),
-                ("username", Val::Str("PhoeCord".into())),
+                ("username", Val::Str("Mugcord".into())),
                 ("discriminator", Val::Str("0000".into())),
                 ("avatar", Val::Null),
                 ("bot", Val::Bool(true)),
@@ -698,7 +698,7 @@ impl SilentDelete {
         }
     }
 
-    /// `/phoecord silentdelete` and `/phoecord silentpurge`. Register both with `Commands::with`.
+    /// `/mugcord silentdelete` and `/mugcord silentpurge`. Register both with `Commands::with`.
     pub fn commands(&self) -> Vec<Box<dyn Subcommand>> {
         let reply = |state: &Shared<State>| {
             let state = state.clone();
@@ -839,7 +839,7 @@ mod tests {
             .map(|(k, v)| format!(r#"{{"type":3,"name":"{k}","value":"{v}"}}"#))
             .collect();
         let mut body = j(&format!(
-            r#"{{"type":2,"channel_id":"9","data":{{"name":"phoecord","options":[{{"type":1,"name":"{name}","options":[{}]}}]}}}}"#,
+            r#"{{"type":2,"channel_id":"9","data":{{"name": "mugcord","options":[{{"type":1,"name":"{name}","options":[{}]}}]}}}}"#,
             options.join(",")
         ));
         let v = p.on_event(
@@ -1151,7 +1151,7 @@ mod tests {
         assert!(p.wants(&EventKind::Dispatch { name: TIMER_EVENT }));
         assert!(p.wants_gateway());
         let mut h = host();
-        let mut body = j(r#"{"type":2,"data":{"name":"phoecord"}}"#);
+        let mut body = j(r#"{"type":2,"data":{"name": "mugcord"}}"#);
         p.on_event(
             &mut h,
             Event::RestRequest {

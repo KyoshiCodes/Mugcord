@@ -12,7 +12,7 @@ window-unknown = Неизвестно ({ $id })
 window-close = Закрыть
 perm-no-server = Откройте меню пользователя на сервере, чтобы увидеть его права там.
 perm-not-known = Пока неизвестно: откройте сервер или профиль участника, затем попробуйте снова.
-perm-no-window = Окну прав нужен PhoeCord внутри Phoenix.
+perm-no-window = Окну прав нужен Mugcord внутри Phoenix.
 
 window-member-roles = Права: { $name }
 

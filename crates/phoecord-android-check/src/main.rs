@@ -1,5 +1,5 @@
 //! `phoecord-android-check <folder or APKs>`: what [`phoecord_android_check::check`] says about one
-//! Discord, as text for the issue of a new build. Ends with 0 when PhoeCord fits, with 1 when it does
+//! Discord, as text for the issue of a new build. Ends with 0 when Mugcord fits, with 1 when it does
 //! not, and with 2 when that can't be told.
 
 use std::ffi::OsString;
@@ -118,14 +118,14 @@ fn report(discord: &Discord, check: &Check, tried: bool) -> String {
     };
     let mut text = format!(
         "**Discord {version_name} ({version_code}): {verdict}**\n\n{count} APKs, {signer}.\n\n\
-         | What PhoeCord needs | |\n|:---|:---|\n"
+         | What Mugcord needs | |\n|:---|:---|\n"
     );
     for part in &check.parts {
         let found = part.wrong.as_deref().unwrap_or("found");
         text += &format!("| {} | {} |\n", part.name, found.replace('|', "\\|"));
     }
     if check.fits() && !check.has_page() {
-        text += "\nWithout the settings page: plugins are switched with `/phoecord`.\n";
+        text += "\nWithout the settings page: plugins are switched with `/mugcord`.\n";
     }
     if check.fits() && !tried {
         text += "\nNext: install it and see it work in Phoenix. Only then add the version to \

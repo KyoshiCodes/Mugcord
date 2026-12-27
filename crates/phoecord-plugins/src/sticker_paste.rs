@@ -19,7 +19,7 @@
 //!
 //! Why the copy needs deleting (#1210; read statically on Windows Stable 2.0.101989): Phoenix keeps
 //! the copy under the send's nonce as its message id, and an arriving message takes its place only
-//! with the same nonce **and the same author**. The notice's author is PhoeCord, so it never did,
+//! with the same nonce **and the same author**. The notice's author is Mugcord, so it never did,
 //! whatever nonce it carried. A deletion goes by the id alone.
 //!
 //! Differences: no sticker chip in the chat box (the notice stands in for it), and the hold lives

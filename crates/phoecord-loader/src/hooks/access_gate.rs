@@ -54,7 +54,7 @@ mod imp {
     struct Entry {
         version: String,
         rva: u32,
-        /// The locator code and the PhoeCord release that found it.
+        /// The locator code and the Mugcord release that found it.
         source: String,
         phoecord: String,
         /// The reader's code when it was found ([`code_at`]).
@@ -87,7 +87,7 @@ mod imp {
     }
 
     impl Cache {
-        /// Where the cache lives: `%LOCALAPPDATA%\PhoeCord\access-gate.json`.
+        /// Where the cache lives: `%LOCALAPPDATA%\Mugcord\access-gate.json`.
         fn default_path(local_app_data: Option<std::ffi::OsString>) -> Option<PathBuf> {
             Some(
                 PathBuf::from(local_app_data?)

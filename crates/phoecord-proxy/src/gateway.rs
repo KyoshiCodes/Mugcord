@@ -1,4 +1,4 @@
-//! The gateway websocket: PhoeCord sits between client and Discord, decodes each payload, lets plugins
+//! The gateway websocket: Mugcord sits between client and Discord, decodes each payload, lets plugins
 //! change it and re-encodes it with the client's own encoding and compression.
 
 use crate::codec::{Codec, Compression, Deflater, Encoding, Inflater};

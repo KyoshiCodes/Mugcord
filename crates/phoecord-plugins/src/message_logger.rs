@@ -3,7 +3,7 @@
 //!
 //! Third-party code (EUPL-1.2): see LICENSES/.
 //!
-//! Built on top of PhoeCord's earlier MessageLogger (adapted from the v0 implementation and Vencord's, Copyright
+//! Built on top of Mugcord's earlier MessageLogger (adapted from the v0 implementation and Vencord's, Copyright
 //! (c) Vendicated and contributors, GPL-3.0-or-later).
 //!
 //! # What it does (the reference mod behaviour)
@@ -37,20 +37,20 @@
 //! (`strip_edit`): the history is never sent to Discord.
 //!
 //! Note: the reference mod reads a message deleted before it saw it from Phoenix's own message
-//! store (SQLite) and names mentions in the history from it; PhoeCord has no access to that store,
-//! so such a deletion goes through (the log says why). The reference mod has no `messages.jsonl`: PhoeCord
+//! store (SQLite) and names mentions in the history from it; Mugcord has no access to that store,
+//! so such a deletion goes through (the log says why). The reference mod has no `messages.jsonl`: Mugcord
 //! keeps `write_log` and `phoecord log`. That file holds at most [`LOG_MAX`] bytes, the oldest lines
 //! going first, and "Clear Message Logs" deletes it.
 //!
 //! Settings (`[plugins.message_logger]`), the reference mod keys, each also read under its earlier
-//! PhoeCord or Vencord name when the new one is not set: `deleteStyle` (`off`, `overlay` or `text`; `off` keeps no deleted message, the others keep
+//! Mugcord or Vencord name when the new one is not set: `deleteStyle` (`off`, `overlay` or `text`; `off` keeps no deleted message, the others keep
 //! it in that style; the earlier `keepDeleted` / `logDeletes` switch still counts, when
 //! `deleteStyle` is unset, with false as `off`),
 //! `editHistory` (`off`, `link`, `below` or `above`; when unset the earlier `keepEdits` /
 //! `show_edits` switch, true, and the loader's `inlineEdits` / `editStyle` decide), `keepAttachments` (`logDeletedAttachments`, true),
 //! `ignoreBots` (`ignore_bots`, true), `ignoreSelf` (`ignore_self`, false: your own deletions and
 //! edits are kept), `ignoreUsers`, `ignoreChannels`, `ignoreGuilds` (ids separated by commas or
-//! spaces), `keepAcrossRestarts` (false), `daysToKeep` (30); PhoeCord's own `cache_size` (5000
+//! spaces), `keepAcrossRestarts` (false), `daysToKeep` (30); Mugcord's own `cache_size` (5000
 //! messages remembered before an edit or deletion) and `write_log` (true). Ephemeral messages are
 //! never kept.
 
@@ -713,7 +713,7 @@ struct Settings {
 
 impl Settings {
     fn read(host: &dyn Host) -> Settings {
-        // The reference mod key, else the earlier PhoeCord or Vencord one, else the default.
+        // The reference mod key, else the earlier Mugcord or Vencord one, else the default.
         let flag = |keys: &[&str], d: bool| {
             keys.iter()
                 .find_map(|k| host.setting(k).and_then(|v| v.as_bool()))
@@ -923,7 +923,7 @@ fn slim(msg: &Val) -> Val {
     copy
 }
 
-/// A message PhoeCord shows again (kept after a deletion, restored into a history page, put
+/// A message Mugcord shows again (kept after a deletion, restored into a history page, put
 /// back, sent in an update) must never make the client notify or count a mention: the client
 /// pings from `mentions`, `mention_roles` and `mention_everyone`, so they go, here and in the
 /// message it replies to. The text keeps its `<@id>` pictures; no visible flag is added.
@@ -1725,7 +1725,7 @@ impl MessageLogger {
         });
         let Some(msg) = known else {
             host.log(&format!(
-                "message_logger: message {id} deleted but not kept: not seen (sent before PhoeCord saw this session or pushed out of the cache) and not in Phoenix's own cache"
+                "message_logger: message {id} deleted but not kept: not seen (sent before Mugcord saw this session or pushed out of the cache) and not in Phoenix's own cache"
             ));
             return None;
         };
@@ -1790,7 +1790,7 @@ impl MessageLogger {
             return Verdict::Pass;
         }
         // The copy before this update: what we kept, else what the client holds itself (it has
-        // not applied the update yet), so an edit of a message PhoeCord never saw keeps its
+        // not applied the update yet), so an edit of a message Mugcord never saw keeps its
         // old text.
         let old = st.known(id).cloned().or_else(|| {
             let channel = m.id_at(&["channel_id"])?;
@@ -2147,7 +2147,7 @@ impl MessageLogger {
         let Some(mut shown) = self.deleted(host, s, st, id, channel, guild) else {
             return Verdict::Pass;
         };
-        // Your own message whose `DELETE` request PhoeCord did not see go out (no local delete
+        // Your own message whose `DELETE` request Mugcord did not see go out (no local delete
         // came before): Phoenix removed it all the same (live on 2.0.101321, 2026-12-13: your
         // own deletions just disappeared), so it is brought back as one the client removed.
         let own = !dropped
@@ -2156,7 +2156,7 @@ impl MessageLogger {
                 .is_some_and(|me| shown.id_at(&["author", "id"]) == Some(me));
         if own {
             host.log(&format!(
-                "message_logger: your message {id} was deleted with no DELETE request seen by PhoeCord before (deleted elsewhere, or the request went around the proxy): taken as removed by the client"
+                "message_logger: your message {id} was deleted with no DELETE request seen by Mugcord before (deleted elsewhere, or the request went around the proxy): taken as removed by the client"
             ));
         }
         if (dropped || own) && self.marks.own_kept_this(id) {
@@ -2510,7 +2510,7 @@ impl Plugin for MessageLogger {
                             }
                         } else {
                             host.log(&format!(
-                                "message_logger: you deleted message {id}, which PhoeCord never saw (not in its cache nor in Phoenix's): it cannot be kept"
+                                "message_logger: you deleted message {id}, which Mugcord never saw (not in its cache nor in Phoenix's): it cannot be kept"
                             ));
                         }
                     }

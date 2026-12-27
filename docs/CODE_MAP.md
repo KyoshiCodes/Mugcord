@@ -473,6 +473,13 @@ The transport boundary (task 1.1.12): everything between "an event arrived" and 
 | `src/game_activity_toggle.rs` | GameActivityToggle (Vencord; P.105, back in 1.4.1): takes `type 0` activities out of identify (`op 2`) and presence update (`op 3`); the proxy sends the newest presence again when the set of plugins changes | The controller button is the loader's `hooks/panel_buttons.rs` |
 | `src/ignore_calls.rs` | IgnoreCalls: takes your id out of `ringing` in `CALL_CREATE` / `CALL_UPDATE` for chosen people, DMs or everyone | Third-party code (EUPL-1.2, `LICENSES/`); a gateway rewrite, the same on every OS |
 
+| `src/better_folders.rs` | BetterFolders: servers of open folders shown in a second sidebar (Vencord, GPL-3.0-or-later) | Off by default |
+| `src/full_user_in_chatbox.rs` | FullUserInChatbox: full user info and quick mention helper in the chat box (inspired by Vencord) | Off by default; no loader hooks |
+| `src/mugcord_effects.rs` | MugcordEffects: bounded seasonal, weather and disaster ambient effects engine with presets | Capped at 64 particles and 30 FPS |
+| `src/mugcord_name_style.rs` | MugcordNameStyle: client-side username colour, gradient, pattern and icon glyph flair | Zero network calls; local only |
+| `src/open_in_app.rs` | OpenInApp: opens Spotify, Steam, Epic Games, Tidal and Apple Music links in their apps (Vencord, GPL-3.0-or-later) | Off by default |
+| `src/summaries.rs` | Summaries: local topic-window conversation summaries (inspired by Vencord, GPL-3.0-or-later) | Local only; bounded memory |
+
 ### `phoecord-loader`
 
 | File | What | Easy to break |
@@ -820,6 +827,8 @@ The transport boundary (task 1.1.12): everything between "an event arrived" and 
 | `src/hooks/settings_sidebar/tests.rs` | Tests of `hooks/settings_sidebar.rs` | - |
 | `src/ui_check.rs` | The UI check (2.4.34): lines in `loader.log` that say which process and windows are the client's and how often the menu hooks ran | Window class names only, never titles |
 
+| `src/effects_window.rs` | Effects overlay: transparent, click-through layered window over Discord's main window, fed by MugcordEffects' shared `EffectsModel`; confetti burst sparks | Capped at 30 FPS; paused when unfocused or minimized |
+
 ### `phoecord-installer`
 
 | File | What | Watch out |
@@ -1028,6 +1037,7 @@ The structural locators (2.4.22): Phoenix's functions, vtables and field offsets
 | `src/detach.rs` | `run` and `launch` with a console window of their own (a shortcut, autostart, a double click: no other process on the console) start themselves again without one (`CREATE_NO_WINDOW`, `PHOECORD_DETACHED=1` on the copy) and exit; the copy writes its output to `<data>/phoecord.log`. From a terminal they stay in it | Windows only |
 | `src/timing.rs` | `launch timing:` lines of `run` and `launch` (step time and time since start) and the handover time of the hidden copy (`PHOECORD_LAUNCH_T0`, set by `detach`); `phoecord launch --dry-run` runs every step up to starting the client | one clock per process |
 | `src/help.rs` | `--help` built at runtime from the `Localizer` (clap needs static strings, so the help is rebuilt per language); `lang_from_args` reads `--lang` before clap runs | A new subcommand or flag needs `cmd-*` / `cli-arg-*` keys in both `.ftl` files |
+| `src/banner.rs` | The Mugcord terminal banner: ASCII wordmark (`WORDMARK`) and root beer mug (`MUG`) in the Mug palette (root beer brown 52, caramel gold 178, cream 223, 256-colour); `banner` prints it, `--help` shows the art on a terminal and `tag_line` when piped | Tests strip ANSI and check the wordmark text and the three colour codes; keep `MUG` 12 lines and `WORDMARK` 5 |
 | `src/dev/mod.rs`, `src/dev/watch.rs`, `src/dev/inspect_pe.rs` | `phoecord dev ...` (one file per tool); `dev inspect-pe <exe> [--functions]` (2.1.2): read-only PE report with the `object` crate: imported and delay-loaded DLLs (sideload candidates marked), `DllCharacteristics`, Load Configuration `DependentLoadFlags`, TLS callbacks, CLR flag, section layout (virtual address and raw offset); `dev watch <source>`: `cargo build --target wasm32-wasip2 --release`, atomic copy into `plugins/<id>/`, rebuild on source changes | The proxy side is `Proxy::start_package_watcher` (`phoecord-proxy/src/lib.rs`); `help.rs` localizes second-level commands by `cmd-<parent>-<child>` / `cli-arg-<parent>-<child>-<arg id>` |
 | `src/dev/record.rs` | `dev record-fixtures --out <dir> [--channel c \| -- program args…]` (2.1.10): a proxy with an empty chain and `full_ready` off that records fixtures, and optionally starts the client or a browser through it | Needs the port free (`phoecord stop`); it does not inject the loader into Phoenix |
 | `src/dev/inject.rs` | `dev inject <exe> [--dll <path>] [-- args...]` (2.1.7 prototype): calls `phoecord_loader::inject`, reports the pid and elapsed ms. Windows only | A developer tool; `phoecord launch --channel phoenix` injects the same way (2.2.8) |

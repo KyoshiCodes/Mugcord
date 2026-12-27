@@ -1,6 +1,6 @@
 //! GifNames: name your GIFs, then `:name:` in a message sends them (ported plugin, 2.4.27).
 //!
-//! The library is a name to link table kept in the plugin's store. `/phoecord gifname` manages it
+//! The library is a name to link table kept in the plugin's store. `/mugcord gifname` manages it
 //! (`action` save, remove, list or show, with `name` and `url`). With `replace` on (the default),
 //! every `:name:` in a message you send or edit becomes the GIF's link, with a space kept on each
 //! side, so Discord embeds the GIF; a custom emoji (`<:name:id>`) and a name that is not in the
@@ -139,7 +139,7 @@ impl GifNames {
         }
     }
 
-    /// `/phoecord gifname`. Register it with `Commands::with`.
+    /// `/mugcord gifname`. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,
@@ -373,7 +373,7 @@ mod tests {
         ]);
         let mut h = Scoped::default();
         let mut body = j(
-            r#"{"type":2,"channel_id":"9","data":{"name":"phoecord","options":[{"type":1,"name":"gifname","options":[
+            r#"{"type":2,"channel_id":"9","data":{"name": "mugcord","options":[{"type":1,"name":"gifname","options":[
                 {"type":3,"name":"action","value":"save"},
                 {"type":3,"name":"name","value":"jolly"},
                 {"type":3,"name":"url","value":"https://tenor.com/jolly"}]}]}}"#,

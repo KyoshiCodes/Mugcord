@@ -28,7 +28,7 @@
 //! old session's note says nothing about the new one. Until a `READY` has been seen for your
 //! account no state is ruled out.
 //!
-//! A timer that is not running when PhoeCord starts begins when it next learns of a connection;
+//! A timer that is not running when Mugcord starts begins when it next learns of a connection;
 //! being in a call at start is only noticed through a state that lists you.
 
 use crate::state::Bounded;

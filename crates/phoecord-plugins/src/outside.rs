@@ -95,7 +95,7 @@ pub type FileSaver = fn(&str, &str, &[u8]) -> std::io::Result<String>;
 /// Shows a file in the system's file manager; `false` when it was not shown.
 pub type Revealer = fn(&str) -> bool;
 
-/// Shows a PDF in a window of PhoeCord's own (PdfPreview); `false` when no window was opened.
+/// Shows a PDF in a window of Mugcord's own (PdfPreview); `false` when no window was opened.
 pub type PdfViewer = fn(Pdf) -> bool;
 
 /// A PDF for [`PdfViewer`].

@@ -88,7 +88,7 @@ struct Pic {
 
 pub struct State {
     pub project: Project,
-    /// The "PhoeCord themes" section above the editors.
+    /// The "Mugcord themes" section above the editors.
     pub(crate) cards: crate::tabs::phoecord_themes::State,
     section: usize,
     /// Colour fields being typed into, by key.
@@ -232,8 +232,8 @@ enum Action {
     Copy,
     Surprise,
     PickImage,
-    /// "Save to PhoeCord" (task 3.1.3): the Phoenix `theme.toml`, saved straight into the themes folder (no dialog).
-    SaveToPhoeCord,
+    /// "Save to Mugcord" (task 3.1.3): the Phoenix `theme.toml`, saved straight into the themes folder (no dialog).
+    SaveToMugcord,
 }
 
 impl App {
@@ -470,7 +470,7 @@ impl App {
                 });
                 self.theme_saved(ctx, res, "gui-theme-exported");
             }
-            Action::SaveToPhoeCord => {
+            Action::SaveToMugcord => {
                 self.sounds.play(Sfx::Click);
                 let s = self.themes.s().clone();
                 let baked = phoecord_theme::baked_background(&s);
@@ -485,7 +485,7 @@ impl App {
 
                 // The Phoenix side (task 3.1.3): `<data>/themes`, the folder
                 // `ui::themes_page::folder` and `ui::themes::select` watch (2.3.22, 2.3.24) —
-                // picking the theme there is the Phoenix half of "save to PhoeCord". Joined by
+                // picking the theme there is the Phoenix half of "save to Mugcord". Joined by
                 // hand, not through `themes_page` itself, since that module is behind the
                 // loader's `dll` feature (Windows hooking) this setup never turns on.
                 let dir = self.backend.mode.paths().data.join("themes");
@@ -513,7 +513,7 @@ impl App {
                     }
                 }
 
-                // Nothing else to ask: the theme is in PhoeCord's themes folder, and the
+                // Nothing else to ask: the theme is in Mugcord's themes folder, and the
                 // Electron CSS has its own "Export" button.
                 self.sounds.play(Sfx::Success);
                 let t = self.tr.f("gui-theme-phoecord-saved", &[("name", &id)]);
@@ -652,7 +652,7 @@ fn group(
     body(ui);
 }
 
-/// The "Electron only" mark for a setting PhoeCord's native palette has no token for.
+/// The "Electron only" mark for a setting Mugcord's native palette has no token for.
 fn electron_tag(ui: &mut egui::Ui, tr: &Tr) {
     widgets::pill(
         ui,
@@ -933,7 +933,7 @@ fn general(ui: &mut egui::Ui, tr: &Tr, st: &mut State) -> Option<Action> {
                 .show(ui)
                 .clicked()
             {
-                action = Some(Action::SaveToPhoeCord);
+                action = Some(Action::SaveToMugcord);
             }
             let only = phoecord_theme::electron_only(st.s());
             if !only.is_empty() {

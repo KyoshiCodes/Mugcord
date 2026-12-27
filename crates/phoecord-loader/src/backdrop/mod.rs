@@ -312,7 +312,7 @@ pub fn dress(theme: &crate::theme::Theme, look: Look) -> crate::theme::Theme {
     theme
 }
 
-/// A line in the loader's log; in a test on the screen, not in the log of this computer's PhoeCord.
+/// A line in the loader's log; in a test on the screen, not in the log of this computer's Mugcord.
 #[cfg(windows)]
 fn say(line: &str) {
     let line = format!("animated background: {line}");

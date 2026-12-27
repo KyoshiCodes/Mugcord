@@ -1,9 +1,9 @@
-# ReviewDB: answer of `/phoecord reviews`.
+# ReviewDB: answer of `/mugcord reviews`.
 review_db-header = **Recenzje użytkownika { $user }: { $count }**
 review_db-line = { $who }{ $when }: { $text }
 review_db-notice = -# { $text }
 review_db-none = Brak recenzji.
-review_db-next = Więcej: `/phoecord reviews user:{ $user } page:{ $page }`
+review_db-next = Więcej: `/mugcord reviews user:{ $user } page:{ $page }`
 review_db-cut = (skrócono, aby zmieścić się w 2000 znakach Discorda)
 review_db-opted-out = Ten użytkownik zrezygnował z ReviewDB.
 review_db-too-fast = Wysyłasz żądania za szybko. Odczekaj kilka sekund i spróbuj ponownie.
@@ -17,4 +17,4 @@ setting-hide-blocked-users = Ukrywaj recenzje zablokowanych użytkowników
 setting-hide-timestamps = Ukrywaj znaczniki czasu
 review_db-menu = Pokaż recenzje
 review_db-close = Zamknij
-review_db-more = Jeszcze { $count }: /phoecord reviews user:{ $user }
+review_db-more = Jeszcze { $count }: /mugcord reviews user:{ $user }

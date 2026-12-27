@@ -3,14 +3,14 @@
 //! After VoiceTimeMachine by n3k4a-Edu (<https://github.com/n3k4a-Edu/VoiceTimeMachine>,
 //! GPL-3.0-or-later, Copyright (c) 2026 N3K4A): what Discord plays is taken with Windows' process
 //! loopback, kept in memory while you are in voice and written to a file on a key or a click.
-//! The idea and the way of capture are its; the code is PhoeCord's own. Not here: your microphone,
+//! The idea and the way of capture are its; the code is Mugcord's own. Not here: your microphone,
 //! a track for each person, the timeline, the chat, video, automatic files.
 //!
-//! **Who does what.** The capture runs in PhoeCord's own process, the proxy
+//! **Who does what.** The capture runs in Mugcord's own process, the proxy
 //! (`phoecord_proxy::voice_replay`), not in Discord: sound of the client's process tree, everybody
 //! and Discord's own sounds in one track. The proxy follows your voice state on the gateway
 //! ([`place`]), starts and stops by [`keeper`]'s rules and fills a [`ring`] for each client. This
-//! plugin is the switch, the settings, the notice and the saving: `/phoecord voicereplay`, or the
+//! plugin is the switch, the settings, the notice and the saving: `/mugcord voicereplay`, or the
 //! loader's button and hotkey, which arrive as the menu entry [`SAVE`].
 //!
 //! **The mark.** While sound is kept, the loader draws a red mark on the account panel, and no
@@ -91,7 +91,7 @@ pub struct Buffers {
 /// Why nothing was saved.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Refused {
-    /// Not where the plugin can work (not Windows, or no PhoeCord process beside Discord).
+    /// Not where the plugin can work (not Windows, or no Mugcord process beside Discord).
     Unsupported,
     /// No loader that draws the mark.
     NoMark,
@@ -209,7 +209,7 @@ impl VoiceTimeMachine {
         }
     }
 
-    /// `/phoecord voicereplay`.
+    /// `/mugcord voicereplay`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,
@@ -467,7 +467,7 @@ mod tests {
         fill(&open, 61);
         let mut h = Rec::default();
         let mut body = j(
-            r#"{"type":2,"channel_id":"5","data":{"name":"phoecord","options":[{"type":1,"name":"voicereplay"}]}}"#,
+            r#"{"type":2,"channel_id":"5","data":{"name": "mugcord","options":[{"type":1,"name":"voicereplay"}]}}"#,
         );
         p.on_event(
             &mut h,

@@ -12,7 +12,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 const JSON: [(&str, &str); 1] = [("Content-Type", "application/json")];
 const PAGE: &str = "/channels/10/messages?limit=2";
 
-/// These plugins and `/phoecord` with `commands`, signed in as [`ME`] in channel 10.
+/// These plugins and `/mugcord` with `commands`, signed in as [`ME`] in channel 10.
 fn holding(
     mut plugins: Vec<Box<dyn Plugin>>,
     commands: Vec<Box<dyn p::commands::Subcommand>>,
@@ -90,7 +90,7 @@ impl Test {
         });
     }
 
-    /// `/phoecord <sub>` as Phoenix sends it: request `id`, which is held.
+    /// `/mugcord <sub>` as Phoenix sends it: request `id`, which is held.
     fn command(&self, id: u32, sub: &str, options: &[(&str, &str)]) {
         assert_eq!(self.calls(id, sub, options), Invoke::Held);
     }
@@ -101,7 +101,7 @@ impl Test {
         let options: Vec<_> = options.iter().map(option).collect();
         let body = json!({
             "type": 2, "channel_id": "10", "nonce": "77",
-            "data": {"name": "phoecord", "options": [{"type": 1, "name": sub, "options": options}]},
+            "data": {"name": "mugcord", "options": [{"type": 1, "name": sub, "options": options}]},
         });
         let body = body.to_string();
         let frame = call(id, "POST", "/interactions", &JSON, body.as_bytes());

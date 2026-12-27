@@ -4,9 +4,9 @@
 //! Vendicated and contributors; authors captain, AutumnVN, nin0dev, c0nnorgg). Vencord builds one
 //! activity from its settings (`createActivity`) and hands it to the client as a local activity.
 //! Here the same activity is added to every presence the client sends (identify and `op 3`), and
-//! `/phoecord rpc` sends your presence again at once with the current settings (the client only
+//! `/mugcord rpc` sends your presence again at once with the current settings (the client only
 //! sends one when something changes; a reconnect, Ctrl+R, does it too). Image ids are asked
-//! once and kept, a missing one too; `/phoecord rpc` asks again.
+//! once and kept, a missing one too; `/mugcord rpc` asks again.
 //!
 //! Settings (`[plugins.custom_rpc]`, Vencord's names): `enablePresence` (default true), `appID`,
 //! `appName` (required, else nothing is shown), `details`, `detailsURL`, `state`, `stateURL`,
@@ -17,13 +17,13 @@
 //! is an asset name of the app or a link), `buttonOneText`, `buttonOneURL`, `buttonTwoText`,
 //! `buttonTwoURL`, `partySize`, `partyMaxSize`.
 //!
-//! The settings are on PhoeCord's settings tab (2.4.2, every key above). The preview (P.21):
+//! The settings are on Mugcord's settings tab (2.4.2, every key above). The preview (P.21):
 //! the client's settings page is not located, so the preview Vencord draws under its settings is
 //! a window of its own, opened by a "Rich Presence" button under Home in the server list
 //! (`MenuKind::ServerList`, entry [`BUTTON`]). It shows the activity the settings build now: the
 //! kind and name, the images (asset ids as Discord's image links), details, state and party, the
 //! elapsed or remaining time, the image tooltips and the buttons with their links; Show now does
-//! what `/phoecord rpc` does and says so.
+//! what `/mugcord rpc` does and says so.
 //!
 //! Not ported: the preview inside the client's settings page (not located), drawn the way the
 //! client draws an activity card, and the patch that shows your own buttons.
@@ -89,7 +89,7 @@ impl CustomRpc {
         }
     }
 
-    /// `/phoecord rpc`. Archived: no longer registered as a slash command.
+    /// `/mugcord rpc`. Archived: no longer registered as a slash command.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,
@@ -560,9 +560,9 @@ mod tests {
                 "party":{"size":[1,4]}}"#
             )
         );
-        // Resent by /phoecord rpc and passing again: still one copy.
+        // Resent by /mugcord rpc and passing again: still one copy.
         let mut body = j(
-            r#"{"type":2,"channel_id":"9","data":{"name":"phoecord","options":[{"type":1,"name":"rpc"}]}}"#,
+            r#"{"type":2,"channel_id":"9","data":{"name": "mugcord","options":[{"type":1,"name":"rpc"}]}}"#,
         );
         p.on_event(
             &mut h,
@@ -591,7 +591,7 @@ mod tests {
         assert_eq!(
             h.rest_calls.len(),
             2,
-            "asked once, again by /phoecord rpc, then cached"
+            "asked once, again by /mugcord rpc, then cached"
         );
     }
 

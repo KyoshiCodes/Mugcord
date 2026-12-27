@@ -29,7 +29,7 @@ pub const EXE: &str = "phoecord-flow.exe";
 /// The version of this build.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// `revision` of `packaging/flow/flow.json`, for PhoeCord's own programs: they carry nothing of that
+/// `revision` of `packaging/flow/flow.json`, for Mugcord's own programs: they carry nothing of that
 /// file (`scripts/package/flow-outside.py` checks the finished installers).
 pub const REVISION: u32 = 1;
 
@@ -77,7 +77,7 @@ pub enum Exit {
     NotAdmin,
     /// The files could not be copied into the protected folder.
     Copy,
-    /// Not signed by PhoeCord, or for another version.
+    /// Not signed by Mugcord, or for another version.
     Signature,
     /// The package is not the signed one, or holds something it should not.
     Package,
@@ -130,7 +130,7 @@ impl Exit {
             Exit::Usage => "wrong arguments",
             Exit::NotAdmin => "no administrator rights",
             Exit::Copy => "the files could not be copied into Program Files",
-            Exit::Signature => "the package is not signed by PhoeCord for this version",
+            Exit::Signature => "the package is not signed by Mugcord for this version",
             Exit::Package => "the package is damaged or was changed",
             Exit::Folder => "the folder in Program Files could not be written",
             Exit::Stop => "the old Flow service does not stop; restart Windows and try again",

@@ -1,4 +1,4 @@
-//! Phase 5, 5.4.4: PhoeCord put into the Discord on an Android phone, from the desktop and without
+//! Phase 5, 5.4.4: Mugcord put into the Discord on an Android phone, from the desktop and without
 //! a command line. The installer window's Android page shows what is done here.
 //!
 //! [`Installer`] has the steps (`steps.rs` says in which order and why), over a [`Phone`] that is

@@ -147,7 +147,7 @@ fn config_summary(path: &Path) -> String {
     out
 }
 
-/// The newest crash reports of a Discord that had PhoeCord's loader in it, or of PhoeCord itself.
+/// The newest crash reports of a Discord that had Mugcord's loader in it, or of Mugcord itself.
 fn crash_reports(dir: &Path, now: SystemTime) -> Vec<(String, String)> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();

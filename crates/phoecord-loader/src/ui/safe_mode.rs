@@ -1,8 +1,8 @@
 //! What the user sees of a safe start in Discord ([`crate::safe_mode`]): a window that says what
-//! happened with a button for each [`Choice`], the same as a card on PhoeCord's pages until one
+//! happened with a button for each [`Choice`], the same as a card on Mugcord's pages until one
 //! is picked ([`notice`]), and what a choice does here.
 //!
-//! PhoeCord's own window offers the choices too and writes them into the client's file; [`start`]'s
+//! Mugcord's own window offers the choices too and writes them into the client's file; [`start`]'s
 //! thread sees that and does the same.
 
 use crate::log::Logger;
@@ -115,7 +115,7 @@ fn strings(paths: &Paths) -> Localizer {
     Localizer::new(&crate::ui::settings::language(&config))
 }
 
-/// The card of PhoeCord's pages; `None` in a normal start and once the user picked.
+/// The card of Mugcord's pages; `None` in a normal start and once the user picked.
 pub fn notice(tr: &Localizer) -> Option<Notice> {
     let safe = SAFE.lock().unwrap_or_else(PoisonError::into_inner).clone();
     safe.map(|safe| words(&safe, tr, plugin_name))
@@ -163,7 +163,7 @@ fn tell_and_follow(paths: &Paths, file: &Path, safe: &Safe) {
                 phoecord_transport::host::desktop_notify(&notice.title, &notice.lines.join(" "));
             }
         }
-        // Picked in PhoeCord's own window.
+        // Picked in Mugcord's own window.
         if let Some(now) = State::load(file).safe
             && now.at == safe.at
             && let Some(choice) = now.choice

@@ -1,4 +1,4 @@
-# ViewRaw: answers of `/phoecord viewraw` (titles are Vencord's modal titles).
+# ViewRaw: answers of `/mugcord viewraw` (titles are Vencord's modal titles).
 view_raw-title-message = Data Mentah Pesan
 view_raw-title-channel = Data Mentah Channel
 view_raw-title-guild = Data Mentah Server

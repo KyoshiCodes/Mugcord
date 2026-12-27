@@ -9,7 +9,7 @@
 //! channel and the message the menu is for.
 //!
 //! So the hook (`hooks::context_menu`, Windows) appends, right after the native "Copy Message
-//! Link" entry, one record per plugin entry: a copy of that native record with PhoeCord's label,
+//! Link" entry, one record per plugin entry: a copy of that native record with Mugcord's label,
 //! element id and handler ([`build_record`]). This module has the layout and the pure steps, tested
 //! on plain bytes.
 
@@ -53,7 +53,7 @@ impl BuildContext {
     /// "copy-id", "share-link" and "pin" items capture `ctx+0x98` alone, which their click looks
     /// up among the chat's messages. `+0x80` is no longer an id there (the builder passes it to a
     /// lookup by value) and `+0x88` is a struct passed by address, so the old offsets read no
-    /// snowflakes and the menu got no PhoeCord entries.
+    /// snowflakes and the menu got no Mugcord entries.
     pub const FROM_101989: BuildContext = BuildContext {
         channel: 0x90,
         message: 0x98,
@@ -225,7 +225,7 @@ pub struct MenuTarget {
 /// The first and last moments a plausible id was made, in ms since Discord's epoch: Discord's
 /// launch (2015-05-01) and 2040-01-01. A wrong context offset reads a pointer, a length or a tag,
 /// which lands far outside; a channel, message, account or server of any age is inside. (Until
-/// 1.2.0 ids from before 2020 were refused, so a server channel made in 2019 had no PhoeCord
+/// 1.2.0 ids from before 2020 were refused, so a server channel made in 2019 had no Mugcord
 /// entries in its message menu, and none made after 2026 would have had any.)
 const PLAUSIBLE: std::ops::Range<u64> = 10_368_000_000..788_918_400_000;
 
@@ -298,7 +298,7 @@ pub const HIDDEN_WHEN_DELETED: &[&str] = &[
 ];
 
 /// The user menu's entries drawn in the normal colour, by the element ids of the client's own
-/// records. PhoeCord's entries copy one of these where the menu has it: a copy of the anchor
+/// records. Mugcord's entries copy one of these where the menu has it: a copy of the anchor
 /// ("Block") is drawn red.
 pub const PLAIN_USER_ENTRIES: &[&str] = &["close-dm", "message-user", "user-profile"];
 
@@ -312,7 +312,7 @@ pub fn record_id(record: &[u8]) -> Option<&str> {
     RecordShape::item(record.len())?.id_of(record)
 }
 
-/// Where one menu's entry records keep what PhoeCord writes.
+/// Where one menu's entry records keep what Mugcord writes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RecordShape {
     /// The record's size (what the menu's push helper copies).
@@ -325,7 +325,7 @@ pub struct RecordShape {
     pub label_len: usize,
     /// The inline element id: a length byte, then the bytes.
     pub element_id: usize,
-    /// Whether PhoeCord's label is written as a whole `SharedString` in its `&'static str` form
+    /// Whether Mugcord's label is written as a whole `SharedString` in its `&'static str` form
     /// ([`STATIC_FORM`] in the word before the pointer), whatever form the template's has. The
     /// 2.0.x server menu's labels are inline ("Mark As Read": its length in that first byte and
     /// the text after it), so writing only the pointer and length over one would be read back as
@@ -336,12 +336,12 @@ pub struct RecordShape {
     /// records that hold no such bytes.
     pub submenu: Option<(usize, usize)>,
     /// The 2.0.x server menu's "disabled" byte: the builder sets "Mark As Read" (the anchor
-    /// PhoeCord's records are copied from) to `!has_unread`, so on a server with nothing unread
+    /// Mugcord's records are copied from) to `!has_unread`, so on a server with nothing unread
     /// a copy would be drawn grey and run nothing. [`RecordShape::build`] clears it; `None` for
     /// records that hold no such byte.
     pub disabled: Option<usize>,
     /// The tag byte of a field that owns memory where it is set, and is [`UNSET`] in the entries
-    /// PhoeCord copies: a record that has it is never copied ([`RecordShape::copyable`]), or both
+    /// Mugcord copies: a record that has it is never copied ([`RecordShape::copyable`]), or both
     /// would free it. `None` for records without such a field.
     pub owned: Option<usize>,
 }
@@ -374,7 +374,7 @@ impl RecordShape {
     /// the same on Windows and Linux: `MenuItemProps::new` writes the label at props `+0xd8`
     /// (record `+0xf8`), `with_id` the element id at props `+0xf0` (record `+0x110`), and the new
     /// `Option` at props `+0x70` (record `+0x90`) starts as [`UNSET`]; two entries of the client
-    /// set it, none of which PhoeCord copies.
+    /// set it, none of which Mugcord copies.
     pub const ITEM_270: RecordShape = RecordShape {
         size: 0x270,
         label_ptr: 0x100,
@@ -479,7 +479,7 @@ impl RecordShape {
         true
     }
 
-    /// Whether `record` (a native one, PhoeCord's template) is drawn disabled.
+    /// Whether `record` (a native one, Mugcord's template) is drawn disabled.
     #[must_use]
     pub fn is_disabled(&self, record: &[u8]) -> bool {
         self.disabled
@@ -510,7 +510,7 @@ impl RecordShape {
         std::str::from_utf8(record.get(self.element_id + 1..=self.element_id + len)?).ok()
     }
 
-    /// PhoeCord's record: `template` with its label, element id and (where records have one) its
+    /// Mugcord's record: `template` with its label, element id and (where records have one) its
     /// handler, never disabled (the template's disabled byte cleared); everything else of the
     /// native record is kept as it is.
     #[must_use]
@@ -545,7 +545,7 @@ impl RecordShape {
     }
 }
 
-/// Writes the icon `id` (a `u16`, the client's no-icon value for none) at `field` of PhoeCord's
+/// Writes the icon `id` (a `u16`, the client's no-icon value for none) at `field` of Mugcord's
 /// `record`, so it shows its own icon, not the one of the native entry it was copied from
 /// (issue #497). `false` when the field is not inside the record.
 pub fn write_icon(record: &mut [u8], field: usize, id: u16) -> bool {
@@ -589,7 +589,7 @@ impl IconFields {
             .all(|at| range.start <= at && at.checked_add(2).is_some_and(|end| end <= range.end))
     }
 
-    /// Writes the icon `id` (`None`: no icon) into PhoeCord's `record`, a copy of a native one,
+    /// Writes the icon `id` (`None`: no icon) into Mugcord's `record`, a copy of a native one,
     /// where that one has its icon: in the second field where it uses that one, and in the first
     /// unless it uses the second alone. `false` when a field is not inside the record.
     pub fn write(&self, record: &mut [u8], id: Option<u16>) -> bool {
@@ -640,16 +640,16 @@ pub fn known_label_form(shape: &RecordShape, record: &[u8]) -> bool {
 pub const SERVER_ANCHOR_ID: &str = "mark-guild-read";
 /// The user menu's second anchor, the "Add Note" entry: the friends list pushes only its first
 /// section (`user-profile`, `message-user`, `note`) through the helper and copies the rest in,
-/// so its anchor push never comes (Linux 2.0.101321, 3.4.4); PhoeCord's entries go at the end of
+/// so its anchor push never comes (Linux 2.0.101321, 3.4.4); Mugcord's entries go at the end of
 /// that section, before its separator.
 pub const USER_SECTION_ANCHOR_ID: &str = "note";
 
 /// The user menu's anchors on a build whose builders inline their push (2.0.101652, task 2.4.34),
-/// in order: PhoeCord's entries go right after the first the built menu holds ("Add Note" in a DM
+/// in order: Mugcord's entries go right after the first the built menu holds ("Add Note" in a DM
 /// and on a server member alike; the profile entries where a place has no note).
 pub const USER_GROW_ANCHORS: &[&str] = &[USER_SECTION_ANCHOR_ID, "message-user", "user-profile"];
 
-/// Whether `id` (the element id a menu's id dispatcher was handed) is the one of PhoeCord's
+/// Whether `id` (the element id a menu's id dispatcher was handed) is the one of Mugcord's
 /// entries in `ids`; its index there.
 pub fn phoecord_entry(id: &[u8], ids: &[[u8; 16]]) -> Option<usize> {
     ids.iter().position(|inline| {
@@ -663,16 +663,16 @@ pub fn hidden_when_deleted(record: &[u8]) -> bool {
     record_id(record).is_some_and(|id| HIDDEN_WHEN_DELETED.contains(&id))
 }
 
-/// What every element id of PhoeCord's menu entries starts with.
+/// What every element id of Mugcord's menu entries starts with.
 pub const ID_PREFIX: &str = "phoecord-";
 
-/// The element id of PhoeCord's `n`-th menu entry (unique next to the native ones).
+/// The element id of Mugcord's `n`-th menu entry (unique next to the native ones).
 pub fn element_id(n: usize) -> String {
     format!("{ID_PREFIX}{n}")
 }
 
-/// Whether `id` is the element id of one of PhoeCord's entries ([`element_id`]), of the server
-/// menu's PhoeCord submenu ([`SUBMENU_ID`]) or of one of its submenu rows ([`group_id`]).
+/// Whether `id` is the element id of one of Mugcord's entries ([`element_id`]), of the server
+/// menu's Mugcord submenu ([`SUBMENU_ID`]) or of one of its submenu rows ([`group_id`]).
 pub fn is_phoecord_id(id: &str) -> bool {
     let numbered = |prefix: &str| {
         id.strip_prefix(prefix)
@@ -681,13 +681,13 @@ pub fn is_phoecord_id(id: &str) -> bool {
     id == SUBMENU_ID || numbered(ID_PREFIX) || numbered(GROUP_ID_PREFIX)
 }
 
-/// The element id of the one record that holds PhoeCord's entries in Discord 2.0.x's server menu
+/// The element id of the one record that holds Mugcord's entries in Discord 2.0.x's server menu
 /// (task 2.4.33): a submenu, like the menu's own "Notification Settings".
 pub const SUBMENU_ID: &str = "phoecord-menu";
 /// Its label (the project's name, the same in every language).
-pub const SUBMENU_LABEL: &str = "PhoeCord";
+pub const SUBMENU_LABEL: &str = "Mugcord";
 
-/// Whether the id a submenu builder was handed (`id_len` bytes) is PhoeCord's submenu.
+/// Whether the id a submenu builder was handed (`id_len` bytes) is Mugcord's submenu.
 pub fn is_submenu_id(id: &[u8]) -> bool {
     id == SUBMENU_ID.as_bytes()
 }
@@ -706,14 +706,14 @@ pub fn group_of(label: &str) -> Option<(&str, &str)> {
 /// What a group needs to go into a submenu of its own: at least this many entries in one menu
 /// (one alone keeps its full label in the menu).
 pub const SUBMENU_MIN: usize = 2;
-/// The most entries one of PhoeCord's submenus shows: Phoenix's menus do not scroll, so a longer
+/// The most entries one of Mugcord's submenus shows: Phoenix's menus do not scroll, so a longer
 /// one would run off the window as the flat entries did (PinDMs offers 17 at most).
 pub const SUBMENU_MAX: usize = 20;
 
-/// What the element id of one of PhoeCord's submenu rows starts with (then its index).
+/// What the element id of one of Mugcord's submenu rows starts with (then its index).
 pub const GROUP_ID_PREFIX: &str = "phoecord-g";
 
-/// The element id of PhoeCord's `n`-th submenu row in the 0x210-record menus.
+/// The element id of Mugcord's `n`-th submenu row in the 0x210-record menus.
 pub fn group_id(n: usize) -> String {
     format!("{GROUP_ID_PREFIX}{n}")
 }
@@ -755,7 +755,7 @@ pub fn rows<'a>(labels: &[&'a str]) -> Vec<Row<'a>> {
 
 /// `MenuItem::Submenu` beside `MenuItem::Action` in one 0x210 menu record
 /// (`phoecord_sigs::locate::menu::SubmenuItem`, found from the code), with the Action's label,
-/// element id and icon offsets: how PhoeCord turns a copy of a plain entry into a row that opens a
+/// element id and icon offsets: how Mugcord turns a copy of a plain entry into a row that opens a
 /// submenu of its own (Vencord's "Pin DMs ›").
 ///
 /// 2.0.101321: Action tag 2 with its props at `+0x20`; Submenu tag 1, its builder's
@@ -855,7 +855,7 @@ impl SubmenuShape {
     }
 
     /// The inline element id of `record` when it is a Submenu of this shape (its tag in the first
-    /// word): where a row PhoeCord made keeps its [`group_id`].
+    /// word): where a row Mugcord made keeps its [`group_id`].
     #[must_use]
     pub fn id_of<'a>(&self, record: &'a [u8]) -> Option<&'a str> {
         let tag = u64::from_le_bytes(record.get(..8)?.try_into().ok()?);
@@ -870,8 +870,8 @@ impl SubmenuShape {
         std::str::from_utf8(record.get(at + 1..=at + len)?).ok()
     }
 
-    /// A Submenu record: `template`'s props (an Action's, a plain entry PhoeCord copies) moved to
-    /// the Submenu's place with PhoeCord's label, element id and icon, the builder `(rc, vtable)`
+    /// A Submenu record: `template`'s props (an Action's, a plain entry Mugcord copies) moved to
+    /// the Submenu's place with Mugcord's label, element id and icon, the builder `(rc, vtable)`
     /// and the kind word; every other byte zero. `None` when `template` is no Action of this
     /// size.
     #[must_use]
@@ -908,7 +908,7 @@ impl SubmenuShape {
     }
 }
 
-/// PhoeCord's record: `template` (the native record just appended) with PhoeCord's handler
+/// Mugcord's record: `template` (the native record just appended) with Mugcord's handler
 /// (`rc`, `vtable`), label (`label_ptr`, `label_len`: a string that lives as long as the process)
 /// and element id. Everything else of the native record is kept as it is.
 pub fn build_record(
@@ -942,7 +942,7 @@ mod tests {
     #[test]
     fn ids_of_any_age_are_plausible() {
         // An account from 2016, a server from 2017, a channel from 2019 (whose message menu had no
-        // PhoeCord entries while 2020 was the floor), and one of 2027.
+        // Mugcord entries while 2020 was the floor), and one of 2027.
         for id in [
             168_290_535_847_493_632,
             336_081_411_050_045_440,
@@ -1025,7 +1025,7 @@ mod tests {
         assert_eq!(r[0x1b8], STATIC_FORM);
         assert!(r[0x1b9..0x1c0].iter().all(|b| *b == 0));
         // The id's tail and everything past the label are the template's, but the disabled
-        // byte: PhoeCord's records are never drawn disabled.
+        // byte: Mugcord's records are never drawn disabled.
         assert_eq!(r[0x1b0..0x1b8], template[0x1b0..0x1b8]);
         assert_eq!(r[0x1d0..0x476], template[0x1d0..0x476]);
         assert_eq!(r[0x476], 0);
@@ -1093,7 +1093,7 @@ mod tests {
         assert_eq!(parent[0x477], 1);
         assert_eq!(parent[0x47b], 0);
         assert_eq!(shape.id_of(&parent), Some(SUBMENU_ID));
-        // Its id counts as PhoeCord's, so a copy pass of the menu does not append it again.
+        // Its id counts as Mugcord's, so a copy pass of the menu does not append it again.
         assert!(is_phoecord_id(SUBMENU_ID));
         assert!(is_submenu_id(b"phoecord-menu"));
         assert!(!is_submenu_id(b"guild-notifications"));
@@ -1247,7 +1247,7 @@ mod tests {
             action[ELEMENT_ID + 0x10..0x1e8]
         );
         assert_eq!(r[0x1fa..0x210], action[0x1ea..0x200]);
-        // Its id is PhoeCord's, so a menu holding it gets no second set of entries.
+        // Its id is Mugcord's, so a menu holding it gets no second set of entries.
         assert_eq!(shape.id_of(&r), Some("phoecord-g0"));
         assert_eq!(
             shape.id_of(&action),

@@ -37,7 +37,7 @@ impl Report {
     pub fn begin(&mut self, set: &Settings) {
         let day = OffsetDateTime::now_utc().date();
         self.add(&format!(
-            "PhoeCord {} on {} {}, {day}, times are UTC",
+            "Mugcord {} on {} {}, {day}, times are UTC",
             env!("CARGO_PKG_VERSION"),
             std::env::consts::OS,
             std::env::consts::ARCH,

@@ -1,6 +1,6 @@
 [package]
 name = "phoecord-flow"
-description = "PhoeCord Flow: the Windows service that runs Flowseal's winws2 for Discord (experimental)"
+description = "Mugcord Flow: the Windows service that runs Flowseal's winws2 for Discord (experimental)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,7 +10,7 @@ authors.workspace = true
 publish = false
 
 [features]
-# Packages signed with the key of `examples/test_sign.rs` are accepted instead of PhoeCord's. For
+# Packages signed with the key of `examples/test_sign.rs` are accepted instead of Mugcord's. For
 # the "Flow" workflow only; `scripts/package/flow-zip.py` refuses to pack such a build.
 test-key = []
 

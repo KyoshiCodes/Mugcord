@@ -1,5 +1,5 @@
 //! `phoecord theme import <vencord-theme.css> [--out <file>] [--name <name>]` (task 2.3.2): a
-//! Vencord CSS theme to a PhoeCord `theme.toml`. The work is in `phoecord_loader::theme::import`.
+//! Vencord CSS theme to a Mugcord `theme.toml`. The work is in `phoecord_loader::theme::import`.
 //!
 //! `phoecord theme install <link> [--yes] [--apply]`: a theme from an `https` link, a `theme.toml`
 //! or a CSS theme converted as `import` converts one, shown before it is installed. The work is in
@@ -10,7 +10,7 @@
 //!
 //! `phoecord theme elements on|off|dump|reset|tree [--out <file>] [--under <id>]`: the element ID
 //! recorder of the running client's loader (`phoecord_loader::element_ids`), through the control
-//! file and the dump in PhoeCord's data folder. `tree` prints the dump as an indented tree with
+//! file and the dump in Mugcord's data folder. `tree` prints the dump as an indented tree with
 //! each container's bounds, place and style.
 
 use crate::tf;
@@ -36,7 +36,7 @@ pub enum ThemeCmd {
         #[arg(long, value_name = "NAME")]
         name: Option<String>,
     },
-    /// Install a theme from an https link: a PhoeCord theme.toml or a Vencord CSS theme.
+    /// Install a theme from an https link: a Mugcord theme.toml or a Vencord CSS theme.
     Install {
         url: String,
         /// Install without asking.
@@ -264,7 +264,7 @@ fn config(paths: &Paths) -> Result<Config> {
     }
 }
 
-/// `phoecord theme install`: what the link holds, the question, then the theme in PhoeCord's
+/// `phoecord theme install`: what the link holds, the question, then the theme in Mugcord's
 /// themes folder.
 fn install(paths: &Paths, url: &str, yes: bool, apply: bool, l10n: &Localizer) -> Result<()> {
     let say = |key: &str, args: &[(&str, &str)]| tf(l10n, key, args);

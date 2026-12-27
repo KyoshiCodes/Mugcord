@@ -1,6 +1,6 @@
 //! The message context menu's hook sites (`hooks::context_menu`), from the menu builder
 //! [`locate::menu::message_context_menu`] decodes: where the native "Copy Link" entry is appended
-//! (PhoeCord's entries go right after it) and the call of the builder whose menu is drawn. Then the
+//! (Mugcord's entries go right after it) and the call of the builder whose menu is drawn. Then the
 //! user, channel and server menus' append helpers and anchors ([`target_menu_sites`]).
 
 use crate::{
@@ -165,7 +165,7 @@ pub fn target_names(ix: &Index<'_>, rva: &dyn Fn(usize) -> usize) -> Vec<(String
         .and_then(|menu| target_menu_sites(ix, menu.layout.size));
     // Where the builders inline `Vec<MenuItem>::push` (2.0.101652), the user and channel menus
     // have no push helper and no anchor push: their push is the grow the message menu decoded,
-    // and PhoeCord's entries go in at their rows step ([`rows_steps`]).
+    // and Mugcord's entries go in at their rows step ([`rows_steps`]).
     let grows = menu.as_ref().ok().filter(|m| m.push_grows);
     let mut names = Vec::new();
     for (menu, pick) in [
@@ -183,7 +183,7 @@ pub fn target_names(ix: &Index<'_>, rva: &dyn Fn(usize) -> usize) -> Vec<(String
                 names.push((
                     format!("{menu}_menu_after_anchor"),
                     Err(format!(
-                        "the builder inlines Vec<MenuItem>::push: no anchor push, PhoeCord's \
+                        "the builder inlines Vec<MenuItem>::push: no anchor push, Mugcord's \
                          entries go in at {menu}_menu_rows"
                     )),
                 ));
@@ -310,7 +310,7 @@ pub fn dm_menu_inline(ix: &Index<'_>, push: usize) -> Found<usize> {
 const DM_PUSHES: usize = 4;
 
 /// The user and channel menus' rows passes and the channel menu's anchor, which the loader hooks
-/// where the builders inline `Vec<MenuItem>::push` (2.0.101652): PhoeCord's records go into the
+/// where the builders inline `Vec<MenuItem>::push` (2.0.101652): Mugcord's records go into the
 /// finished `Vec<MenuItem>` right before the pass copies it into the Vec the menu is drawn from
 /// (dropping doubled separators on the way).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -577,7 +577,7 @@ pub struct ServerParts {
     /// The record-to-item pass the builder's records are handed to (`server_menu_records`),
     /// `fn(out, records: &mut Vec<Record>, dispatch closure, its vtable, submenu closure, its
     /// vtable)`, which makes each record a `MenuItem`. A build that inlines `Vec::push` into the
-    /// builder (Canary 2.0.101441) leaves the loader no push helper: it adds PhoeCord's record to
+    /// builder (Canary 2.0.101441) leaves the loader no push helper: it adds Mugcord's record to
     /// the Vec here instead.
     pub records: Found<usize>,
 }

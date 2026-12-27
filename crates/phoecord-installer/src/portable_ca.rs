@@ -1,11 +1,11 @@
 //! Portable mode's proxy certificate (PhoeCord Portable M3, Windows only).
 //!
-//! **One PhoeCord CA per PC** (owner decision 2026-12-13, after the P5 live run on 1.0.5). A
+//! **One Mugcord CA per PC** (owner decision 2026-12-13, after the P5 live run on 1.0.5). A
 //! portable folder no longer makes a CA of its own in `<root>\data\phoecord`: [`choose`] picks the
 //! CA this PC already has, in this order, preferring one Windows trusts already so that no second
-//! PhoeCord CA is ever added to Current User > Trusted Root:
+//! Mugcord CA is ever added to Current User > Trusted Root:
 //!
-//! 1. the installed PhoeCord's CA, `%APPDATA%\phoecord\ca.pem` + `ca.key` (read only, never
+//! 1. the installed Mugcord's CA, `%APPDATA%\phoecord\ca.pem` + `ca.key` (read only, never
 //!    written by portable mode);
 //! 2. the shared portable CA, `%LOCALAPPDATA%\PhoeCord-Portable\ca.pem` + `ca.key`: the same folder
 //!    for every portable folder on the PC, and the one thing portable mode leaves on the PC
@@ -14,13 +14,13 @@
 //!    portable folders starting at once still make one).
 //!
 //! The proxy signs its leaf certificates with the chosen CA's key, which stays where it is (the
-//! user's own profile folders, readable by that user only, as for an installed PhoeCord).
+//! user's own profile folders, readable by that user only, as for an installed Mugcord).
 //!
 //! [`ensure_trusted`] trusts the chosen CA once per PC and keeps it (no removal on exit). A folder
 //! that 1.0.5 or older gave its own CA ([`retire_legacy`]) removes exactly that certificate from
 //! Trusted Root (by thumbprint, after the shared one is trusted) and deletes its `ca.pem` / `ca.key`;
-//! any other PhoeCord certificate is left alone. Outside portable mode every function here does
-//! nothing (`portable == false`), and an installed PhoeCord keeps its CA in its data folder as
+//! any other Mugcord certificate is left alone. Outside portable mode every function here does
+//! nothing (`portable == false`), and an installed Mugcord keeps its CA in its data folder as
 //! before.
 
 use anyhow::{Context, Result, bail};
@@ -67,10 +67,10 @@ impl CaStore for RealStore {
     }
 }
 
-/// Where a portable PhoeCord looks for the PC's CA.
+/// Where a portable Mugcord looks for the PC's CA.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Places {
-    /// The installed PhoeCord's data folder (`%APPDATA%\phoecord`).
+    /// The installed Mugcord's data folder (`%APPDATA%\phoecord`).
     pub installed: Option<PathBuf>,
     /// The shared portable CA's folder (`%LOCALAPPDATA%\PhoeCord-Portable`).
     pub shared: Option<PathBuf>,
@@ -97,7 +97,7 @@ impl Places {
 /// Which CA [`choose`] picked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
-    /// The installed PhoeCord's.
+    /// The installed Mugcord's.
     Installed,
     /// The shared portable CA, there already.
     Shared,
@@ -124,14 +124,14 @@ fn usable(dir: &Option<PathBuf>) -> Option<&PathBuf> {
         .filter(|d| phoecord_proxy::ca::Authority::load(d).is_ok())
 }
 
-/// Pick the PC's one PhoeCord CA for a portable folder (see the module docs). Creates only the
+/// Pick the PC's one Mugcord CA for a portable folder (see the module docs). Creates only the
 /// shared CA, and only when neither CA exists; reads the store, never changes it.
 pub fn choose(store: &dyn CaStore, places: &Places) -> Result<Choice> {
     if let Some(c) = find(store, places) {
         return Ok(c);
     }
     let Some(dir) = &places.shared else {
-        bail!("no %LOCALAPPDATA% folder for the shared PhoeCord certificate");
+        bail!("no %LOCALAPPDATA% folder for the shared Mugcord certificate");
     };
     let made = create_shared(dir)?;
     Ok(Choice {
@@ -144,7 +144,7 @@ pub fn choose(store: &dyn CaStore, places: &Places) -> Result<Choice> {
     })
 }
 
-/// [`choose`] without creating anything: `None` when the PC has no PhoeCord CA yet.
+/// [`choose`] without creating anything: `None` when the PC has no Mugcord CA yet.
 pub fn find(store: &dyn CaStore, places: &Places) -> Option<Choice> {
     let installed = usable(&places.installed);
     let shared = usable(&places.shared);
@@ -166,7 +166,7 @@ pub fn find(store: &dyn CaStore, places: &Places) -> Option<Choice> {
         .or_else(|| shared.map(|d| pick(d, Source::Shared)))
 }
 
-/// Make the shared CA in `dir` unless another portable PhoeCord did meanwhile. `true` when this
+/// Make the shared CA in `dir` unless another portable Mugcord did meanwhile. `true` when this
 /// call made it.
 fn create_shared(dir: &Path) -> Result<bool> {
     std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
@@ -178,7 +178,7 @@ fn create_shared(dir: &Path) -> Result<bool> {
     }
 }
 
-/// How long one PhoeCord waits for another to make the CA.
+/// How long one Mugcord waits for another to make the CA.
 const LOCK_WAIT: Duration = Duration::from_secs(10);
 
 /// The lock on the shared CA's folder, held until dropped.
@@ -280,7 +280,7 @@ pub fn ensure_trusted(
     }
     if let Err(e) = store.add(ca_pem) {
         bail!(
-            "Windows did not trust the PhoeCord certificate. Press \"Yes\" in the Windows \
+            "Windows did not trust the Mugcord certificate. Press \"Yes\" in the Windows \
              certificate window and start again ({e:#})"
         );
     }
@@ -308,7 +308,7 @@ fn same_cert(a: &Path, b: &Path) -> bool {
     }
 }
 
-/// After the PC's CA (`chosen_pem`) is trusted: the CA an older portable PhoeCord made in this
+/// After the PC's CA (`chosen_pem`) is trusted: the CA an older portable Mugcord made in this
 /// folder's `data` is taken out of Trusted Root, by its own thumbprint only, and its `ca.pem` /
 /// `ca.key` deleted. Never touches a certificate that is the installed or shared CA. A refused
 /// removal keeps the files, so the next start tries again.
@@ -330,7 +330,7 @@ pub fn retire_legacy(
     if was_trusted {
         store
             .remove(&pem)
-            .context("removing this folder's old PhoeCord certificate from Windows")?;
+            .context("removing this folder's old Mugcord certificate from Windows")?;
     }
     for f in ["ca.pem", "ca.key"] {
         let _ = std::fs::remove_file(data.join(f));
@@ -403,7 +403,7 @@ mod tests {
         PathBuf::from("ca.pem")
     }
 
-    /// A CA made the way an installed (or older portable) PhoeCord makes one, in `dir`.
+    /// A CA made the way an installed (or older portable) Mugcord makes one, in `dir`.
     fn make_ca(dir: &Path) -> PathBuf {
         phoecord_proxy::ca::Authority::load_or_create(dir)
             .unwrap()
@@ -520,7 +520,7 @@ mod tests {
         }
     }
 
-    /// The file a crashed PhoeCord leaves behind holds nothing.
+    /// The file a crashed Mugcord leaves behind holds nothing.
     #[cfg(windows)]
     #[test]
     fn a_lock_file_left_behind_does_not_hold_the_lock() {
@@ -555,7 +555,7 @@ mod tests {
     fn a_folders_own_old_ca_is_removed_and_nothing_else() {
         let pc = new_pc();
         let f = Fake::default();
-        // Two folders of 1.0.5 with a CA each, both trusted, and the installed PhoeCord's.
+        // Two folders of 1.0.5 with a CA each, both trusted, and the installed Mugcord's.
         let old_a = make_ca(&pc.folder_a);
         let old_b = make_ca(&pc.folder_b);
         let installed = make_ca(pc.places.installed.as_ref().unwrap());

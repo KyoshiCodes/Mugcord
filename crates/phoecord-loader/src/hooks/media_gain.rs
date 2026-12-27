@@ -6,7 +6,7 @@
 //! The engine library is loaded later than the loader runs, when the client starts its voice
 //! engine. A DLL load notification (`LdrRegisterDllNotification`) patches it as it is mapped,
 //! before any of its code runs; one already loaded is patched at once. The four loads are pointed
-//! at PhoeCord's own values, all or none, as in [`super::volume`]. When the engine runs out of
+//! at Mugcord's own values, all or none, as in [`super::volume`]. When the engine runs out of
 //! process (`discord_media.exe`), the DLL never loads here and nothing changes: the log then has
 //! the "waiting" line only.
 

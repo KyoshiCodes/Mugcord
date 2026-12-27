@@ -1,4 +1,4 @@
-//! The windows of the plugins whose window is a page of PhoeCord's settings section instead
+//! The windows of the plugins whose window is a page of Mugcord's settings section instead
 //! (Experiments and BetterSessions, as Vencord keeps both in Discord's settings,
 //! ImplicitRelationships, whose Friends tab has no hook on Phoenix 0.1.0.2498, and QuestMaster,
 //! whose dashboard Vencord opens from its settings): the plugin

@@ -445,7 +445,7 @@ fn the_command_waits_lists_and_stops() {
     let cmd = s.plugin.command();
     let mut say = |options: &str| {
         let mut body = j(&format!(
-            r#"{{"type":2,"channel_id":"5","data":{{"name":"phoecord","options":[
+            r#"{{"type":2,"channel_id":"5","data":{{"name": "mugcord","options":[
                {{"type":1,"name":"waitslot","options":[{options}]}}]}}}}"#
         ));
         let event = Event::RestRequest {

@@ -1,9 +1,9 @@
-# ReviewDB: answer of `/phoecord reviews`.
+# ReviewDB: answer of `/mugcord reviews`.
 review_db-header = **{ $user } için değerlendirmeler: { $count }**
 review_db-line = { $who }{ $when }: { $text }
 review_db-notice = -# { $text }
 review_db-none = Henüz değerlendirme yok.
-review_db-next = Devamı: `/phoecord reviews user:{ $user } page:{ $page }`
+review_db-next = Devamı: `/mugcord reviews user:{ $user } page:{ $page }`
 review_db-cut = (Discord'un 2000 karakter sınırına sığması için kesildi)
 review_db-opted-out = Bu kullanıcı ReviewDB'de yer almamayı seçti.
 review_db-too-fast = Çok hızlı istek gönderiyorsun. Birkaç saniye bekle ve tekrar dene.
@@ -17,4 +17,4 @@ setting-hide-blocked-users = Engellenen kullanıcıların değerlendirmelerini g
 setting-hide-timestamps = Zaman damgalarını gizle
 review_db-menu = Değerlendirmeleri görüntüle
 review_db-close = Kapat
-review_db-more = { $count } tane daha: /phoecord reviews user:{ $user }
+review_db-more = { $count } tane daha: /mugcord reviews user:{ $user }

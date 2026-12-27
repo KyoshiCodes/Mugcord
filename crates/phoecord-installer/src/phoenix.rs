@@ -289,7 +289,7 @@ pub struct Injected {
 /// The injected start for `choice`, or `None` when it has no loader (then `launch` starts the
 /// client plainly, as [`crate::launch::client_command`] does). `proxy` is the proxy's address in
 /// proxy mode; `cache` is where the loader writes the "failed" mark; `also` are the user's other
-/// DLLs, loaded after PhoeCord's.
+/// DLLs, loaded after Mugcord's.
 pub fn injected(
     client: &Client,
     choice: &Choice,
@@ -367,7 +367,7 @@ pub mod gate_only {
     /// For a full start of a build no signature table names: runs the structural locators on
     /// `exe` now (seconds the first time, then cached), so the loader's early hooks, placed before
     /// the client's code runs and before the loader could locate anything itself, find their
-    /// targets in `%LOCALAPPDATA%\PhoeCord\locators.json` on this very start. `None` for a build
+    /// targets in `%LOCALAPPDATA%\Mugcord\locators.json` on this very start. `None` for a build
     /// with a table (nothing to do), else whether the core targets were found.
     #[must_use]
     pub fn warm_structural(exe: &Path, signatures: Option<&Path>) -> Option<bool> {
@@ -395,7 +395,7 @@ pub mod gate_only {
     }
 
     /// The injected start: no proxy, no transport mode, the loader told to hook the gate only.
-    /// The user's other DLLs (`also`) are still loaded after it: they are not PhoeCord's.
+    /// The user's other DLLs (`also`) are still loaded after it: they are not Mugcord's.
     #[must_use]
     pub fn injected(client: &Client, dll: PathBuf, also: &[PathBuf]) -> Injected {
         Injected {
@@ -450,7 +450,7 @@ pub fn spawn(start: &Injected) -> Result<u32> {
     }
     let p = inject::spawn_suspended_with_env(&start.exe, &args, &env)
         .with_context(|| format!("starting {}", start.exe.display()))?;
-    // Queued APCs run in order on the main thread before any of Phoenix's code: PhoeCord's
+    // Queued APCs run in order on the main thread before any of Phoenix's code: Mugcord's
     // loader first, then the user's other DLLs.
     for dll in dlls_to_inject(start) {
         inject::queue_load_library(&p, dll)
@@ -459,8 +459,8 @@ pub fn spawn(start: &Injected) -> Result<u32> {
     Ok(inject::resume(p)?)
 }
 
-/// The DLLs [`spawn`] queues into the suspended client, in order: PhoeCord's loader first, then
-/// the user's other DLLs. Always PhoeCord's own, whatever lies beside the exe: a Phoenix resolves
+/// The DLLs [`spawn`] queues into the suspended client, in order: Mugcord's loader first, then
+/// the user's other DLLs. Always Mugcord's own, whatever lies beside the exe: a Phoenix resolves
 /// its static imports from System32 only, so a `version.dll` next to it (one an earlier build
 /// placed in an early-access folder) is never loaded and does not stand in for the injection.
 #[must_use]

@@ -251,13 +251,13 @@ pub enum Proxy {
     PortTaken,
 }
 
-/// One Discord install and what PhoeCord has done for it.
+/// One Discord install and what Mugcord has done for it.
 #[derive(Clone, Debug)]
 pub struct ClientStatus {
     pub client: Client,
-    /// The PhoeCord shortcut for this channel exists (always true on macOS, which has none).
+    /// The Mugcord shortcut for this channel exists (always true on macOS, which has none).
     pub shortcut: bool,
-    /// A Phoenix build PhoeCord has no hooks for (no signature table and the structural locators
+    /// A Phoenix build Mugcord has no hooks for (no signature table and the structural locators
     /// do not find the core targets): it starts gate-only, with no plugins.
     pub gate_only: bool,
 }
@@ -314,7 +314,7 @@ pub struct Status {
     pub listen: String,
     pub proxy_exe: PathBuf,
     pub proxy_exe_found: bool,
-    /// PhoeCord's Run value that opens Discord at sign-in is in place (Windows).
+    /// Mugcord's Run value that opens Discord at sign-in is in place (Windows).
     pub discord_autostart: bool,
     /// Portable mode: nothing is installed on the PC, so every listed client is ready to open
     /// and there is nothing to repair or remove.
@@ -339,7 +339,7 @@ impl Status {
             .find(|c| c.client.channel == p.channel && c.client.root == p.root)
     }
 
-    /// PhoeCord is set up for exactly this card: its own shortcut exists.
+    /// Mugcord is set up for exactly this card: its own shortcut exists.
     pub fn is_client_on(&self, c: &ClientStatus) -> bool {
         self.portable || (self.installed && c.shortcut)
     }
@@ -367,7 +367,7 @@ pub fn read_status(mode: &Mode) -> Status {
         .map(|c| c.listen)
         .unwrap_or_else(|_| Config::default().listen);
     let proxy = match phoecord_installer::launch::probe_proxy(&listen) {
-        Occupant::PhoeCord(v) => Proxy::Running(v),
+        Occupant::Mugcord(v) => Proxy::Running(v),
         Occupant::Nobody => Proxy::Stopped,
         Occupant::Other => Proxy::PortTaken,
     };
@@ -416,7 +416,7 @@ pub fn read_status(mode: &Mode) -> Status {
         listen,
         proxy_exe_found: mode.is_dry() || proxy_exe.is_file(),
         proxy_exe,
-        // Off too when the user switched PhoeCord's entry off in Task Manager (StartupApproved).
+        // Off too when the user switched Mugcord's entry off in Task Manager (StartupApproved).
         discord_autostart: !portable
             && log
                 .iter()
@@ -461,7 +461,7 @@ pub enum Msg {
     Plugin(crate::packages::Msg),
     /// A theme's link was fetched (`tabs/theme_link.rs`).
     Theme(crate::tabs::theme_link::Done),
-    /// PhoeCord's own update (`crate::update`).
+    /// Mugcord's own update (`crate::update`).
     Update(crate::update::Note),
     /// The "Check for updates" button finished.
     UpdateChecked(crate::update::CheckState),
@@ -570,7 +570,7 @@ impl Backend {
             .expect("cannot start a thread");
     }
 
-    /// Install (or repair) PhoeCord, with a shortcut for `target` (one exact install).
+    /// Install (or repair) Mugcord, with a shortcut for `target` (one exact install).
     pub fn install(&self, target: Option<Target>) {
         self.spawn("install", move |b| {
             let r = (|| -> Result<()> {
@@ -593,7 +593,7 @@ impl Backend {
         });
     }
 
-    /// Turn "open Discord with PhoeCord at sign-in" on (for `target`) or off, and say how it went.
+    /// Turn "open Discord with Mugcord at sign-in" on (for `target`) or off, and say how it went.
     pub fn set_discord_autostart(&self, on: bool, target: Option<Target>) {
         self.spawn("discord-autostart", move |b| {
             let r = (|| -> Result<()> {
@@ -683,7 +683,7 @@ impl Backend {
         });
     }
 
-    /// Start `channel` through PhoeCord (`phoecord launch --channel <c>`, detached) and watch the
+    /// Start `channel` through Mugcord (`phoecord launch --channel <c>`, detached) and watch the
     /// first seconds: [`Msg::Launched`] carries what `phoecord` said if it stopped.
     pub fn launch(&self, channel: Channel, client: Option<PathBuf>) {
         self.launch_client(channel, client, None);
@@ -797,7 +797,7 @@ fn start_client(
     let up = || {
         matches!(
             phoecord_installer::launch::probe_proxy(&listen),
-            Occupant::PhoeCord(_)
+            Occupant::Mugcord(_)
         )
     };
     let started = Instant::now();

@@ -6,7 +6,7 @@
 //! `voice-message.ogg` and posts a message with flag `1 << 13` (`IS_VOICE_MESSAGE`) and the
 //! attachment's `waveform` and `duration_secs`.
 //!
-//! **Recording (P.14).** `/phoecord voicemessage` with no link opens a PhoeCord window for the
+//! **Recording (P.14).** `/mugcord voicemessage` with no link opens a Mugcord window for the
 //! channel it was typed in: Record, then Stop (the time recorded is shown while it records), then
 //! Send, Record again or Cancel. The microphone is a lent one ([`set_microphone`]: the default
 //! input device, mono at [`RATE`]); the plugin encodes the take as Ogg Opus with `opus-pure`
@@ -29,7 +29,7 @@
 //! The microphone is the setting `microphone` (its name or a part of it), also picked in the
 //! window; empty, or one that is not there: the system's default.
 //!
-//! **A file.** `/phoecord voicemessage url:<link to an .ogg>` loads an Ogg Opus file from Discord's own hosts
+//! **A file.** `/mugcord voicemessage url:<link to an .ogg>` loads an Ogg Opus file from Discord's own hosts
 //! (`cdn.discordapp.com`, `media.discordapp.net`, the only ones `Host::fetch` may reach, for
 //! example a file you uploaded before), and sends it with `Host::rest_files` as a voice message
 //! to the channel the command was typed in.
@@ -232,7 +232,7 @@ impl VoiceMessages {
                     PLUGIN_ID,
                     "VoiceMessages",
                     env!("CARGO_PKG_VERSION"),
-                    "Record a voice message, or send an .ogg file as one, with /phoecord voicemessage",
+                    "Record a voice message, or send an .ogg file as one, with /mugcord voicemessage",
                 );
                 m.layers = vec![phoecord_core::Layer::Network, phoecord_core::Layer::Ui];
                 m.authors = vec!["Cheterin Group".into()];
@@ -707,7 +707,7 @@ impl VoiceMessages {
         self.again_in(host, if busy { TICK_MS } else { IDLE_MS });
     }
 
-    /// `/phoecord voicemessage`.
+    /// `/mugcord voicemessage`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,
@@ -1352,7 +1352,7 @@ mod tests {
             format!(r#"{{"type":3,"name":"url","value":"{url}"}}"#)
         };
         let mut body = j(&format!(
-            r#"{{"type":2,"channel_id":"9","data":{{"name":"phoecord","options":[{{"type":1,"name":"voicemessage","options":[{options}]}}]}}}}"#
+            r#"{{"type":2,"channel_id":"9","data":{{"name": "mugcord","options":[{{"type":1,"name":"voicemessage","options":[{options}]}}]}}}}"#
         ));
         p.on_event(
             h,

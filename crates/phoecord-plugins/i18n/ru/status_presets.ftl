@@ -1,4 +1,4 @@
-# StatusPresets: the window and the answers of `/phoecord status`.
+# StatusPresets: the window and the answers of `/mugcord status`.
 status_presets-menu = Готовые статусы…
 status_presets-title = Готовые статусы
 status_presets-window-hint = Нажмите на статус, чтобы поставить его. Чтобы добавить новый, поставьте его в Discord, а потом сохраните здесь.
@@ -9,9 +9,9 @@ status_presets-keep = Сохранить текущий статус
 status_presets-delete = Удалить…
 status_presets-back = Назад
 status_presets-close = Закрыть
-status_presets-no-window = Окно здесь показать нельзя. Используйте /phoecord status.
+status_presets-no-window = Окно здесь показать нельзя. Используйте /mugcord status.
 status_presets-other-account = Это другой ваш аккаунт. Переключитесь на него, чтобы сменить его статус.
-status_presets-none = Готовых статусов пока нет. Поставьте статус в Discord и введите `/phoecord status action:save name:…`.
+status_presets-none = Готовых статусов пока нет. Поставьте статус в Discord и введите `/mugcord status action:save name:…`.
 status_presets-missing = Статуса с названием **{ $name }** нет.
 status_presets-deleted = Статус { $name } удалён.
 status_presets-kept = Сохранено как { $name }.

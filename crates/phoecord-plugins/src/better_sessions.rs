@@ -9,29 +9,29 @@
 //! unknown session raises `Host::notify`.
 //!
 //! Switching it on: `[plugins.better_sessions] enabled = true`, or
-//! `/phoecord toggle better_sessions`.
+//! `/mugcord toggle better_sessions`.
 //!
 //! When it checks. The Plugin API has no timer, so there is no real background loop:
 //! - on `READY` (Vencord also checks once when the plugin starts), always;
-//! - on `/phoecord sessions`, which also lists every session with its exact last-used time and
+//! - on `/mugcord sessions`, which also lists every session with its exact last-used time and
 //!   marks the ones not seen before with `NEW` (those are not notified again);
 //! - when the Vencord settings `backgroundCheck = true` and `checkInterval` (minutes, default 20)
 //!   are set: on the next `MESSAGE_CREATE` after the interval has passed. That is an approximation:
 //!   a quiet account is checked later than the interval.
 //!
-//! The first check of an account only records the sessions, also after an update from a PhoeCord
+//! The first check of an account only records the sessions, also after an update from a Mugcord
 //! that kept one list for all accounts (Vencord alerts about every
 //! session then; a burst of alerts on first start is not useful here).
 //!
 //! The sessions window (P.23). The devices page of the client's settings is not located yet, so
-//! the list Vencord draws there is a window of its own, opened by a "Sessions" page of PhoeCord's
+//! the list Vencord draws there is a window of its own, opened by a "Sessions" page of Mugcord's
 //! settings section (`MenuKind::SettingsPage`, entry [`BUTTON`]). It lists every session with a
 //! platform mark (a desktop, phone or browser glyph), the custom name or `os · platform`, the
 //! location and the exact last-used time; a session first seen since the window was last closed
 //! carries the `NEW` badge (Vencord clears its badge when the settings page closes, the same
 //! here: the ids wait in the kv store under `unseen_sessions`). Previous and Next pick a session,
 //! and Save name stores what the field holds as its name (`session_names` in the kv store; an
-//! empty field removes the name). `/phoecord sessions` shows the names too.
+//! empty field removes the name). `/mugcord sessions` shows the names too.
 //!
 //! Left out: the badge, icons and rename button inside the client's own devices page (needs the
 //! page's render located), and real platform icons (the window draws text, so a glyph stands in).
@@ -111,7 +111,7 @@ impl BetterSessions {
         }
     }
 
-    /// The `/phoecord sessions` command. Register it with `Commands::with`.
+    /// The `/mugcord sessions` command. Register it with `Commands::with`.
     pub fn command(&self) -> Box<dyn Subcommand> {
         kept_answer(
             PLUGIN_ID,
@@ -213,7 +213,7 @@ fn parse_sessions(body: &Val) -> Vec<Session> {
 }
 
 /// The store's key of `base` for the account signed in; `base` itself while none is known, which
-/// is also where a PhoeCord before 1.4.4 kept every account's.
+/// is also where a Mugcord before 1.4.4 kept every account's.
 fn own_key(host: &dyn Host, base: &str) -> String {
     match host.self_id() {
         Some(account) => format!("{base}.{account}"),

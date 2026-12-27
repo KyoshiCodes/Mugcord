@@ -410,7 +410,7 @@ pub struct Layouts {
     /// `hooks::role_menu`): their functions and the click that opens a role's settings, as RVAs.
     #[serde(default = "not_decoded")]
     pub role_menus: Found<locate::role_menu::RoleMenus>,
-    /// `MenuItem::Submenu` beside `MenuItem::Action` in one menu record, for PhoeCord's own
+    /// `MenuItem::Submenu` beside `MenuItem::Action` in one menu record, for Mugcord's own
     /// submenus in the 0x210-record menus (`hooks::context_menu`, PinDMs' "Pin DMs ›").
     #[serde(default = "not_decoded")]
     pub menu_submenu: Found<locate::menu::SubmenuItem>,
@@ -431,7 +431,7 @@ pub struct Layouts {
     /// pending value).
     #[serde(default = "not_decoded")]
     pub text_field: Found<TextField>,
-    /// The `Interactivity` offsets `hooks::element` writes into PhoeCord's divs.
+    /// The `Interactivity` offsets `hooks::element` writes into Mugcord's divs.
     #[serde(default = "not_decoded")]
     pub interactivity: Found<elements::InteractivityLayout>,
     /// Where this build keeps what the loader writes into its own divs (`hooks::style`,

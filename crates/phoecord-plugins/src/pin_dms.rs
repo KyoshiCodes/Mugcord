@@ -12,7 +12,7 @@
 //! [`KV_CATEGORIES`], so they survive a restart). The flat list of before ([`KV_PINNED`], and
 //! Vencord's older `pinnedDMs` setting) becomes one category "Pinned" the first time
 //! ([`categories::migrate`]); the flat list is still written beside the categories, so an older
-//! PhoeCord keeps the pins.
+//! Mugcord keeps the pins.
 //!
 //! **The menu.** Vencord's "Pin DMs" submenu in the DM's user menu ([`menu_lines`], the one place
 //! that decides it): "New category", then one line per category, the first [`MENU_CATEGORIES`];
@@ -1031,7 +1031,7 @@ impl PinDms {
         }
     }
 
-    /// Writes the categories, and the flat list beside them for an older PhoeCord.
+    /// Writes the categories, and the flat list beside them for an older Mugcord.
     fn save(&self, host: &mut dyn Host) {
         let cats = self.pins.categories();
         host.kv_set(KV_CATEGORIES, categories::categories_value(&cats));
@@ -1572,7 +1572,7 @@ mod tests {
         assert!(h.kv_get(KV_OWNERS).unwrap().get("10").is_some());
     }
 
-    /// The pins of a PhoeCord before 1.4.4, of accounts 1 and 2 in one list.
+    /// The pins of a Mugcord before 1.4.4, of accounts 1 and 2 in one list.
     #[test]
     fn the_pins_of_before_go_to_the_account_that_has_the_dm_and_none_is_lost() {
         let mut h = Rec::default();

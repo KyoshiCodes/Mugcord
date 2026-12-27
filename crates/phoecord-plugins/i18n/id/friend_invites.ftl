@@ -1,4 +1,4 @@
-# FriendInvites: answers of `/phoecord create-friend-invite`, `view-friend-invites` and
+# FriendInvites: answers of `/mugcord create-friend-invite`, `view-friend-invites` and
 # `revoke-friend-invites` (Vencord's wording).
 friend_invites-created = discord.gg/{ $code } · Kedaluwarsa: { $expires } · Maks pakai: `{ $max }`
 friend_invites-line = _discord.gg/{ $code }_ · Kedaluwarsa: { $expires } · Dipakai: `{ $uses }/{ $max }`

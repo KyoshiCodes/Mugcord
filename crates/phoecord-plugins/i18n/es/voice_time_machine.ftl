@@ -2,8 +2,8 @@
 vtm-title = VoiceTimeMachine
 vtm-save = Guardar los últimos minutos de la llamada
 vtm-saved = Guardado { $file } ({ $length })
-vtm-unsupported = VoiceTimeMachine solo funciona en Windows, en un Discord que PhoeCord inicia con su propio programa.
-vtm-no-mark = No se está grabando nada: en esta ventana de Discord PhoeCord no tiene dónde mostrar que graba.
+vtm-unsupported = VoiceTimeMachine solo funciona en Windows, en un Discord que Mugcord inicia con su propio programa.
+vtm-no-mark = No se está grabando nada: en esta ventana de Discord Mugcord no tiene dónde mostrar que graba.
 vtm-empty = Todavía no hay nada que guardar. Primero entra en un canal de voz.
 vtm-failed = El sonido no se ha guardado: { $error }
 vtm-notice = Mientras estás en un canal de voz o en una llamada, este plugin guarda en memoria los últimos minutos de todo lo que reproduce Discord. Solo se crea un archivo cuando tú guardas. Graba las voces de otras personas: díselo. En muchos lugares necesitas su consentimiento para grabar. Una marca roja junto a tu nombre muestra cuándo se está grabando. Tu micrófono no se graba.

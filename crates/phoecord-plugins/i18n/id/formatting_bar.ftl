@@ -4,6 +4,6 @@ setting-formatting-bar-underline = Garis bawah
 setting-formatting-bar-strikethrough = Coret
 setting-formatting-bar-quote = Kutipan
 setting-formatting-bar-code = Kode
-setting-formatting-bar-code-block = Blok kode (ditambahkan PhoeCord)
+setting-formatting-bar-code-block = Blok kode (ditambahkan Mugcord)
 setting-formatting-bar-spoiler = Spoiler
 formatting-bar-code-block = Blok kode

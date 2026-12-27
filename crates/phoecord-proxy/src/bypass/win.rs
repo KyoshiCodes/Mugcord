@@ -1,5 +1,5 @@
 //! What the bypass asks Windows: the running programs, the flow service, the router in use. Only
-//! questions, and one start of PhoeCord's own service; nothing here needs an administrator.
+//! questions, and one start of Mugcord's own service; nothing here needs an administrator.
 
 use std::io;
 use windows_sys::Win32::Foundation::{
@@ -290,8 +290,8 @@ mod tests {
         };
         assert!(system("Schedule"));
         assert!(!system("EventLog"));
-        assert!(service_account("PhoeCordNoSuchService").is_err());
-        assert!(service_process("PhoeCordNoSuchService").is_err());
+        assert!(service_account("MugcordNoSuchService").is_err());
+        assert!(service_process("MugcordNoSuchService").is_err());
     }
 
     #[test]
@@ -302,7 +302,7 @@ mod tests {
             let _server = ServerOptions::new().create(&name).unwrap();
             let client = ClientOptions::new().open(&name).unwrap();
             assert!(!is_the_service(&client, "Schedule").unwrap());
-            assert!(is_the_service(&client, "PhoeCordNoSuchService").is_err());
+            assert!(is_the_service(&client, "MugcordNoSuchService").is_err());
         });
     }
 

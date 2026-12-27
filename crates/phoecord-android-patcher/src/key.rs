@@ -95,7 +95,7 @@ impl Pair {
             Secret::Rsa(_) => &signature::RSA_PKCS1_2048_8192_SHA256,
             Secret::P256(_) => &signature::ECDSA_P256_SHA256_ASN1,
         };
-        let sample = b"PhoeCord";
+        let sample = b"Mugcord";
         ensure!(
             UnparsedPublicKey::new(verifier, &subject.subject_public_key.data)
                 .verify(sample, &pair.sign(sample)?)

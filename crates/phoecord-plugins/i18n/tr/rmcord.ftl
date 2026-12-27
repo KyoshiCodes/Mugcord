@@ -1,4 +1,4 @@
-# rmcord: answers of `/phoecord rmcord` and the progress lines of the script.
+# rmcord: answers of `/mugcord rmcord` and the progress lines of the script.
 rmcord-warning = Uyarı: bir kullanıcı hesabında işlemleri otomatikleştirmek Discord'un Hizmet Koşulları'nı ihlal edebilir. Hesabına hız sınırı konabilir, hesabın askıya alınabilir veya yasaklanabilir; silinen mesajlar da geri gelmez. Bunu kullanmanın riski sana aittir; yazarların Discord ile bağlantısı yoktur ve sorumluluk kabul etmezler.
 rmcord-help = **rmcord**: kendi mesajlarını toplu olarak sil. İşlemi `action` ile seç:
     `start`, `channels` içindeki kanallarda siler (ID'ler, virgül veya boşlukla ayrılmış). Filtreler: `from` ve `to` (yerel saatinle YYYY-MM-DDTHH:MM veya YYYY-MM-DD), `types` (text, image, video, link, embed, sound, file, sticker; varsayılan: tümü), `mode` ile birlikte `regex` (`include` eşleşenleri, `exclude` geri kalanları siler).
@@ -7,8 +7,8 @@ rmcord-help = **rmcord**: kendi mesajlarını toplu olarak sil. İşlemi `action
     Mesajlar tek tek silinir: 10 saniyede bir arama sayfası, 0,6 saniyede bir silme; Discord hız sınırı koyarsa daha yavaş.
 rmcord-not-signed-in = Henüz giriş yapılmadı: gateway'in bağlanmasını bekle, sonra tekrar dene.
 rmcord-no-channels = `channels` için en az bir kanal ID'si ver.
-rmcord-already-running = Zaten bir silme işlemi çalışıyor. Önce `/phoecord rmcord stop` ile durdur.
-rmcord-started = { $count } kanalda mesajların silinmeye başlandı. `/phoecord rmcord status` ile takip et.
+rmcord-already-running = Zaten bir silme işlemi çalışıyor. Önce `/mugcord rmcord stop` ile durdur.
+rmcord-started = { $count } kanalda mesajların silinmeye başlandı. `/mugcord rmcord status` ile takip et.
 rmcord-schedule-failed = Zamanlayıcı ayarlanamadı: { $error }
 rmcord-need-at = `at` değerini ver (YYYY-MM-DDTHH:MM, yerel saatinle).
 rmcord-schedule-past = Bu zaman çoktan geçti.
@@ -86,7 +86,7 @@ rmcord-report-filtered = { $count } mesaj filtrelerin nedeniyle atlandı.
 
 # The title bar's button (#541)
 rmcord-title-button = 🗑 rmcord
-rmcord-title-idle = Mesajlarını silmek için bir kanal aç ve bu düğmeye yeniden tıkla ya da bir kanala sağ tıkla: Mesajlarımı sil. Filtreler ve zamanlama `/phoecord rmcord` komutunda.
+rmcord-title-idle = Mesajlarını silmek için bir kanal aç ve bu düğmeye yeniden tıkla ya da bir kanala sağ tıkla: Mesajlarımı sil. Filtreler ve zamanlama `/mugcord rmcord` komutunda.
 rmcord-title-running = 🗑 rmcord: siliniyor (duraklat / durdur)
 rmcord-title-paused = 🗑 rmcord: duraklatıldı (devam et / durdur)
 menu-rmcord-running = Mesajlarımı sil: duraklat / durdur

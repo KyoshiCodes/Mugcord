@@ -463,7 +463,7 @@ impl BetterActivities {
                 Ok(r) if r.status == 429 || r.status >= 500 => return,
                 Ok(_) => None,
                 Err(e) if e.starts_with("rate limited") => {
-                    // PhoeCord's own limit, shared with other plugins' calls: the next tick asks.
+                    // Mugcord's own limit, shared with other plugins' calls: the next tick asks.
                     self.model.lock().apps.queue.push_front(app);
                     return;
                 }
@@ -809,7 +809,7 @@ mod tests {
         assert_eq!(model.icons(5, IconOptions::default())[0].url, None);
     }
 
-    /// A host at PhoeCord's own limit of Discord calls until `free`.
+    /// A host at Mugcord's own limit of Discord calls until `free`.
     struct Limited {
         free: bool,
         asked: usize,

@@ -17,7 +17,7 @@
 //! when it is at most [`UNNAMED_BELOW`] levels under a named one, as `div:nth-child(n)` when it
 //! has a place, so [`tree`] shows the boxes between the named ones.
 //!
-//! Both ends live in PhoeCord's data folder (`Paths::resolve().data`), so the CLI reaches the
+//! Both ends live in Mugcord's data folder (`Paths::resolve().data`), so the CLI reaches the
 //! loader on every transport: the in-process launch has no pipe to the CLI at all.
 //!
 //! | File | Written by | What |
@@ -31,9 +31,9 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-/// The control file in PhoeCord's data folder.
+/// The control file in Mugcord's data folder.
 pub const CONTROL_FILE: &str = "element-ids-control.json";
-/// The dump in PhoeCord's data folder.
+/// The dump in Mugcord's data folder.
 pub const DUMP_FILE: &str = "element-ids.json";
 /// How many paths a recording keeps (a name's numbers are left out, see [`normalize`], but
 /// the other places of an ID can still differ).

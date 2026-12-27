@@ -192,12 +192,12 @@ impl App {
             });
         });
 
-        // PhoeCord's own updates (2.4.5).
+        // Mugcord's own updates (2.4.5).
         let t = self.tr.t("gui-settings-update");
         let h = self.tr.t("gui-settings-update-hint");
         self.setting(ui, &t, &h, |app, ui| {
             if !app.actions.self_update {
-                // Portable mode: the launcher updates PhoeCord; no switch, no button.
+                // Portable mode: the launcher updates Mugcord; no switch, no button.
                 widgets::caption(ui, app.tr.t("gui-settings-update-portable"));
                 return;
             }
@@ -278,7 +278,7 @@ impl App {
             }
         });
 
-        // Open Discord with PhoeCord at sign-in (Windows).
+        // Open Discord with Mugcord at sign-in (Windows).
         if phoecord_installer::system::Os::current() == phoecord_installer::system::Os::Windows {
             let t = self.tr.t("gui-settings-discord-autostart");
             let h = self.tr.t("gui-settings-discord-autostart-hint");
@@ -413,7 +413,7 @@ impl App {
         let (r, _) = ui.allocate_exact_size(vec2(56.0, 56.0), Sense::hover());
         theme::paint_mark(ui.painter(), r);
         ui.add_space(theme::S4);
-        widgets::h1(ui, "PhoeCord");
+        widgets::h1(ui, "Mugcord");
         widgets::muted(
             ui,
             self.tr.f(

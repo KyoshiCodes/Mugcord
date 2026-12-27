@@ -1,10 +1,10 @@
-//! Room under the channel list, the DM list and the server list for what PhoeCord puts at the top
+//! Room under the channel list, the DM list and the server list for what Mugcord puts at the top
 //! of the user area's panel stack (SpotifyControls' card, [`crate::hooks::user_stack`]).
 //!
 //! The stack floats over the foot of the sidebar, and the client pads the lists by a height it
 //! keeps in an `Rc<Cell<Pixels>>` the root view and the panel's view share. It sets that height
 //! from the bounds of the `user-panels` card *inside* the stack plus an extra the panel's render
-//! writes for what lies above the card. PhoeCord's room is above the card, so neither number had
+//! writes for what lies above the card. Mugcord's room is above the card, so neither number had
 //! it and the card lay over the last channels.
 //!
 //! After each run of the panel's render this adds the room to the extra (the render writes it
@@ -76,7 +76,7 @@ impl<M: Memory> PanelRoom<M> {
             .filter(|&rc| rc != 0 && rc.is_multiple_of(8))
     }
 
-    /// After the render: gives the lists `room` pixels more (0 when nothing of PhoeCord's is in
+    /// After the render: gives the lists `room` pixels more (0 when nothing of Mugcord's is in
     /// the stack). The client keeps these heights at 100 % zoom, as `room` is. `shared` is what [`PanelRoom::before`] returned for the same run.
     ///
     /// # Safety

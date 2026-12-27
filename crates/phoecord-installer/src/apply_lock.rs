@@ -1,4 +1,4 @@
-//! One PhoeCord update is put in at a time.
+//! One Mugcord update is put in at a time.
 //!
 //! Two starts can come together: a second click on the shortcut while the setup runs, or the proxy
 //! and Discord both starting at sign-in. Each found the same download ready and started a setup of
@@ -10,7 +10,7 @@
 //! ([`ApplyLock::into_stdin`]), so the lock lives until the setup is done although the process that
 //! started it is long gone. (NSIS starts programs without passing its handles on.) Elsewhere it is
 //! `flock`, held by the process that replaces the files. A setup started by hand or by an older
-//! PhoeCord does not hold it: the setup's own mutex (`installer.nsi`) keeps those apart.
+//! Mugcord does not hold it: the setup's own mutex (`installer.nsi`) keeps those apart.
 
 use std::fs::File;
 use std::io;

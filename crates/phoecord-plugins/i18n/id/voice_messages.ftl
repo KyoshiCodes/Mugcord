@@ -1,4 +1,4 @@
-# VoiceMessages: answers of `/phoecord voicemessage`.
+# VoiceMessages: answers of `/mugcord voicemessage`.
 voice_messages-bad-url = Berikan tautan ke file .ogg di cdn.discordapp.com atau media.discordapp.net.
 voice_messages-not-opus = Hanya file Ogg Opus (.ogg) yang bisa menjadi pesan suara: { $error }.
 voice_messages-failed = Gagal mengirim pesan suara: { $error }
@@ -19,7 +19,7 @@ voice_messages-again = Rekam lagi
 voice_messages-cancel = Batal
 voice_messages-recorded-there = Direkam { $time }. Kirim ke channel tempat perekaman dimulai?
 voice_messages-place = Tujuan: { $place }
-voice_messages-no-channel = Channel yang terbuka tidak diketahui. Gunakan /phoecord voicemessage di dalamnya.
+voice_messages-no-channel = Channel yang terbuka tidak diketahui. Gunakan /mugcord voicemessage di dalamnya.
 voice_messages-microphone = Mikrofon:
 voice_messages-default-microphone = Bawaan sistem
 voice_messages-limit = Perekaman berhenti di batas { $limit }.

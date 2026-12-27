@@ -1,6 +1,6 @@
 [package]
 name = "phoecord-android-install"
-description = "Phase 5: PhoeCord put into the Discord on a phone from the desktop: finding the phone, the steps, the kept originals"
+description = "Phase 5: Mugcord put into the Discord on a phone from the desktop: finding the phone, the steps, the kept originals"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

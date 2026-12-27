@@ -7,7 +7,7 @@
 //! * Windows: `<Start Menu>\Programs\Discord Canary (PhoeCord).lnk`, made through [`System`].
 //! * Linux: `$XDG_DATA_HOME/applications/Discord Canary (PhoeCord).desktop`.
 //! * macOS: `~/Applications/Discord Canary (PhoeCord).app`, a tiny bundle whose executable runs
-//!   `phoecord launch --channel <c>`, so the user starts Discord through PhoeCord from Launchpad,
+//!   `phoecord launch --channel <c>`, so the user starts Discord through Mugcord from Launchpad,
 //!   Spotlight or the Dock without a Terminal. `LSUIElement` keeps it out of the Dock while it runs.
 //!
 //! The file (on macOS, the `.app` folder) is logged as a `File` step, so `uninstall` removes it like
@@ -150,9 +150,9 @@ pub fn target_path(env: &Env, t: &Target) -> Option<PathBuf> {
     }
 }
 
-/// Whether PhoeCord is set up for exactly this `client`: the shortcut that starts that very
+/// Whether Mugcord is set up for exactly this `client`: the shortcut that starts that very
 /// install exists. For a client that is not the first of its channel that is the shortcut named
-/// after its folder (or PhoeCord's own "other install" one, for its `DiscordPhoenix\app`), never
+/// after its folder (or Mugcord's own "other install" one, for its `DiscordPhoenix\app`), never
 /// the plain channel one, which starts another install. `None` on an OS without shortcuts.
 #[must_use]
 pub fn is_set_up(env: &Env, listed: &[Client], client: &Client) -> Option<bool> {
@@ -210,7 +210,7 @@ pub(crate) fn desktop_entry(name: &str, exe: &Path, args: &[String], icon: Optio
     let icon = icon.map(|i| format!("Icon={i}\n")).unwrap_or_default();
     format!(
         "[Desktop Entry]\nType=Application\nName={name}\n\
-         Comment=Start Discord through the PhoeCord proxy\n\
+         Comment=Start Discord through the Mugcord proxy\n\
          Exec={exec}\n{icon}Terminal=false\nCategories=Network;InstantMessaging;\n"
     )
 }
@@ -252,7 +252,7 @@ pub(crate) fn plist_text(name: &str) -> String {
     )
 }
 
-/// The executable shell script of the macOS launcher bundle: start Discord through PhoeCord with no
+/// The executable shell script of the macOS launcher bundle: start Discord through Mugcord with no
 /// Terminal. Every word (the path to `phoecord`, a `--client` folder) is single-quoted, so nothing
 /// in it is interpreted.
 pub(crate) fn launcher_script(exe: &Path, args: &[String]) -> String {
@@ -276,7 +276,7 @@ fn write_macos_bundle(bundle: &Path, exe: &Path, t: &Target) -> Result<()> {
     let script = macos.join("launch");
     std::fs::write(&script, launcher_script(exe, &target_args(t)))
         .with_context(|| format!("writing {}", script.display()))?;
-    // The launcher wears PhoeCord's own icon (the one in `PhoeCord.app/Contents/Resources`), so it
+    // The launcher wears Mugcord's own icon (the one in `PhoeCord.app/Contents/Resources`), so it
     // is not a blank tile in Launchpad and Spotlight. A `phoecord` outside a bundle has none.
     if let Some(icon) = exe
         .parent()
@@ -356,7 +356,7 @@ pub fn install_target_shortcut(
                 &file,
                 &env.proxy_exe,
                 &target_arguments(t),
-                &format!("Start {name} through PhoeCord"),
+                &format!("Start {name} through Mugcord"),
             )?;
             if t.channel == Channel::Phoenix {
                 // The client's own icon replaces this one when `phoecord launch` starts.
@@ -559,7 +559,7 @@ pub fn brand(sys: &dyn System, lnk: &Path, icon: Option<&Path>) -> bool {
     }
 }
 
-/// [`brand`] for a shortcut that exists and is not branded yet, so a PhoeCord that is already
+/// [`brand`] for a shortcut that exists and is not branded yet, so a Mugcord that is already
 /// installed fixes its old shortcuts on the next start. `true` when it changed the file.
 pub fn repair(sys: &dyn System, lnk: &Path, icon: &Path) -> bool {
     let Ok(bytes) = std::fs::read(lnk) else {
@@ -995,10 +995,10 @@ mod tests {
             Path::new(r"C:\Users\O'Neil\Start Menu\Discord (PhoeCord).lnk"),
             Path::new(r"C:\Program Files\phoecord.exe"),
             "launch --channel canary",
-            "Start $(evil) through PhoeCord",
+            "Start $(evil) through Mugcord",
         );
         assert!(s.contains(r"'C:\Users\O''Neil\Start Menu\Discord (PhoeCord).lnk'"));
         assert!(s.contains("$s.Arguments = 'launch --channel canary'"));
-        assert!(s.contains("'Start $(evil) through PhoeCord'"));
+        assert!(s.contains("'Start $(evil) through Mugcord'"));
     }
 }

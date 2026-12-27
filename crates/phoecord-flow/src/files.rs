@@ -97,7 +97,7 @@ pub fn check_all(dir: &Path, table: &Table) -> Result<Vec<File>, Broken> {
             return Err(Broken {
                 name: f.name.clone(),
                 blocked: false,
-                why: format!("{} is not the file PhoeCord installed", f.name),
+                why: format!("{} is not the file Mugcord installed", f.name),
             });
         }
         held.push(file);

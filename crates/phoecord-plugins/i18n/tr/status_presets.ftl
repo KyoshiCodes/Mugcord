@@ -1,4 +1,4 @@
-# StatusPresets: the window and the answers of `/phoecord status`.
+# StatusPresets: the window and the answers of `/mugcord status`.
 status_presets-menu = Hazır durumlar…
 status_presets-title = Hazır durumlar
 status_presets-window-hint = Ayarlamak için bir hazır duruma tıkla. Yeni eklemek için önce durumu Discord'da ayarla, sonra burada sakla.
@@ -9,9 +9,9 @@ status_presets-keep = Şu anki durumumu sakla
 status_presets-delete = Hazır durumları sil…
 status_presets-back = Geri
 status_presets-close = Kapat
-status_presets-no-window = Pencere burada gösterilemiyor. /phoecord status kullan.
+status_presets-no-window = Pencere burada gösterilemiyor. /mugcord status kullan.
 status_presets-other-account = Bu senin diğer hesabın. Durumunu değiştirmek için o hesaba geç.
-status_presets-none = Henüz hazır durum yok. Discord'da bir durum ayarla, sonra `/phoecord status action:save name:…` kullan.
+status_presets-none = Henüz hazır durum yok. Discord'da bir durum ayarla, sonra `/mugcord status action:save name:…` kullan.
 status_presets-missing = **{ $name }** adlı bir hazır durum yok.
 status_presets-deleted = { $name } adlı hazır durum silindi.
 status_presets-kept = { $name } adıyla saklandı.

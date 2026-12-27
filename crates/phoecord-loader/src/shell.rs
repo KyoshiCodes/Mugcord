@@ -20,7 +20,7 @@ pub fn register_outside() {
     phoecord_plugins::outside::set_app_opener(open_app_url);
     // P.49: DirectFileDownload saves attachments to the Downloads folder.
     phoecord_plugins::outside::set_downloader(crate::download::start);
-    // 2.3.18: PictureInPicture plays a video in a window of PhoeCord's own.
+    // 2.3.18: PictureInPicture plays a video in a window of Mugcord's own.
     phoecord_plugins::outside::set_player(crate::video_window::open);
     // ExportMessages writes its files to the Downloads folder and shows them there.
     phoecord_plugins::outside::set_exporter(crate::export_file::start);
@@ -30,7 +30,7 @@ pub fn register_outside() {
     std::thread::spawn(|| {
         crate::export_file::clean(&crate::export_file::folder(), std::time::SystemTime::now())
     });
-    // PdfPreview shows a PDF in a window of PhoeCord's own (WebView2's viewer: Windows only).
+    // PdfPreview shows a PDF in a window of Mugcord's own (WebView2's viewer: Windows only).
     #[cfg(all(windows, target_arch = "x86_64"))]
     phoecord_plugins::outside::set_pdf_viewer(crate::pdf_window::open);
     // P.26: AddAttachments asks for files in the system's open dialog.

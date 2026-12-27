@@ -27,7 +27,7 @@ use phoecord_transport::host::Shared;
 
 use crate::{counts, fetch, log, notices};
 
-/// The plugin behind `/phoecord`, the way in when the settings page breaks.
+/// The plugin behind `/mugcord`, the way in when the settings page breaks.
 const COMMANDS: &str = "commands";
 
 /// They know whom you block, which servers are new, or the names of your friends only from the
@@ -71,7 +71,7 @@ fn plugins() -> Vec<Box<dyn Plugin>> {
 
 type OwnCommands = Vec<Box<dyn Subcommand>>;
 
-/// [`plugins`] with the `/phoecord` commands some of them have.
+/// [`plugins`] with the `/mugcord` commands some of them have.
 fn with_commands() -> (Vec<Box<dyn Plugin>>, OwnCommands) {
     let gif_names = gif_names::GifNames::new();
     let (no_blocked_messages, block_keywords) = history::filters();
@@ -147,7 +147,7 @@ fn with_commands() -> (Vec<Box<dyn Plugin>>, OwnCommands) {
     (plugins, commands)
 }
 
-/// A plugin as `/phoecord plugins` lists it here, where some do less than their text says.
+/// A plugin as `/mugcord plugins` lists it here, where some do less than their text says.
 fn listed(plugin: &dyn Plugin) -> PluginInfo {
     let mut info = PluginInfo::of(plugin);
     // The bridge reads the gateway from the start, so no other switch waits for a new connection.
@@ -162,11 +162,11 @@ fn listed(plugin: &dyn Plugin) -> PluginInfo {
              notifications come as before"
         }
         "block_keywords" => {
-            "Hide messages that contain words you choose. Add them with /phoecord blockword"
+            "Hide messages that contain words you choose. Add them with /mugcord blockword"
         }
         "keyword_notify" => {
             "Notify you when someone says one of your keywords in a server you watch, while \
-             Discord runs. Add them with /phoecord keyword. A server or channel may be missing \
+             Discord runs. Add them with /mugcord keyword. A server or channel may be missing \
              its name"
         }
         "relationship_notifier" => {
@@ -175,7 +175,7 @@ fn listed(plugin: &dyn Plugin) -> PluginInfo {
              number instead of its name"
         }
         "silent_message_toggle" => {
-            "Send messages without notifications: the next one after /phoecord silent, or all of \
+            "Send messages without notifications: the next one after /mugcord silent, or all of \
              them with the option on its page"
         }
         "translate" => {
@@ -193,7 +193,7 @@ fn listed(plugin: &dyn Plugin) -> PluginInfo {
             "Hide Shop and Quests in Discord's settings. Discord's other offers are still there"
         }
         BADGES => {
-            "Show PhoeCord's badges in the profiles of people who asked for one. The list comes \
+            "Show Mugcord's badges in the profiles of people who asked for one. The list comes \
              from GitHub, once an hour at most"
         }
         "review_db" => {
@@ -206,8 +206,8 @@ fn listed(plugin: &dyn Plugin) -> PluginInfo {
              load slower and use more data"
         }
         client_theme::PLUGIN_ID => {
-            "Discord in a colour you choose, or in the colours of a PhoeCord theme. For Discord's \
-             own theme Dark: the others stay as they are. /phoecord clienttheme takes any colour"
+            "Discord in a colour you choose, or in the colours of a Mugcord theme. For Discord's \
+             own theme Dark: the others stay as they are. /mugcord clienttheme takes any colour"
         }
         _ => return info,
     };
@@ -227,7 +227,7 @@ pub fn shown() -> &'static [PluginInfo] {
     })
 }
 
-/// What `/phoecord toggle` says of those in [`NEEDS_READY`], in the place of the desktop's Ctrl+R.
+/// What `/mugcord toggle` says of those in [`NEEDS_READY`], in the place of the desktop's Ctrl+R.
 const RESTART: [(&str, &str); 6] = [
     (
         "en",
@@ -268,7 +268,7 @@ fn register_strings(shared: &Shared) {
 }
 
 /// The line for the log when there are plugin packages in `plugins`: they do not run on a phone.
-/// WASM packages, `.js` plugins among them, need code compiled at run time, which PhoeCord does not
+/// WASM packages, `.js` plugins among them, need code compiled at run time, which Mugcord does not
 /// do in Discord's process there; nothing on Android installs one, so they were copied by hand.
 fn packages_left_out(plugins: &Path) -> Option<String> {
     let mut names: Vec<String> = std::fs::read_dir(plugins)
@@ -286,8 +286,8 @@ fn packages_left_out(plugins: &Path) -> Option<String> {
     })
 }
 
-/// The plugins of [`plugins`], with their files in `<files>/phoecord/plugins`, and `/phoecord
-/// plugins` and `/phoecord toggle` to switch them (5.2.3). What is on is kept in
+/// The plugins of [`plugins`], with their files in `<files>/phoecord/plugins`, and `/mugcord
+/// plugins` and `/mugcord toggle` to switch them (5.2.3). What is on is kept in
 /// `<files>/phoecord/config.toml`; NoTrack, GlobalBadges and MessageLogger are on at first. `all_off` switches
 /// them all off there, as the user would, so that they can be switched on again one by one.
 ///
@@ -347,7 +347,7 @@ pub fn bridge(names: Names, files: &Path, all_off: bool) -> anyhow::Result<Bridg
 }
 
 /// The saved switches, written back with what this start changes in them. Without a file that can
-/// be written the plugins run all the same, and `/phoecord toggle` says why it cannot.
+/// be written the plugins run all the same, and `/mugcord toggle` says why it cannot.
 fn config(shared: &Shared, ids: &[String], all_off: bool) -> anyhow::Result<Config> {
     let path = &shared.config_path;
     if path.exists()
@@ -520,7 +520,7 @@ mod tests {
         std::fs::remove_dir_all(&files).unwrap();
     }
 
-    /// What `/phoecord <sub> [id]` shows.
+    /// What `/mugcord <sub> [id]` shows.
     fn run(engine: &Engine, sub: &str, id: &str) -> String {
         run_with(engine, sub, &[("id", id)])
     }
@@ -530,7 +530,7 @@ mod tests {
         let options: Vec<_> = options.iter().map(option).collect();
         let mut body = Some(Val::from_json(serde_json::json!({
             "type": 2, "channel_id": "10", "nonce": "77",
-            "data": {"name": "phoecord", "options": [{"type": 1, "name": sub, "options": options}]},
+            "data": {"name": "mugcord", "options": [{"type": 1, "name": sub, "options": options}]},
         })));
         let (_, effects) = engine.on_request("POST", "/interactions", &mut body);
         let config = Config::load(&engine.shared.config_path).unwrap();

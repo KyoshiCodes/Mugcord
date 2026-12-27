@@ -1,4 +1,4 @@
-//! The **Themes** page of PhoeCord's settings section (task 2.3.24) as plain data, over 2.3.22's
+//! The **Themes** page of Mugcord's settings section (task 2.3.24) as plain data, over 2.3.22's
 //! [`super::themes`]: the local themes with the active one marked (a click is
 //! [`themes::select`]), and three actions: open the themes folder, load the shipped themes that
 //! are missing, import a Vencord CSS theme. No online themes.
@@ -185,9 +185,9 @@ pub struct Page {
     pub active_label: String,
     pub entries: Vec<themes::Entry>,
     pub empty: Option<String>,
-    /// Under the list: PhoeCord themes need Discord's Dark or Light.
+    /// Under the list: Mugcord themes need Discord's Dark or Light.
     pub note: String,
-    /// Discord's colour theme paints over the active PhoeCord theme ([`super::theme_hint`]).
+    /// Discord's colour theme paints over the active Mugcord theme ([`super::theme_hint`]).
     pub conflict: Option<String>,
     /// The theme by the time of day.
     pub schedule: theme_schedule::View,
@@ -287,9 +287,9 @@ pub fn open_folder(paths: &Paths, system: &dyn System) -> Result<(), String> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Imported {
     pub id: String,
-    /// CSS variables PhoeCord has no colour for.
+    /// CSS variables Mugcord has no colour for.
     pub unsupported: Vec<String>,
-    /// Known variables whose value is not a colour PhoeCord reads.
+    /// Known variables whose value is not a colour Mugcord reads.
     pub bad: Vec<String>,
 }
 

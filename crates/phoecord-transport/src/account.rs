@@ -1,4 +1,4 @@
-//! What PhoeCord knows about the signed-in account, learned from the gateway: your user, your servers
+//! What Mugcord knows about the signed-in account, learned from the gateway: your user, your servers
 //! and their emoji, and which channel belongs to which server.
 
 use phoecord_core::Val;

@@ -3,6 +3,7 @@
 //! Every user-facing string comes from the `.ftl` bundles of `phoecord-i18n` through one `Localizer`.
 
 mod app_icon;
+mod banner;
 mod catalog;
 mod check;
 mod client_watch;
@@ -120,7 +121,7 @@ enum OnOff {
 
 #[derive(Subcommand)]
 enum AutostartCmd {
-    /// Open Discord through PhoeCord at sign-in instead of Discord's own start-up entry (Windows).
+    /// Open Discord through Mugcord at sign-in instead of Discord's own start-up entry (Windows).
     Discord {
         #[arg(value_enum)]
         state: OnOff,
@@ -131,7 +132,7 @@ enum AutostartCmd {
 
 #[derive(Subcommand)]
 enum PhoenixCmd {
-    /// Installs Discord Phoenix on a PC that does not have it, with shortcuts through PhoeCord.
+    /// Installs Discord Phoenix on a PC that does not have it, with shortcuts through Mugcord.
     Install {
         #[arg(long, value_enum, hide_possible_values = true)]
         release: Option<ReleaseArg>,
@@ -163,7 +164,7 @@ struct Launch {
     build: Option<String>,
     /// `--release`; `None`: `[phoenix] release`.
     release: Option<PhoenixRelease>,
-    /// `--client`: the client in this folder (PhoeCord's own Phoenix install next to the
+    /// `--client`: the client in this folder (Mugcord's own Phoenix install next to the
     /// early-access one, or a build kept beside it); `None`: the first of the channel. A folder
     /// that holds no such client is an error, never another client.
     client: Option<std::path::PathBuf>,
@@ -213,14 +214,14 @@ enum Cmd {
             hide_possible_values = true
         )]
         transport: Option<TransportArg>,
-        /// Another DLL to load into Discord Phoenix after PhoeCord's loader (repeat for more), for
+        /// Another DLL to load into Discord Phoenix after Mugcord's loader (repeat for more), for
         /// a mod you run alongside, such as another mod's phoenix.dll. Replaces `[phoenix] also_inject`.
         #[arg(long, value_name = "DLL", conflicts_with = "command")]
         also_inject: Vec<std::path::PathBuf>,
         /// Start Discord Phoenix with the access gate's bypass only: no other hook, no plugins.
         #[arg(long, conflicts_with_all = ["command", "full"])]
         gate_only: bool,
-        /// Start Discord Phoenix with every hook even on a build PhoeCord has no table for.
+        /// Start Discord Phoenix with every hook even on a build Mugcord has no table for.
         #[arg(long, conflicts_with = "command")]
         full: bool,
         /// Start Discord Phoenix with every plugin off, for this start only.
@@ -240,7 +241,7 @@ enum Cmd {
         /// First wait for this process to end: how the loader restarts the client it is in.
         #[arg(long, value_name = "PID", hide = true)]
         after_exit: Option<u32>,
-        /// The client in this folder, when a channel has several (PhoeCord's own Phoenix
+        /// The client in this folder, when a channel has several (Mugcord's own Phoenix
         /// install next to the one ordinary Discord installs).
         #[arg(long, value_name = "DIR", hide = true, conflicts_with = "command")]
         client: Option<std::path::PathBuf>,
@@ -257,11 +258,11 @@ enum Cmd {
         channel: Option<ChannelArg>,
         #[arg(long)]
         loader: bool,
-        /// Do not open Discord through PhoeCord at sign-in (Windows).
+        /// Do not open Discord through Mugcord at sign-in (Windows).
         #[arg(long)]
         no_discord_autostart: bool,
     },
-    /// Start-up entries PhoeCord manages.
+    /// Start-up entries Mugcord manages.
     Autostart {
         #[command(subcommand)]
         cmd: AutostartCmd,
@@ -282,7 +283,7 @@ enum Cmd {
         #[arg(long, value_enum)]
         release: Option<ReleaseArg>,
     },
-    /// Starts the launch that handed over to a PhoeCord update again (the setup runs it).
+    /// Starts the launch that handed over to a Mugcord update again (the setup runs it).
     #[command(hide = true)]
     ResumeLaunch,
     /// Reads Discord Phoenix ahead of its next start, in the background: the given exes, else the
@@ -332,6 +333,8 @@ enum Cmd {
         path: Option<std::path::PathBuf>,
     },
     Selftest,
+    /// Show the Mugcord terminal art.
+    Banner,
     Check {
         exe: std::path::PathBuf,
         #[arg(long, value_name = "DIR", default_value = "signatures")]
@@ -387,7 +390,7 @@ fn init_logs(data: &std::path::Path) {
         .with_filter(tracing_subscriber::filter::dynamic_filter_fn(
             move |meta, _| verbose_log::wanted(meta) && switch.on(),
         ));
-    // Portable mode: `<data>\portable.log` always gets PhoeCord's info messages, whatever the
+    // Portable mode: `<data>\portable.log` always gets Mugcord's info messages, whatever the
     // switches say, written from the first line on (a launch that hangs still leaves it).
     let portable_dir = data.to_path_buf();
     let portable_file = phoecord_core::portable::current().map(|_| {
@@ -461,7 +464,7 @@ fn main() {
                 &[("path", &log.display().to_string())],
             );
             message_box(
-                "PhoeCord",
+                "Mugcord",
                 &format!("{}\n\n{log}", describe_error(&e, &l10n)),
                 true,
             );
@@ -475,7 +478,7 @@ fn main() {
     }
 }
 
-/// Whether a PhoeCord proxy answers on the configured address: a `phoecord run` that failed at
+/// Whether a Mugcord proxy answers on the configured address: a `phoecord run` that failed at
 /// sign-in because a launch was faster is no failure to the user.
 fn another_proxy_runs(config: &std::path::Path) -> bool {
     let listen = Config::load(config)
@@ -483,7 +486,7 @@ fn another_proxy_runs(config: &std::path::Path) -> bool {
         .listen;
     matches!(
         phoecord_installer::launch::probe_proxy(&listen),
-        Occupant::PhoeCord(_)
+        Occupant::Mugcord(_)
     )
 }
 
@@ -775,6 +778,10 @@ fn dispatch(cli: Cli, paths: Paths, resolved: &Resolved, l10n: &Localizer) -> Re
         Cmd::Signatures { cmd } => signatures::run(cmd, l10n),
         Cmd::Theme { cmd } => theme::run(cmd, &paths, l10n),
         Cmd::Selftest => runtime()?.block_on(selftest::run(paths, l10n)),
+        Cmd::Banner => {
+            print!("{}", banner::banner());
+            Ok(())
+        }
         Cmd::Check {
             exe,
             signatures,
@@ -866,16 +873,16 @@ fn runtime() -> Result<tokio::runtime::Runtime> {
 
 /// The warning for `run` and `launch` when the CA they load is not in the OS trust stores.
 /// The folder of the proxy CA (`ca.pem` + `ca.key`): the data folder, or in portable mode the
-/// PC's one PhoeCord CA (the installed PhoeCord's, else the shared portable one, made once).
+/// PC's one Mugcord CA (the installed Mugcord's, else the shared portable one, made once).
 pub(crate) fn ca_dir(paths: &Paths) -> Result<std::path::PathBuf> {
     if phoecord_core::portable::current().is_none() {
         return Ok(paths.data.clone());
     }
     let c = portable_ca::choose(&portable_ca::RealStore, &portable_ca::Places::system())
-        .context("finding the PhoeCord certificate of this PC")?;
+        .context("finding the Mugcord certificate of this PC")?;
     match c.source {
         portable_ca::Source::Installed => {
-            tracing::info!("portable: using the installed PhoeCord's certificate")
+            tracing::info!("portable: using the installed Mugcord's certificate")
         }
         portable_ca::Source::Shared => {
             tracing::info!("portable: using the shared portable certificate of this PC")
@@ -930,7 +937,7 @@ fn reconcile_loader(l10n: &Localizer) {
     }
 }
 
-/// With "open Discord with PhoeCord at sign-in" on, take Discord's own Run value away again when
+/// With "open Discord with Mugcord at sign-in" on, take Discord's own Run value away again when
 /// Discord wrote it back (it does when its own "Open Discord" setting is on). Never fails the caller.
 fn reconcile_discord_autostart() {
     let Ok(env) = phoecord_installer::system::Env::system() else {
@@ -1008,7 +1015,7 @@ async fn run(
     if let Some(portable) = phoecord_core::portable::current() {
         println!("{}", portable.log_line());
     }
-    // Autostart's `run` is the moment to install a downloaded PhoeCord update (2.4.5): nothing is
+    // Autostart's `run` is the moment to install a downloaded Mugcord update (2.4.5): nothing is
     // running through it yet. `launch` installs one too when no Discord runs (2026-12-11), and
     // the setup starts this launch again through the new build.
     if launch.is_none() && upgrade::at_run_start(&paths, l10n) {
@@ -1029,7 +1036,7 @@ async fn run(
         if upgrade::at_launch_start(&paths, l10n, env) {
             return Ok(());
         }
-        timing::step("PhoeCord update: apply a ready download");
+        timing::step("Mugcord update: apply a ready download");
     }
     // `run` is what autostart starts and `launch` starts the client: both keep the loader in place,
     // before Discord can load the DLL.
@@ -1038,12 +1045,12 @@ async fn run(
     reconcile_discord_autostart();
     timing::step("Discord autostart entries");
     let cfg = Config::load_or_init(&paths.config)?;
-    // Early-access Phoenix (ordinary Discord's own): PhoeCord's own Phoenix install into `clients`
+    // Early-access Phoenix (ordinary Discord's own): Mugcord's own Phoenix install into `clients`
     // once, and the "Discord Phoenix (PhoeCord)" shortcut for it.
     let mut cfg = early_access::startup(&paths, &cfg, l10n).unwrap_or(cfg);
     timing::step("config and early-access shortcuts");
     // Portable mode (M7): a launch never goes through a proxy this folder did not start (the
-    // installed PhoeCord's, with the PC's config and plugins). It reuses its own recorded proxy
+    // installed Mugcord's, with the PC's config and plugins). It reuses its own recorded proxy
     // or listens on a free port of its own; the client is told that address.
     let portable = phoecord_core::portable::current().is_some();
     let (listen, _reuses_own) = if portable && launch.is_some() {
@@ -1071,7 +1078,7 @@ async fn run(
         && phoecord_installer::launch::probe_proxy(&listen) == Occupant::Nobody
     {
         // The same for `%LOCALAPPDATA%\DiscordPhoenix` of the PC, which the client made and a
-        // crash kept (M9): only what the marker says PhoeCord saw not exist.
+        // crash kept (M9): only what the marker says Mugcord saw not exist.
         if let Some(real) = portable_phoenix_dir::real_dir() {
             match portable_phoenix_dir::cleanup_leftover(portable, &real, &paths.data) {
                 Ok(true) => tracing::info!(
@@ -1121,7 +1128,7 @@ async fn run(
                 }
                 return r.map(drop);
             }
-            // Phoenix on the proxy trusts only the OS store: with PhoeCord's CA not in it, every
+            // Phoenix on the proxy trusts only the OS store: with Mugcord's CA not in it, every
             // connection fails and the client never gets past its start. Say so instead.
             if let ClientStart::Injected(s) = &start {
                 let ca_pem = paths.data.join("ca.pem");
@@ -1146,7 +1153,7 @@ async fn run(
                 }
                 ca_known_trusted = true;
             }
-            timing::step("PhoeCord CA trust check");
+            timing::step("Mugcord CA trust check");
             Some(start)
         }
         None => None,
@@ -1168,7 +1175,7 @@ async fn run(
         let occupant = phoecord_installer::launch::probe_proxy(&listen);
         timing::step("proxy probe");
         match occupant {
-            Occupant::PhoeCord(version) => {
+            Occupant::Mugcord(version) => {
                 if let Some(start) = client_start.take() {
                     if dry_run {
                         tracing::info!(
@@ -1184,7 +1191,7 @@ async fn run(
                     upgrade::splash_done(&check_paths);
                     let pid = r.as_ref().ok().copied().flatten();
                     let watch = pid.and_then(|pid| follow(plan, pid).0);
-                    // The client is up: only now look for a newer PhoeCord, then exit once it is
+                    // The client is up: only now look for a newer Mugcord, then exit once it is
                     // known how the start went.
                     let _ = upgrade::spawn_launch_check(&check_paths).join();
                     if let Some(watch) = watch {
@@ -1200,7 +1207,7 @@ async fn run(
         }
     }
     let paths_data = paths.data.clone();
-    // Portable: the PC's one PhoeCord CA, never one of this folder's own.
+    // Portable: the PC's one Mugcord CA, never one of this folder's own.
     let ca_dir = ca_dir(&paths)?;
     let proxy = Proxy::with_ca_dir(paths, cfg, chain(), false, &ca_dir)?;
     timing::step("proxy: plugin chain built");
@@ -1271,11 +1278,11 @@ async fn run(
 
     if let Some(ClientStart::Injected(s)) = &client_start {
         // Portable: this launch owns the proxy, so the PC's one CA is trusted now (once per PC,
-        // kept; no prompt when it is trusted already). Then the CA an older portable PhoeCord made
+        // kept; no prompt when it is trusted already). Then the CA an older portable Mugcord made
         // in this folder leaves Trusted Root (that one only, by thumbprint).
         if portable {
             tracing::info!(
-                "portable: checking that Windows trusts the PhoeCord certificate {} (if not, Windows \
+                "portable: checking that Windows trusts the Mugcord certificate {} (if not, Windows \
                  asks once: answer Yes; waits {} s at most)",
                 proxy.ca.ca_pem_path.display(),
                 phoecord_proxy::trust::PROMPT_LIMIT.as_secs()
@@ -1461,7 +1468,7 @@ async fn serve_others(
     }
 }
 
-/// Whether `start` hands the client PhoeCord's CA in a file ([`linux_trust`]), so no store of the
+/// Whether `start` hands the client Mugcord's CA in a file ([`linux_trust`]), so no store of the
 /// system has to hold it.
 fn trusts_by_file(start: &phoecord_installer::phoenix::Injected) -> bool {
     cfg!(target_os = "linux") && start.env.iter().any(|(name, _)| name == "SSL_CERT_FILE")
@@ -1560,7 +1567,7 @@ async fn interrupted() {
     }
 }
 
-/// A PhoeCord proxy already serves `listen` (autostart, another `launch`): only start the client.
+/// A Mugcord proxy already serves `listen` (autostart, another `launch`): only start the client.
 /// Returns the client's process id when it runs the loader.
 fn reuse_proxy(
     start: ClientStart,
@@ -1697,7 +1704,7 @@ fn client_start_for(
         && (l.channel == Some(Channel::Phoenix)
             || (l.channel.is_none() && (l.client.is_some() || l.build.is_some())));
     // Ordinary Discord switched to Phoenix in its settings: its own shortcut starts Phoenix, and
-    // so does PhoeCord, never Electron behind the user's back.
+    // so does Mugcord, never Electron behind the user's back.
     let switched = (!is_phoenix && l.command.is_empty())
         .then(|| phoecord_installer::launch::choose(&clients, l.channel).ok())
         .flatten()
@@ -1724,7 +1731,7 @@ fn client_start_for(
     }
     let want = Some(Channel::Phoenix);
     // An explicit folder or build is started exactly, or not at all (2.4.32: `--build` of a
-    // Canary kept beside PhoeCord's install started the early-access Stable instead).
+    // Canary kept beside Mugcord's install started the early-access Stable instead).
     let requested = if is_phoenix {
         phoecord_installer::launch::phoenix_requested(
             &clients,
@@ -1773,7 +1780,7 @@ fn keep_picked(mut start: ClientStart, l: &Launch, root: &Path) -> ClientStart {
 }
 
 /// The early-access Phoenix that ordinary Discord installs (`Discord\phoenix-x.y.z`), started in
-/// place: Discord, not PhoeCord, decides which build is there, so nothing is applied, downloaded
+/// place: Discord, not Mugcord, decides which build is there, so nothing is applied, downloaded
 /// or kept beside it, and its data stays Discord's own (`Discord\phoenix`). The loader is always
 /// injected at start (a `version.dll` beside the exe is never loaded by Phoenix); the build gets
 /// the access gate only when it does not pass `phoecord check` (`[phoenix] gate_only = auto`).
@@ -1786,7 +1793,7 @@ fn early_access_start(
     l10n: &Localizer,
 ) -> Result<ClientStart> {
     // Phoenix's own boot guard would hand a start over to Electron after a few killed runs
-    // (`early_access::reset_boot_attempts`): a start through PhoeCord resets it first.
+    // (`early_access::reset_boot_attempts`): a start through Mugcord resets it first.
     if let Some(discord_dir) = client.root.parent() {
         let data = phoecord_installer::discover::early_access_data(discord_dir);
         if let Some(was) = phoecord_installer::early_access::reset_boot_attempts(&data) {
@@ -1991,7 +1998,7 @@ fn phoenix_start(
     l10n: &Localizer,
 ) -> Result<ClientStart> {
     use phoecord_proxy::config::GateOnly;
-    // macOS: with PhoeCord's CA not trusted in the keychain every connection would fail, so nothing
+    // macOS: with Mugcord's CA not trusted in the keychain every connection would fail, so nothing
     // starts (no CA yet: the proxy would make one now, and macOS would not trust it either).
     #[cfg(target_os = "macos")]
     {
@@ -2064,7 +2071,7 @@ fn phoenix_start(
     #[cfg(target_os = "linux")]
     warm_linux_locators(client, paths, l10n);
     // macOS (P.89): Discord's own Phoenix keeps the hardened runtime, which ignores
-    // `DYLD_INSERT_LIBRARIES`; the loader goes into PhoeCord's re-signed copy of it.
+    // `DYLD_INSERT_LIBRARIES`; the loader goes into Mugcord's re-signed copy of it.
     #[cfg(target_os = "macos")]
     let copied;
     #[cfg(target_os = "macos")]
@@ -2128,7 +2135,7 @@ fn phoenix_start(
     })
 }
 
-/// The variable that makes a Linux Phoenix trust PhoeCord's CA
+/// The variable that makes a Linux Phoenix trust Mugcord's CA
 /// ([`phoecord_proxy::trust::client_bundle`]); `None`, with a line about it, when the file cannot
 /// be made: then the CA has to be in the system's store.
 #[cfg(target_os = "linux")]
@@ -2238,8 +2245,8 @@ fn warm_mac_locators(
 }
 
 /// The first start after a Discord update: the locators read the client for seconds before it
-/// starts, so PhoeCord's splash says it is preparing; it closes when the client has started
-/// ([`upgrade::splash_done`]). One window only: an open PhoeCord window shows the splash itself,
+/// starts, so Mugcord's splash says it is preparing; it closes when the client has started
+/// ([`upgrade::splash_done`]). One window only: an open Mugcord window shows the splash itself,
 /// else a small one opens. A failure is only logged and the start goes on.
 #[cfg(target_os = "macos")]
 fn first_start_splash(paths: &Paths, l10n: &Localizer) {
@@ -2394,7 +2401,7 @@ fn gate_only_start(
     ))))
 }
 
-/// Installs the supported Discord build the PhoeCord app downloaded (2.4.22) before Phoenix
+/// Installs the supported Discord build the Mugcord app downloaded (2.4.22) before Phoenix
 /// starts; `true` when it went in. A failure is printed and the installed build starts as it is.
 fn apply_staged_build(data: &Path, app: &Path, l10n: &Localizer) -> bool {
     use phoecord_installer::discord_build::{Applied, apply};
@@ -2650,7 +2657,7 @@ fn setup(
     Ok(())
 }
 
-/// What "open Discord with PhoeCord at sign-in" did, in words (`None`: nothing to say).
+/// What "open Discord with Mugcord at sign-in" did, in words (`None`: nothing to say).
 fn discord_autostart_line(
     l10n: &Localizer,
     o: Option<&phoecord_installer::discord_autostart::Outcome>,
@@ -3298,7 +3305,7 @@ mod tests {
             cache_error: None,
         };
         let en = choice_line(&Localizer::new("en"), &choice);
-        assert!(en.contains("through the PhoeCord proxy"), "{en}");
+        assert!(en.contains("through the Mugcord proxy"), "{en}");
         assert!(en.contains("checked this build now"), "{en}");
         assert!(
             en.ends_with("not found: send: no outgoing send locator"),

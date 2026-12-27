@@ -1,7 +1,7 @@
 //! InstantScreenshare's Go Live (P.94): the client's own, started on the screen, window or camera
 //! the settings name and stopped, by a hotkey or on joining a voice channel.
 //!
-//! The client does all of it ([`phoecord_sigs::locate::go_live`]): PhoeCord opens Discord's Go
+//! The client does all of it ([`phoecord_sigs::locate::go_live`]): Mugcord opens Discord's Go
 //! Live window on the screens tab and, in the same turn, picks the source the way a click on its
 //! tile does. The client then takes your own last quality and sound settings, closes that
 //! window and starts; the stream, its tile and its LIVE mark are Discord's own. Stopping is the

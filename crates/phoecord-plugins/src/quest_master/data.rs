@@ -201,7 +201,7 @@ pub(super) fn sanitize(raw: &str, max: usize) -> String {
     }
 }
 
-/// `X` in milliseconds from the PhoeCord limiter's "... retry in X.Xs".
+/// `X` in milliseconds from the Mugcord limiter's "... retry in X.Xs".
 pub(super) fn retry_in_ms(msg: &str) -> Option<u64> {
     let rest = &msg[msg.find("retry in ")? + "retry in ".len()..];
     let secs: f64 = rest.split('s').next()?.trim().parse().ok()?;
@@ -347,7 +347,7 @@ impl Kind {
 }
 
 /// The quest's kind, when QuestMaster handles it: a game, stream or video quest. This is the one
-/// classification the picker, the cards, `/phoecord quests` and the run loop all use.
+/// classification the picker, the cards, `/mugcord quests` and the run loop all use.
 pub(super) fn detect_type(cfg: &Val, _app_id: Option<&str>) -> Option<(Kind, String, f64)> {
     classify(cfg).filter(|(kind, _, _)| kind.handled())
 }

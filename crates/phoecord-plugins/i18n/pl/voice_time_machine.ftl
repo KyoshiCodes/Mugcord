@@ -2,8 +2,8 @@
 vtm-title = VoiceTimeMachine
 vtm-save = Zapisz ostatnie minuty rozmowy
 vtm-saved = Zapisano { $file } ({ $length })
-vtm-unsupported = VoiceTimeMachine działa tylko w Windowsie i tylko w Discordzie, który PhoeCord uruchamia przez swój program.
-vtm-no-mark = Nic nie jest nagrywane: w tym oknie Discorda PhoeCord nie ma gdzie pokazać, że nagrywa.
+vtm-unsupported = VoiceTimeMachine działa tylko w Windowsie i tylko w Discordzie, który Mugcord uruchamia przez swój program.
+vtm-no-mark = Nic nie jest nagrywane: w tym oknie Discorda Mugcord nie ma gdzie pokazać, że nagrywa.
 vtm-empty = Nie ma jeszcze czego zapisać. Najpierw dołącz do kanału głosowego.
 vtm-failed = Dźwięk nie został zapisany: { $error }
 vtm-notice = Gdy jesteś na kanale głosowym lub w rozmowie, ta wtyczka trzyma w pamięci ostatnie minuty wszystkiego, co odtwarza Discord. Plik powstaje dopiero, gdy zapiszesz. Wtyczka nagrywa głosy innych osób: powiedz im o tym. W wielu miejscach do nagrywania potrzebna jest ich zgoda. Czerwony znacznik obok twojej nazwy pokazuje, że dźwięk jest nagrywany. Twój mikrofon nie jest nagrywany.

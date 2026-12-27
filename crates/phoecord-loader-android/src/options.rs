@@ -1,4 +1,4 @@
-//! The settings of plugins on PhoeCord's page inside Discord's settings (5.4.1): which of them
+//! The settings of plugins on Mugcord's page inside Discord's settings (5.4.1): which of them
 //! are there, in what words, and what a press makes of their values. The settings themselves,
 //! their kinds and defaults are the desktop's (`phoecord_plugins::settings`).
 
@@ -77,23 +77,23 @@ const FEWER: [Fewer; 2] = [
 /// below 0 anywhere.
 const LIMITS: [(&str, &str, i64, i64); 1] = [("anonymise_file_names", "randomised_length", 1, 200)];
 
-const FIXED: &str = "Cannot be changed here yet, only in PhoeCord's config.toml";
+const FIXED: &str = "Cannot be changed here yet, only in Mugcord's config.toml";
 /// Texts another way changes.
 const ELSEWHERE: [(&str, &str, &str); 3] = [
     (
         "block_keywords",
         "blockedWords",
-        "Changed with /phoecord blockword in any chat",
+        "Changed with /mugcord blockword in any chat",
     ),
     (
         "keyword_notify",
         "keywords",
-        "Changed with /phoecord keyword in any chat",
+        "Changed with /mugcord keyword in any chat",
     ),
     (
         "keyword_notify",
         "servers",
-        "Changed with /phoecord keyword action:watch in a chat of the server",
+        "Changed with /mugcord keyword action:watch in a chat of the server",
     ),
 ];
 const EMPTY: &str = "Empty";

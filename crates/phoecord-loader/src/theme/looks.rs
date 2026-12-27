@@ -4,7 +4,7 @@
 //! ```toml
 //! [looks]
 //! quick_css = false      # keeps quick.css and does not apply it; on without the key
-//! icon_pack = "outline"  # a folder of PhoeCord's icon-packs folder; Discord's icons without it
+//! icon_pack = "outline"  # a folder of Mugcord's icon-packs folder; Discord's icons without it
 //! ```
 
 use phoecord_transport::config::Config;

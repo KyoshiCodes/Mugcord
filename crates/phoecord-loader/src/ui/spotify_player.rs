@@ -33,7 +33,7 @@ pub enum Look {
     /// As Vencord's player.
     #[default]
     Vencord,
-    /// PhoeCord's own, smaller: the buttons above a bar between the two times.
+    /// Mugcord's own, smaller: the buttons above a bar between the two times.
     Phoecord,
 }
 
@@ -83,7 +83,7 @@ impl Colours {
         on: 0x1d_b9_54,
     };
 
-    /// PhoeCord's own card with no theme: dark, with Discord's interactive gray and Spotify's green.
+    /// Mugcord's own card with no theme: dark, with Discord's interactive gray and Spotify's green.
     pub const PHOECORD: Self = Self {
         background: 0x16_16_18,
         border: 0x2b_2b_2e,

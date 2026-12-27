@@ -5,7 +5,7 @@
 //! 1. **Check** ([`Updater::check`], at most once an hour, in the background of the installer window
 //!    and of `phoecord run`): read the release list, take the newest release that is not a draft,
 //!    not marked prerelease and has no `-` in its tag; if it is newer than this build, download the
-//!    installer that matches how PhoeCord was installed ([`Kind`]), the release's `SHA256SUMS` and
+//!    installer that matches how Mugcord was installed ([`Kind`]), the release's `SHA256SUMS` and
 //!    its minisign signature `SHA256SUMS.minisig`; the signature must verify with the public key
 //!    compiled into this build ([`UPDATE_KEY`]) and its trusted comment must name the release's
 //!    version ([`trusted_comment`]); the installer is kept in `<data>/updates/` only when its hash
@@ -173,9 +173,9 @@ pub fn newest_after<'a>(releases: &'a [Release], current: &Version) -> Option<&'
 
 /// Said once in the log when portable mode skips the self-update.
 pub const PORTABLE_NOTE: &str =
-    "PhoeCord's self-update (updates come from the PhoeCord Portable launcher)";
+    "Mugcord's self-update (updates come from the PhoeCord Portable launcher)";
 
-/// How this copy of PhoeCord was installed, which decides the file an update needs.
+/// How this copy of Mugcord was installed, which decides the file an update needs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Kind {
     /// Windows, from the NSIS setup: `uninstall.exe` next to the binaries.
@@ -344,7 +344,7 @@ fn small_agent(url: &str, timeout: std::time::Duration) -> Result<ureq::Agent> {
         .https_only(!local)
         .max_redirects(if local { 0 } else { 5 })
         .timeout_global(Some(timeout))
-        .user_agent(concat!("PhoeCord/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Mugcord/", env!("CARGO_PKG_VERSION")))
         .build();
     Ok(agent.into())
 }
@@ -436,7 +436,7 @@ fn http_download_with(
         .timeout_recv_response(Some(std::time::Duration::from_secs(30)))
         // Only so a connection left behind by a stall ends some day.
         .timeout_global(Some(std::time::Duration::from_secs(2 * 60 * 60)))
-        .user_agent(concat!("PhoeCord/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Mugcord/", env!("CARGO_PKG_VERSION")))
         .build()
         .into();
     let mut bytes = Vec::new();
@@ -526,7 +526,7 @@ pub struct Applied {
     pub page: String,
     #[serde(default)]
     pub shown: bool,
-    /// Discord's "PhoeCord updated" toast was shown (the loader writes it); apart from `shown`,
+    /// Discord's "Mugcord updated" toast was shown (the loader writes it); apart from `shown`,
     /// which is the window's.
     #[serde(default)]
     pub toast_shown: bool,
@@ -540,7 +540,7 @@ pub enum Checked {
     UpToDate,
     /// Downloaded and verified; installed at the next start.
     Ready(Pending),
-    /// Portable mode: PhoeCord never updates itself (and asks nobody); the PhoeCord Portable
+    /// Portable mode: Mugcord never updates itself (and asks nobody); the PhoeCord Portable
     /// launcher does ([`PORTABLE_NOTE`]).
     Portable,
     /// A newer release exists, but this kind of install is not updated automatically.
@@ -573,7 +573,7 @@ impl std::fmt::Display for Refused {
         match self {
             Refused::NoKey => write!(f, "this build has no update signing key"),
             Refused::NoSignature => write!(f, "the release has no {SUMS_SIG}"),
-            Refused::BadSignature => write!(f, "{SUMS_SIG} does not verify with PhoeCord's key"),
+            Refused::BadSignature => write!(f, "{SUMS_SIG} does not verify with Mugcord's key"),
             Refused::WrongRelease(c) => {
                 write!(f, "{SUMS_SIG} was made for another release ({c:?})")
             }
@@ -581,7 +581,7 @@ impl std::fmt::Display for Refused {
             Refused::NoIntelMac => write!(
                 f,
                 "macOS Intel builds are no longer published (Apple Silicon only); \
-                 build PhoeCord from source to keep up to date"
+                 build Mugcord from source to keep up to date"
             ),
             Refused::NoSums => write!(f, "the release has no {SUMS}"),
             Refused::NotListed(n) => write!(f, "{n} is not listed in {SUMS}"),
@@ -894,7 +894,7 @@ impl<'a> Updater<'a> {
         (self.state().pending.as_ref() == Some(p)).then_some(lock)
     }
 
-    /// Whether another process is installing a newer PhoeCord than this one right now. The new
+    /// Whether another process is installing a newer Mugcord than this one right now. The new
     /// build, started by the setup while it still runs, is not newer than itself: `false`.
     pub fn being_applied(&self) -> bool {
         !self.portable
@@ -917,7 +917,7 @@ impl<'a> Updater<'a> {
             p.attempts += 1;
             if p.attempts >= MAX_ATTEMPTS {
                 s.error = Some(format!(
-                    "PhoeCord {} did not install after {} tries; run `phoecord upgrade` to try again, or install it by hand",
+                    "Mugcord {} did not install after {} tries; run `phoecord upgrade` to try again, or install it by hand",
                     p.version, p.attempts
                 ));
             }
@@ -962,13 +962,13 @@ pub enum Action {
     Run { program: PathBuf, args: Vec<String> },
     /// macOS: replace the bundle `app` by the one in `dmg`.
     ReplaceApp { dmg: PathBuf, app: PathBuf },
-    /// Stop PhoeCord's proxies so the autostart service starts the new binary.
+    /// Stop Mugcord's proxies so the autostart service starts the new binary.
     RestartProxy,
     /// Start this window again (the new build) and exit.
     Relaunch { program: PathBuf },
 }
 
-/// The NSIS switches PhoeCord's template understands (`assets/installer/nsis/installer.nsi`):
+/// The NSIS switches Mugcord's template understands (`assets/installer/nsis/installer.nsi`):
 /// `/S` silent, `/R` start the window afterwards, `/LAUNCHPROXY` start `phoecord run` afterwards
 /// (no flag of its own may start with `P`, `R` or `S`: NSIS `GetOptions` matches prefixes).
 pub const NSIS_SILENT: &str = "/S";
@@ -1015,7 +1015,7 @@ pub fn plan(
             .collect(),
     };
     Some(match (kind, who) {
-        // The setup stops PhoeCord's proxies (`phoecord stop`) and the window before it copies
+        // The setup stops Mugcord's proxies (`phoecord stop`) and the window before it copies
         // anything (ruling Q7): the files of a running program are locked on Windows.
         (Kind::Nsis, Who::Window) if autostart => {
             vec![spawn(&[NSIS_SILENT, NSIS_RELAUNCH, NSIS_RUN_PROXY])]
@@ -1087,7 +1087,7 @@ fn add_args(cmd: &mut Command, args: &[String]) {
 }
 
 /// Carry out [`plan`]'s actions, holding `lock` ([`Updater::lock`]); a spawned setup keeps it until
-/// it is done. `restart_proxy` stops PhoeCord's proxies (the autostart service
+/// it is done. `restart_proxy` stops Mugcord's proxies (the autostart service
 /// starts them again). Returns `true` when the caller must exit now (a spawned installer or a
 /// relaunched window takes over).
 pub fn execute(
@@ -1299,7 +1299,7 @@ pub fn apply_at_launch(auto: bool, ready: bool, client_running: bool) -> Result<
 }
 
 /// Whether a running `phoecord run` may install a download now: nobody uses it. `loaders` is the
-/// loader IPC connections it serves (one per Phoenix through PhoeCord), `client_running` whether
+/// loader IPC connections it serves (one per Phoenix through Mugcord), `client_running` whether
 /// any Discord client runs (an Electron client through the proxy has no loader).
 pub fn proxy_may_apply(auto: bool, loaders: usize, client_running: bool) -> bool {
     auto && loaders == 0 && !client_running
@@ -2467,7 +2467,7 @@ mod tests {
         assert!(!proxy_may_apply(false, 0, false), "auto off");
         assert!(
             !proxy_may_apply(true, 1, false),
-            "a Phoenix through PhoeCord"
+            "a Phoenix through Mugcord"
         );
         assert!(
             !proxy_may_apply(true, 0, true),

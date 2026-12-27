@@ -2,13 +2,13 @@
 //! one ahead of time that keeps out of the way.
 //!
 //! `phoecord warm-client` searches a client before it is started: after a setup, for a downloaded
-//! PhoeCord update, for a build Discord just installed. It says so with [`in_background`]: idle
+//! Mugcord update, for a build Discord just installed. It says so with [`in_background`]: idle
 //! priority and at most [`BACKGROUND_THREADS`] threads. A launch that comes meanwhile waits for
 //! that search instead of starting its own ([`SearchLock::wait`]) and asks it to hurry: the search
 //! then goes on with every core at normal priority. On battery, behind a full-screen program or
 //! with little free memory it does not start at all ([`put_off`]).
 //!
-//! The lock is the open file `locators.lock` in PhoeCord's local folder: Windows lets go of it with
+//! The lock is the open file `locators.lock` in Mugcord's local folder: Windows lets go of it with
 //! the process that held it, however that ended. On other systems nothing searches ahead of time
 //! and there is no lock.
 

@@ -198,7 +198,7 @@ pub fn on_frame(app: usize) {
     unsafe { frames::notify(app, root) };
 }
 
-/// The running client: its builders put an element of PhoeCord's next to the root view's.
+/// The running client: its builders put an element of Mugcord's next to the root view's.
 pub struct WrapClient<M> {
     builders: Builders,
     memory: M,
@@ -871,7 +871,7 @@ mod tests {
         hook.after(&call_on(&mut out));
         assert_eq!(
             texts(&take()),
-            ["PhoeCord", "На этой сборке Discord отключена 1 функция."]
+            ["Mugcord", "На этой сборке Discord отключена 1 функция."]
         );
     }
 
@@ -961,7 +961,7 @@ mod tests {
         overlay
             .lock()
             .unwrap()
-            .toast("PhoeCord updated to 0.10.2", "");
+            .toast("Mugcord updated to 0.10.2", "");
         hook.after(&call());
         assert_eq!(window.drawn.lock().unwrap().len(), 1);
         assert!(

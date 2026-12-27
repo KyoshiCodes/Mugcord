@@ -174,7 +174,7 @@ pub fn export(cfg: &Config, known: &[KnownPlugin]) -> String {
     root.insert("phoecord_plugins".into(), VERSION.into());
     root.insert("plugins".into(), toml::Value::Table(plugins));
     format!(
-        "# PhoeCord plugin list: which plugins are on and their settings. Import it on the Plugins\n\
+        "# Mugcord plugin list: which plugins are on and their settings. Import it on the Plugins\n\
          # page of the settings window or with `phoecord plugins import <file>`.\n\n{}",
         toml::to_string_pretty(&root).unwrap_or_default()
     )
@@ -185,13 +185,13 @@ pub fn plan(text: &str, cfg: &Config, known: &[KnownPlugin]) -> Result<Plan> {
     if text.len() > MAX_BYTES {
         bail!("the file is over 1 MiB, not a plugin list");
     }
-    let root: toml::Table = toml::from_str(text).context("not a PhoeCord plugin list")?;
+    let root: toml::Table = toml::from_str(text).context("not a Mugcord plugin list")?;
     let version = root
         .get("phoecord_plugins")
         .and_then(|v| v.as_integer())
-        .context("not a PhoeCord plugin list (no phoecord_plugins version)")?;
+        .context("not a Mugcord plugin list (no phoecord_plugins version)")?;
     if version > VERSION {
-        bail!("the list is format {version}, update PhoeCord to import it");
+        bail!("the list is format {version}, update Mugcord to import it");
     }
     let mut plan = Plan::default();
     let Some(plugins) = root.get("plugins").and_then(|v| v.as_table()) else {

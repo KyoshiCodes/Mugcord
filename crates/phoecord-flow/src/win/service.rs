@@ -12,7 +12,7 @@ use windows_sys::Win32::System::Services::{
     SERVICE_TABLE_ENTRYW, SERVICE_WIN32_OWN_PROCESS, SetServiceStatus, StartServiceCtrlDispatcherW,
 };
 
-/// Without a client for this long the service ends; PhoeCord starts it again when it needs it.
+/// Without a client for this long the service ends; Mugcord starts it again when it needs it.
 const IDLE: u32 = 30_000;
 
 static STOP: OnceLock<Event> = OnceLock::new();
