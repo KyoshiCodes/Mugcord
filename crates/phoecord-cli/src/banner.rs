@@ -68,7 +68,7 @@ pub fn banner() -> String {
 
 /// The tag line under the art.
 pub fn tag_line() -> String {
-    format!("Mugcord — frosty sips & plugins")
+    "Mugcord — frosty sips & plugins".to_string()
 }
 
 #[cfg(test)]
