@@ -58,7 +58,7 @@ Goal: Mugcord looks like Mugcord everywhere a user reads it.
 - [x] `jarvis` preset in effects (plugin + overlay colors/behaviour, tests)
 - [x] `themes/jarvis.toml` + `themes/mug.toml` + docs pages
 - [x] Docs: README, MUGCORD_HANDOFF, docs/themes/jarvis.md, CHANGELOG Unreleased
-- [ ] All checks pass; branch pushed, PR merged, CI green
+- [x] All checks pass; branch pushed, PR merged, CI green
 Acceptance: `phoecord --help` and every GUI/message string read Mugcord; `banner` shows the
 art; the client can enable the Jarvis theme and preset; checks/CI green.
 
