@@ -8,6 +8,10 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 - The six plugins restored or added in the Mugcord fork (BetterFolders, OpenInApp, FullUserInChatbox, Summaries, MugcordEffects, MugcordNameStyle) are marked as coming in 1.6.5 in `docs/PLUGINS.md`, and their help pages on phoecord.dev are written in English, Russian and Turkish.
 - MugcordEffects gains a Confetti burst command in the title-bar menu: a short radial spark burst in the overlay window, in every season.
+- **Mugcord rebrand (visible layer):** every message the app, CLI and installer show now says Mugcord instead of PhoeCord (all six languages and the per-plugin strings). The Discord slash command is now `/mugcord`. The exe, folders and config directory keep the `phoecord` names until the rename with install migration (see `PLAN.md` Phase 2).
+- **CLI banner:** `phoecord banner` prints a Mugcord ASCII wordmark and a root beer mug in the Mug palette (root beer brown, caramel gold, cream); `--help` shows the art on a terminal.
+- **Jarvis HUD:** a new `jarvis` preset in MugcordEffects (arc-reactor cyan and gold sparks, an arc-reactor companion with gold corner brackets, gold/cyan corner brackets on the window) and a matching built-in **Jarvis HUD** theme (`themes/jarvis.toml`, docs: `docs/themes/jarvis.md`).
+- **Mug Root Beer theme** (`themes/mug.toml`): Mugcord's own root beer palette, docs: `docs/themes/mug.md`.
 
 ## [1.6.4] - 2026-12-26
 
