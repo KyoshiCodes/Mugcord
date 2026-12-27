@@ -9,7 +9,7 @@
 
 use crate::commands::{Args, FnCmd, Subcommand};
 use crate::mugcord_effects::{Season, write_preset_file};
-use phoecord_core::{Event, EventKind, Host, Manifest, Plugin, Val, Verdict};
+use phoecord_core::{Event, EventKind, Host, Layer, Manifest, Plugin, Val, Verdict};
 use std::path::{Path, PathBuf};
 
 const PLUGIN_ID: &str = "mugcord_hud";
@@ -249,6 +249,7 @@ impl MugcordHud {
             "Jarvis HUD theme and effects switched from /mugcord hud",
         );
         m.authors = vec!["KyoshiCodes".into()];
+        m.layers = vec![Layer::Ui];
         Self { manifest: m }
     }
 }
