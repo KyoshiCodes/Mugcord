@@ -687,6 +687,10 @@ fn the_themes_page_marks_the_active_one_and_a_card_applies_another() {
             schedule: Default::default(),
             now: None,
         },
+        backdrop: None,
+        linked: Vec::new(),
+        quick: Default::default(),
+        icons: Default::default(),
     };
     let mut state = State::default();
     let page = themes(&state, model, &ui);
@@ -751,6 +755,10 @@ fn the_theme_schedule_shows_its_halves_only_while_it_is_on() {
             },
             now: Some(Slot::Day),
         },
+        backdrop: None,
+        linked: Vec::new(),
+        quick: Default::default(),
+        icons: Default::default(),
     };
     let mut state = State::default();
     state.enter(SectionPage::Themes);
@@ -783,6 +791,156 @@ fn the_theme_schedule_shows_its_halves_only_while_it_is_on() {
             if id == "midnight"
     ));
     assert!(!opened(&state));
+}
+
+#[test]
+fn the_animated_background_shows_its_settings_only_while_it_may_move() {
+    use crate::backdrop::Status;
+    use crate::backdrop::settings::{Choice, Edit, Settings, View};
+    use crate::theme::Effect as Moving;
+    let card = |choice, status| {
+        let settings = Settings {
+            choice,
+            ..Settings::default()
+        };
+        vec![backdrop_card(&View { settings, status }, &ui)]
+    };
+    let off = card(Choice::Off, Status::Idle);
+    for choice in Choice::all() {
+        assert!(has(&off, &Press::Backdrop(Edit::Choice(choice))));
+    }
+    assert!(!has(&off, &Press::Backdrop(Edit::Fps(5))));
+    let stars = card(Choice::Effect(Moving::Stars), Status::Failed);
+    assert_unique(&stars);
+    for edit in [Edit::Fps(-5), Edit::Panels(5), Edit::PauseUnfocused(false)] {
+        assert!(has(&stars, &Press::Backdrop(edit)), "{edit:?}");
+    }
+    assert!(words(&stars).iter().any(|w| w.contains("backdrop-failed")));
+    // A theme with a picture has set its own panels.
+    let theme = card(Choice::Theme, Status::Idle);
+    assert!(!has(&theme, &Press::Backdrop(Edit::Panels(5))));
+    let edit = Edit::Choice(Choice::Off);
+    assert!(matches!(
+        State::default().press(&Press::Backdrop(edit), true),
+        Some(Effect::Own(crate::ui::phoecord_page::Edit::Backdrop(e))) if e == edit
+    ));
+}
+
+#[test]
+fn a_theme_of_a_link_is_shown_before_it_is_installed() {
+    let (_t, paths) = {
+        let t = tempfile::tempdir().unwrap();
+        let paths = phoecord_transport::config::Paths {
+            config: t.path().join("config.toml"),
+            data: t.path().join("data"),
+        };
+        (t, paths)
+    };
+    let model = || themes_page::page(&paths, &|key| key.to_string(), false);
+    let mut state = State::default();
+    state.enter(SectionPage::Themes);
+    assert!(state.press(&Press::ThemeLook, true).is_none(), "no link");
+    state.typed(&FieldId::ThemeLink, " https://example.com/sea.toml ");
+    assert!(matches!(
+        state.press(&Press::ThemeLook, true),
+        Some(Effect::ThemeLook(link)) if link == "https://example.com/sea.toml"
+    ));
+    let text = b"name = \"Sea\"\n[colors]\ntext-default = \"#fff\"\n";
+    let found = crate::theme::link::read("https://example.com/sea.toml", text).unwrap();
+    state.pending = Some(Pending::ThemeInstall(Box::new(found)));
+    let page = themes(&state, model(), &ui);
+    assert_unique(&page);
+    assert!(split_modal(&page).1.is_some());
+    let Some(Effect::ThemeInstall(found)) = state.press(&Press::Yes, true) else {
+        panic!("nothing installed");
+    };
+    assert!(!state.theme_link.is_empty(), "it may still fail");
+    let id = crate::theme::link::install(&themes_page::folder(&paths), &found).unwrap();
+    state.theme_installed();
+    assert!(state.theme_link.is_empty());
+    let page = themes(&state, model(), &ui);
+    assert_unique(&page);
+    assert!(split_modal(&page).1.is_none());
+    assert!(has(&page, &Press::ThemeUpdate(id.clone())));
+    assert!(matches!(
+        state.press(&Press::ThemeAuto(id), true),
+        Some(Effect::ThemeAuto { on: true, .. })
+    ));
+}
+
+#[test]
+fn quick_css_is_typed_switched_and_its_mistakes_are_listed() {
+    let quick = themes_page::Quick {
+        on: true,
+        css: Some("#a {".into()),
+        problems: (0..10)
+            .map(|line| crate::theme::quick::Problem {
+                line,
+                why: format!("why{line}"),
+            })
+            .collect(),
+    };
+    let shown = vec![quick_css_card(&quick, &ui)];
+    assert_unique(&shown);
+    let said = words(&shown).join("|");
+    assert!(said.contains("why0") && said.contains("why7") && !said.contains("why8"));
+    let long = themes_page::Quick { css: None, ..quick };
+    assert!(!format!("{:?}", quick_css_card(&long, &ui)).contains("Field"));
+    let mut state = State::default();
+    assert!(matches!(
+        state.typed(&FieldId::QuickCss, "x"),
+        Some(Effect::QuickCss(css)) if css == "x"
+    ));
+    assert!(matches!(
+        state.press(&Press::QuickCss, false),
+        Some(Effect::Own(crate::ui::phoecord_page::Edit::Looks(
+            looks::Edit::QuickCss(false)
+        )))
+    ));
+    assert_eq!(FieldId::QuickCss.lines(), Some(12));
+    assert_eq!(FieldId::ThemeLink.lines(), None);
+}
+
+#[test]
+fn an_icon_pack_is_installed_from_a_link_and_one_is_in_use() {
+    let pack = |id: &str| crate::theme::icon_packs::Installed {
+        id: id.into(),
+        name: format!("{id} pack"),
+        author: "me".into(),
+        icons: 3,
+    };
+    let icons = themes_page::IconPacks {
+        packs: vec![pack("a"), pack("b")],
+        active: Some("b".into()),
+        off: Some("why-off".into()),
+    };
+    let mut state = State::default();
+    let shown = icon_packs(&state, &icons, &ui);
+    assert_unique(&shown);
+    let said = words(&shown).join("|");
+    assert!(said.contains("a pack") && said.contains("b pack") && said.contains("why-off"));
+    assert!(state.press(&Press::IconPackInstall, false).is_none());
+    let link = "https://a.example/p.zip";
+    assert!(state.typed(&FieldId::IconPackLink, link).is_none());
+    // The first time fails: the link is still there for the second.
+    for _ in 0..2 {
+        assert!(matches!(
+            state.press(&Press::IconPackInstall, false),
+            Some(Effect::IconPackInstall(l)) if l == link
+        ));
+    }
+    state.icons_installed("https://a.example/other.zip");
+    assert_eq!(state.icon_link, link);
+    state.icons_installed(link);
+    assert!(state.icon_link.is_empty());
+    for (on, id) in [(true, Some("a".to_string())), (false, None)] {
+        assert!(matches!(
+            state.press(&Press::IconPack("a".into()), on),
+            Some(Effect::Own(crate::ui::phoecord_page::Edit::Looks(
+                looks::Edit::IconPack(to)
+            ))) if to == id
+        ));
+    }
 }
 
 #[test]
@@ -1161,4 +1319,99 @@ fn a_sounds_row_names_its_file_and_plays_only_one_that_is_set() {
         };
         assert_eq!(presses(&set), [pick, play]);
     }
+}
+
+#[test]
+fn text_replace_card_has_settings_cog_and_modal_renders_tester_and_sections() {
+    let mut cfg = Config::default();
+    let manifests = [Manifest::new(
+        phoecord_plugins::text_replace::PLUGIN_ID,
+        "TextReplace",
+        "1.0.0",
+        "Replace text",
+    )];
+    let src = Source {
+        manifests: &manifests,
+        packages: &[],
+        crashed: &Default::default(),
+        config: &cfg,
+        rights: &|_| vec![],
+        ui: &plain,
+        plugin_t: &|_, key| key.to_string(),
+    };
+    let mut state = State::default();
+    let page = plugins(&state, &src, true, &ui);
+    assert!(page.iter().any(|n| matches!(
+        n,
+        Node::Columns(cols) if cols.iter().any(|c| matches!(
+            c,
+            Node::Plugin(tile) if tile.name == "TextReplace" && tile.icon == CardIcon::Settings
+        ))
+    )));
+
+    assert!(
+        state
+            .press(
+                &Press::Cog(phoecord_plugins::text_replace::PLUGIN_ID.into()),
+                true
+            )
+            .is_none()
+    );
+    let open = plugins(&state, &src, true, &ui);
+    assert_unique(&open);
+    let modal = modal_of(&open).expect("TextReplace modal");
+    let text = words(&modal.children);
+    assert!(text.contains(&"phoenix-text-replace-test-title".to_string()));
+    assert!(text.contains(&"phoenix-text-replace-string-title".to_string()));
+    assert!(text.contains(&"phoenix-text-replace-regex-title".to_string()));
+    assert!(!text.contains(&"phoenix-plugins-settings-none".to_string()));
+
+    let Some(Effect::TextReplace(edit)) = state.press(
+        &Press::TextReplace(TextReplacePress::Add(TextReplaceRuleKind::String, 0)),
+        true,
+    ) else {
+        panic!("expected TextReplace Add effect");
+    };
+    apply_text_replace(&mut cfg, &edit).unwrap();
+    let Some(Effect::TextReplace(edit)) = state.typed(
+        &FieldId::TextReplace(TextReplaceField::Rule(TextReplaceRuleField::Find)),
+        "teh",
+    ) else {
+        panic!("expected TextReplace SetField effect");
+    };
+    apply_text_replace(&mut cfg, &edit).unwrap();
+    assert_eq!(text_replace::Rules::from_config(&cfg).string[0].find, "teh");
+}
+
+#[test]
+fn a_safe_start_has_its_card_on_the_pages_until_a_choice_is_made() {
+    let safe = crate::safe_mode::Safe {
+        at: 1,
+        why: crate::safe_mode::Why::Failed,
+        suspect: None,
+        watcher: 1,
+        choice: None,
+    };
+    let tr = phoecord_i18n::Localizer::new("en");
+    let mut state = State {
+        safe: Some(safe_mode::words(&safe, &tr, str::to_string)),
+        ..State::default()
+    };
+    let config = Config::default();
+    let page = phoecord(&state, &config, &ui);
+    assert_unique(&page);
+    for (choice, ..) in safe_mode::CHOICES {
+        assert!(has(&page, &Press::Safe(choice)));
+        assert!(has(&list(&state, &config, 0), &Press::Safe(choice)));
+    }
+    assert!(has(&page, &Press::SafeMode), "the switch");
+    let effect = state.press(&Press::Safe(Choice::KeepOff), true);
+    assert!(matches!(effect, Some(Effect::Safe(Choice::KeepOff))));
+    let page = phoecord(&state, &config, &ui);
+    assert!(!has(&page, &Press::Safe(Choice::BackOn)));
+    let off = state.press(&Press::SafeMode, false);
+    assert!(matches!(
+        off,
+        Some(Effect::Own(phoecord_page::Edit::SafeMode(false)))
+    ));
 }

@@ -19,6 +19,12 @@ const MIDNIGHT: &str = "https://github.com/refact0r/midnight-discord";
 const CATPPUCCIN: &str = "https://github.com/catppuccin/discord";
 /// ClearVision v7, a built-in theme.
 const CLEARVISION: &str = "https://github.com/ClearVision/ClearVision-v7";
+/// Dark Matter, a built-in theme.
+const DARK_MATTER: &str = "https://github.com/DiscordStyles/DarkMatter";
+/// Discord+, a built-in theme.
+const DISCORD_PLUS: &str = "https://github.com/PlusInsta/discord-plus";
+/// NotAnotherAnimeTheme, a built-in theme.
+const ANIME: &str = "https://github.com/puckzxz/NotAnotherAnimeTheme";
 const SIMPLE_ICONS: &str = "https://github.com/simple-icons/simple-icons";
 
 impl App {
@@ -85,7 +91,18 @@ impl App {
                 .position(|(v, _)| v.map(str::to_string) == cur)
                 .unwrap_or(0);
             let labels: Vec<String> = opts.iter().map(|o| o.1.clone()).collect();
-            if let Some(i) = widgets::tabs(ui, Id::new("lang-seg"), &labels, idx, 16.0) {
+            let mut picked = None;
+            egui::ComboBox::from_id_salt("lang-pick")
+                .selected_text(&labels[idx])
+                .width(ui.available_width().min(260.0))
+                .show_ui(ui, |ui| {
+                    for (i, label) in labels.iter().enumerate() {
+                        if ui.selectable_label(i == idx, label.as_str()).clicked() {
+                            picked = Some(i);
+                        }
+                    }
+                });
+            if let Some(i) = picked {
                 let v = opts[i].0.map(str::to_string);
                 match app.save_config(|c| c.language = v.clone()) {
                     Ok(()) => app.tr = Tr::new(v.as_deref()),
@@ -106,6 +123,24 @@ impl App {
                 if widgets::switch(ui, app.reduce_motion, &label).clicked() {
                     app.reduce_motion = !app.reduce_motion;
                     motion::set_reduced(ui.ctx(), app.reduce_motion);
+                }
+                ui.add_space(theme::S2);
+                widgets::body(ui, label);
+            });
+        });
+
+        // Safe mode: after two starts that crashed or froze, one with every plugin off.
+        let t = self.tr.t("phoenix-pc-safe-mode");
+        let h = self.tr.t("phoenix-pc-safe-mode-hint");
+        self.setting(ui, &t, &h, |app, ui| {
+            ui.horizontal(|ui| {
+                let label = app.tr.t("phoenix-pc-safe-mode");
+                let on = app.config.phoenix.safe_mode;
+                if widgets::switch(ui, on, &label).clicked()
+                    && let Err(e) = app.save_config(|c| c.phoenix.safe_mode = !on)
+                {
+                    let t = app.tr.f("gui-pkg-err-io", &[("why", &e)]);
+                    app.toast(ui.ctx(), t, Tone::Danger);
                 }
                 ui.add_space(theme::S2);
                 widgets::body(ui, label);
@@ -464,6 +499,20 @@ impl App {
             .clicked()
         {
             ui.ctx().open_url(egui::OpenUrl::new_tab(CLEARVISION));
+        }
+        for (line, url) in [
+            ("gui-credits-dark-matter", DARK_MATTER),
+            ("gui-credits-discord-plus", DISCORD_PLUS),
+            ("gui-credits-anime", ANIME),
+        ] {
+            ui.add_space(theme::S1);
+            if Button::new(&self.tr.t(line), Kind::Ghost)
+                .icon(icon::GITHUB_LOGO)
+                .show(ui)
+                .clicked()
+            {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+            }
         }
         ui.add_space(theme::S1);
         if Button::new(&self.tr.t("gui-credits-simple-icons"), Kind::Ghost)

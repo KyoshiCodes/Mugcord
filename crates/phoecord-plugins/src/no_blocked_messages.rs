@@ -26,6 +26,7 @@
 //!
 //! Vencord's `ignoreMessages` has no separate switch here: dropping the live message is always on.
 
+use phoecord_core::route::{is_history, lists_messages};
 use phoecord_core::{Event, EventKind, Host, Manifest, Plugin, Val, Verdict};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -100,6 +101,17 @@ impl NoBlockedMessages {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// Reads the settings the history filter uses; what [`NoBlockedMessages::combined_hide`]
+    /// needs: the signed-in user, and whether `block_keywords` runs.
+    fn look(&self, host: &dyn Host) -> (Option<u64>, bool) {
+        let mut st = self.lock();
+        st.filter_history = filter_history(host);
+        st.with_ignored = with_ignored(host);
+        drop(st);
+        let other = crate::history::runs(host, crate::block_keywords::PLUGIN_ID);
+        (host.self_id(), other)
+    }
+
     /// Whether `message` is hidden from history by this plugin or by `block_keywords` (the other
     /// history-filtering plugin): both run on the same event, in some order, and only cover each
     /// other's criteria when combined like this — otherwise a short page from one stops the
@@ -137,12 +149,6 @@ fn dispatch_matches(name: &str) -> bool {
             | "MESSAGE_CREATE"
             | "MESSAGE_UPDATE"
     )
-}
-
-/// `GET /channels/{id}/messages`: message history.
-fn is_history(method: &str, route: &str) -> bool {
-    let seg: Vec<&str> = route.trim_matches('/').split('/').collect();
-    method == "GET" && matches!(seg.as_slice(), ["channels", _, "messages"])
 }
 
 /// The user a relationship entry is about: `id`, else `user_id`, else `user.id`.
@@ -233,13 +239,32 @@ impl Plugin for NoBlockedMessages {
     fn wants(&self, event: &EventKind) -> bool {
         match event {
             EventKind::Dispatch { name } => dispatch_matches(name),
-            EventKind::RestResponse { method, route } => is_history(method, route),
+            EventKind::RestResponse { method, route } => lists_messages(method, route),
             _ => false,
         }
     }
 
     fn wants_gateway(&self) -> bool {
         true
+    }
+
+    fn waits(&self, host: &mut dyn Host, event: &Event<'_>) -> bool {
+        let Event::RestResponse {
+            method,
+            route,
+            body,
+            ..
+        } = event
+        else {
+            return false;
+        };
+        if !is_history(method, route) {
+            return false;
+        }
+        let (me, other) = self.look(host);
+        let page = body.as_list();
+        let kept = page.iter().filter(|m| !self.combined_hide(m, me, other));
+        crate::history::is_short(host.request_query().as_deref(), page.len(), kept.count())
     }
 
     fn on_event(&self, host: &mut dyn Host, event: Event<'_>) -> Verdict {
@@ -272,14 +297,8 @@ impl Plugin for NoBlockedMessages {
                 route,
                 body,
                 ..
-            } if is_history(method, route) => {
-                {
-                    let mut st = self.lock();
-                    st.filter_history = filter_history(host);
-                    st.with_ignored = with_ignored(host);
-                }
-                let me = host.self_id();
-                let other = crate::history::runs(host, crate::block_keywords::PLUGIN_ID);
+            } if lists_messages(method, route) => {
+                let (me, other) = self.look(host);
                 let Some(list) = body.as_list_mut() else {
                     return Verdict::Pass;
                 };

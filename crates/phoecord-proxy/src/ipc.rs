@@ -26,9 +26,9 @@ pub const SECTION: &str = "loader";
 /// Longest setting key.
 const MAX_KEY: usize = 64;
 
-/// Most loader connections served at once. One client holds up to nine for as long as it runs
+/// Most loader connections served at once. One client holds up to ten for as long as it runs
 /// (the windows' poll and the pushes of the menu gate, MessageLogger, Translate, MentionAvatars,
-/// USRBG, FakeNitro, SoundboardToVoice and SpotifyControls) and opens short ones beside them for
+/// USRBG, FakeNitro, SoundboardToVoice and SpotifyControls, and the channel on screen) and opens short ones beside them for
 /// what its rows ask;
 /// Stable and Canary may share this proxy.
 #[cfg(any(windows, unix))]
@@ -87,6 +87,10 @@ pub trait UiHost: Send + Sync {
     fn fake_nitro(&self) -> Option<phoecord_plugins::fake_nitro_view::Rules> {
         None
     }
+    /// How many seconds VoiceTimeMachine keeps; `None` while it is off.
+    fn voice_replay(&self) -> Option<u32> {
+        None
+    }
     /// Every plugin the settings tab lists (2.3.3), labels in the user's language.
     fn plugins(&self) -> Vec<ipc::PluginInfo> {
         Vec::new()
@@ -94,6 +98,10 @@ pub trait UiHost: Send + Sync {
 }
 
 static UI: std::sync::OnceLock<Arc<dyn UiHost>> = std::sync::OnceLock::new();
+
+pub(crate) fn ui() -> Option<&'static Arc<dyn UiHost>> {
+    UI.get()
+}
 
 /// Loader connections served now, by every pipe server of this process: how many each client's
 /// process holds (`None`: a process the system did not tell).
@@ -235,6 +243,8 @@ pub fn serve_connection<R: BufRead, W: Write>(
     };
     // The account panel this connection tells of, if it does.
     let mut panel: Option<PanelEntry> = None;
+    // The channel on this client's screen, if this connection tells it.
+    let mut shown: Option<crate::voice_record::Client> = None;
     let end = loop {
         let line = match ipc::read_line(&mut reader) {
             Err(e) => break format!("read failed: {e}"),
@@ -354,7 +364,13 @@ pub fn serve_connection<R: BufRead, W: Write>(
                 // Your friends' ids (QuickSwitcherFilter) come from the same `READY`s.
                 let friends = phoecord_plugins::quick_switcher_filter::shared_friends().told();
                 let friends = friends.iter().filter_map(|f| serde_json::to_value(f).ok());
-                let facts = facts.chain(friends);
+                // Who they are to you and since when (BetterFriendList) too.
+                let people = phoecord_plugins::better_friend_list::shared_people().told();
+                let people = people.iter().filter_map(|f| serde_json::to_value(f).ok());
+                // And which emoji each server has (NoServerEmojis).
+                let emojis = phoecord_plugins::no_server_emojis::shared_emojis().told();
+                let emojis = emojis.iter().filter_map(|f| serde_json::to_value(f).ok());
+                let facts = facts.chain(friends).chain(people).chain(emojis);
                 let lines = ipc::names_lines(id, facts.collect());
                 if let Err(e) = lines.iter().try_for_each(|m| reply_to(&mut writer, m)) {
                     break format!("write failed: {e}");
@@ -439,6 +455,12 @@ pub fn serve_connection<R: BufRead, W: Write>(
                     break format!("write failed: {e}");
                 }
             }
+            Msg::VolumeGet { id, user } => {
+                let shown = phoecord_plugins::volume_booster::exact::shared_levels().shown(user);
+                if let Err(e) = reply_to(&mut writer, &volume_reply(id, shown)) {
+                    break format!("write failed: {e}");
+                }
+            }
             Msg::ReactionsGet { message } => {
                 let snapshot = UI.get().and_then(|ui| ui.reactions(message));
                 if let Err(e) = reply_to(&mut writer, &reactions_reply(message, snapshot)) {
@@ -492,6 +514,11 @@ pub fn serve_connection<R: BufRead, W: Write>(
             Msg::AccountShown { user } => {
                 let panel = panel.get_or_insert_with(PanelEntry::new);
                 phoecord_transport::on_screen::put(panel.0, user);
+            }
+            Msg::ChannelShown { channel } => {
+                shown
+                    .get_or_insert_with(|| crate::voice_record::Client::new(ipc::served_client()))
+                    .shows(channel);
             }
             Msg::LoggerKeptOwn { message } => {
                 phoecord_plugins::message_logger::shared_marks().note_client_kept(message);
@@ -607,6 +634,15 @@ pub fn serve_connection<R: BufRead, W: Write>(
                     GATE_TICK,
                 );
             }
+            Msg::ReplaySub => {
+                break crate::voice_replay::serve(
+                    &mut writer,
+                    ipc::served_client(),
+                    &|| UI.get().and_then(|ui| ui.voice_replay()),
+                    &crate::voice_replay::Windows,
+                    crate::voice_replay::TICK,
+                );
+            }
             Msg::ProfileGet { id, user } => {
                 let (url, body) = crate::profile_cache::get(user).unzip();
                 if let Err(e) = reply_to(&mut writer, &Msg::ProfileData { id, url, body }) {
@@ -624,6 +660,7 @@ pub fn serve_connection<R: BufRead, W: Write>(
             | Msg::TimeoutValue { .. }
             | Msg::RickrollValue { .. }
             | Msg::ZoneValue { .. }
+            | Msg::VolumeValue { .. }
             | Msg::ReactionsValue { .. }
             | Msg::MenuShowValue { .. }
             | Msg::MenuGatePush { .. }
@@ -634,6 +671,7 @@ pub fn serve_connection<R: BufRead, W: Write>(
             | Msg::FakeNitroPush { .. }
             | Msg::SpotifyPush { .. }
             | Msg::MicPush { .. }
+            | Msg::ReplayPush { .. }
             | Msg::ProfileData { .. }
             | Msg::MessageCommands { .. } => {
                 break "dropped: a reply sent to the proxy".to_string();
@@ -1237,6 +1275,18 @@ fn zone_reply(id: u64, clock: Option<phoecord_plugins::timezone_db::Clock>) -> M
     }
 }
 
+fn volume_reply(id: u64, shown: Option<phoecord_plugins::volume_booster::exact::Shown>) -> Msg {
+    Msg::VolumeValue {
+        id,
+        on: shown.is_some(),
+        voice: shown.is_some_and(|s| s.in_voice),
+        streaming: shown.is_some_and(|s| s.streaming),
+        user: shown.map_or(0, |s| s.user),
+        stream: shown.map_or(0, |s| s.stream),
+        typed: shown.map_or(0, |s| s.typed),
+    }
+}
+
 /// What the row draws of a rickroll: that it is one and by which list. The link stays here.
 fn rickroll_reply(id: u64, hit: Option<phoecord_plugins::anti_rickroll::Rickroll>) -> Msg {
     Msg::RickrollValue {
@@ -1311,6 +1361,9 @@ pub(crate) fn reply_to<W: Write>(w: &mut W, m: &Msg) -> std::io::Result<()> {
 pub fn spawn(config: PathBuf) {
     // SoundboardToVoice's way to the microphone in the client (P.72).
     phoecord_plugins::soundboard_to_voice::set_mixer(crate::mic_relay::shared());
+    // VoiceTimeMachine's sound is captured here.
+    #[cfg(windows)]
+    phoecord_plugins::voice_time_machine::set_capturing(crate::voice_replay::client);
     #[cfg(any(windows, unix))]
     {
         let sink: Sink = Arc::new(|line| tracing::info!("{line}"));

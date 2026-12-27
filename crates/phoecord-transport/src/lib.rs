@@ -40,7 +40,9 @@ pub mod timers;
 
 use config::Config;
 use host::{ProxyHost, Shared};
-use phoecord_core::{EventKind, LOCAL_DELETE_EVENT, TIMER_EVENT, UiEvent, Val, message_facts};
+use phoecord_core::{
+    Event, EventKind, LOCAL_DELETE_EVENT, TIMER_EVENT, UiEvent, Val, message_facts, route,
+};
 use phoecord_plugin_runtime::package::PackageSet;
 use phoecord_plugin_runtime::{Chain, Outcome};
 use std::sync::{Arc, Mutex, RwLock};
@@ -225,9 +227,17 @@ impl Engine {
     /// ([`phoecord_core::message_facts`]): history, pins and search results, when a running plugin
     /// has such an entry.
     fn wants_message_facts(&self, method: &str, route: &str) -> bool {
-        method == "GET"
-            && message_facts::is_message_route(route)
-            && self.chain.has_menu_conditions()
+        message_facts::brings_messages(method, route) && self.needs_message_facts()
+    }
+
+    /// Whether an entry in a message's menu needs to know something of the message: its
+    /// condition does, or the client does not say the channel ([`Shared::menu_needs_places`]).
+    fn needs_message_facts(&self) -> bool {
+        self.chain.has_menu_conditions()
+            || self.shared.menu_needs_places
+                && self.chain.wants(&EventKind::Ui {
+                    name: "menu_action",
+                })
     }
 
     /// An account a connection proved (its token) is one of this client's accounts.
@@ -416,6 +426,58 @@ impl Engine {
         (outcome, effects)
     }
 
+    /// Whether a plugin will wait for the network inside [`Engine::on_request_as`] with this
+    /// request, for a transport that may not wait where it gets one.
+    pub fn request_waits(
+        &self,
+        session: Option<u64>,
+        method: &str,
+        route: &str,
+        query: Option<&str>,
+        body: &mut Option<Val>,
+    ) -> bool {
+        let kind = EventKind::RestRequest { method, route };
+        let event = Event::RestRequest {
+            method,
+            route,
+            body: body.as_mut(),
+        };
+        self.waits(session, route, query, &kind, &event)
+    }
+
+    /// [`Engine::request_waits`] for [`Engine::on_response_as`] with this answer.
+    pub fn response_waits(
+        &self,
+        session: Option<u64>,
+        method: &str,
+        route: &str,
+        query: Option<&str>,
+        status: u16,
+        body: &mut Val,
+    ) -> bool {
+        let kind = EventKind::RestResponse { method, route };
+        let event = Event::RestResponse {
+            method,
+            route,
+            status,
+            body,
+        };
+        self.waits(session, route, query, &kind, &event)
+    }
+
+    fn waits(
+        &self,
+        session: Option<u64>,
+        route: &str,
+        query: Option<&str>,
+        kind: &EventKind,
+        event: &Event<'_>,
+    ) -> bool {
+        let cfg = self.cfg();
+        let mut host = self.rest_host(&cfg, session, route, query);
+        self.chain.waits(&mut host, kind, event)
+    }
+
     /// The user deleted a message (task 2.3.6): a [`LOCAL_DELETE_EVENT`] dispatch for every plugin
     /// that wants it, run when the client's `DELETE` leaves, before Discord confirms. The
     /// optimistic removal in Phoenix is local and fires this same request at once (checked live,
@@ -474,11 +536,15 @@ impl Engine {
         status: u16,
         body: &mut Val,
     ) -> (bool, Effects) {
+        if route::is_preload(method, route) && !route::is_preloaded(body) {
+            // Read in the documentation, not seen: in another form the client gets it as it is.
+            return (false, Effects::default());
+        }
         let cfg = self.cfg();
         if status < 300 && self.wants_message_facts(method, route) {
             let (channel, guild) = account::place_of_route(route);
             let me = session.or_else(|| self.place_account(channel, guild));
-            message_facts::see_response(route, body, me);
+            message_facts::see_response(method, route, body, me);
         }
         self.shared
             .dev
@@ -549,6 +615,10 @@ impl Engine {
                 sends: Vec::new(),
             };
         };
+        let session = session.or_else(|| {
+            let d = payload.get("d").filter(|_| name == "READY_SUPPLEMENTAL")?;
+            self.shared.account.lock().unwrap().account_of_login(d)
+        });
         self.shared
             .dev
             .remember("dispatch", name.clone(), || dev::Replay::Dispatch {
@@ -570,7 +640,7 @@ impl Engine {
                 let me = session.or(account.user_id);
                 account.brought(me, &name, d);
             }
-            if name.starts_with("MESSAGE_") && self.chain.has_menu_conditions() {
+            if name.starts_with("MESSAGE_") && self.needs_message_facts() {
                 let (channel, guild) = account::place_of(&name, d);
                 let me = session.or_else(|| self.place_account(channel, guild));
                 message_facts::see_dispatch(&name, d, me);
@@ -718,7 +788,11 @@ impl Engine {
                     "IDENTIFY: asked for a full READY ({n} cached guild versions dropped)"
                 );
             }
-            dropped.is_some()
+            let first = full_ready::ask_initial_guild_in_ready(payload);
+            if first {
+                tracing::info!("IDENTIFY: asked for the server last open in READY too");
+            }
+            dropped.is_some() || first
         };
         // ReadAllNotificationsButton needs every read state and every DM's last message (#782).
         let read_all = cfg.is_enabled("read_all_notifications_button");
@@ -886,6 +960,53 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("phoecord-test-engine-{}", std::process::id()));
         let chain = Chain::new(vec![Box::new(phoecord_plugins::no_track::NoTrack::new())]);
         Engine::new(chain, Shared::new(dir), Config::default())
+    }
+
+    /// Empties every list of preloaded messages it is shown.
+    struct Empties(phoecord_core::Manifest);
+
+    impl phoecord_core::Plugin for Empties {
+        fn manifest(&self) -> &phoecord_core::Manifest {
+            &self.0
+        }
+        fn wants(&self, event: &EventKind) -> bool {
+            matches!(event, EventKind::RestResponse { method, route } if route::is_preload(method, route))
+        }
+        fn on_event(
+            &self,
+            _: &mut dyn phoecord_core::Host,
+            event: Event<'_>,
+        ) -> phoecord_core::Verdict {
+            let Event::RestResponse { body, .. } = event else {
+                return phoecord_core::Verdict::Pass;
+            };
+            *body = Val::List(Vec::new());
+            phoecord_core::Verdict::Changed
+        }
+    }
+
+    #[test]
+    fn preloaded_messages_of_another_form_reach_no_plugin() {
+        let dir =
+            std::env::temp_dir().join(format!("phoecord-test-preload-{}", std::process::id()));
+        let empties = Empties(phoecord_core::Manifest::new("empties", "empties", "0", ""));
+        let mut cfg = Config::default();
+        cfg.set_enabled("empties", true).unwrap();
+        let e = Engine::new(Chain::new(vec![Box::new(empties)]), Shared::new(dir), cfg);
+        let preload = |json: &str| {
+            let mut body: Val = serde_json::from_str(json).unwrap();
+            let before = body.clone();
+            let (changed, _) = e.on_response("POST", "/channels/preload-messages", 200, &mut body);
+            assert_eq!(changed, body != before);
+            changed
+        };
+        assert!(preload(
+            r#"[{"id":"1","channel_id":"2","author":{"id":"3"}}]"#
+        ));
+        assert!(!preload(
+            r#"{"2":{"id":"1","channel_id":"2","author":{"id":"3"}}}"#
+        ));
+        assert!(!preload(r#"[{"channel_id":"2","messages":[]}]"#));
     }
 
     #[test]

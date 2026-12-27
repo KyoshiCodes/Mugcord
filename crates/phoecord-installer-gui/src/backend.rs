@@ -321,6 +321,8 @@ pub struct Status {
     pub portable: bool,
     /// macOS hides Discord's data folder from this program, so a Phoenix in it is not listed.
     pub phoenix_blocked: bool,
+    /// Safe starts of Discord Phoenix that wait for the user's choice, by client.
+    pub safe: Vec<(String, phoecord_loader::safe_mode::Safe)>,
     /// The version of the installed Flow service (Windows, `phoecord_installer::flow`).
     pub flow_driver: Option<String>,
 }
@@ -427,6 +429,7 @@ pub fn read_status(mode: &Mode) -> Status {
             }),
         portable,
         phoenix_blocked,
+        safe: phoecord_loader::safe_mode::waiting(&paths.data),
         flow_driver: mode.flow_driver(),
     }
 }
@@ -456,6 +459,8 @@ pub enum Msg {
     DiscordAutostart(Result<(), String>),
     Launched(Result<(), Box<LaunchFailure>>),
     Plugin(crate::packages::Msg),
+    /// A theme's link was fetched (`tabs/theme_link.rs`).
+    Theme(crate::tabs::theme_link::Done),
     /// PhoeCord's own update (`crate::update`).
     Update(crate::update::Note),
     /// The "Check for updates" button finished.
@@ -466,6 +471,8 @@ pub enum Msg {
     LogsCollected(Result<std::path::PathBuf, String>),
     /// The Flow driver is being installed or removed (`tabs/bypass.rs`).
     FlowDriver(FlowEvent),
+    /// The Android page (`crate::android`).
+    Android(crate::android::Event),
 }
 
 /// How the job on the Flow driver goes.

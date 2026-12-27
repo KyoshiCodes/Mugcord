@@ -29,6 +29,9 @@
 //! this crate.
 
 pub mod aob;
+/// What moves behind the client: effects and animated pictures.
+#[cfg(feature = "dll")]
+pub mod backdrop;
 pub mod check;
 pub mod choice;
 pub mod div_layout;
@@ -50,6 +53,9 @@ mod kept;
 pub mod linux;
 pub mod locators;
 pub mod log;
+/// What another process plays (VoiceTimeMachine), for the proxy.
+#[cfg(windows)]
+pub mod loopback;
 /// The macOS loader (P.89): its constructor, the arm64 detours and the re-signed copy it runs in.
 /// The parsing parts build on every OS.
 pub mod macos;
@@ -68,6 +74,8 @@ pub mod pe;
 pub mod plan;
 /// Portable mode's credential store (M8).
 pub mod portable_store;
+/// Safe mode: every plugin off for one start after two that crashed or froze.
+pub mod safe_mode;
 pub mod search;
 pub mod signatures;
 pub mod structural;
@@ -151,6 +159,9 @@ pub mod start;
 #[cfg(all(windows, target_arch = "x86_64", feature = "dll"))]
 pub mod custom_sounds;
 
+/// The sound and the system notification of a card that calls the user.
+pub mod card_call;
+
 /// A plugin's channel or message link, handed to the client this runs in.
 #[cfg(feature = "dll")]
 pub mod client_link;
@@ -169,8 +180,9 @@ pub mod hook;
 /// SoundboardToVoice's sounds, added to the microphone's block (P.72).
 #[cfg(all(windows, target_arch = "x86_64", feature = "dll"))]
 pub mod mic_mixer;
-/// The microphone VoiceMessages records from (P.14).
-#[cfg(all(windows, feature = "dll"))]
+/// The microphone VoiceMessages records from (P.14): in the DLL for the in-process transport, and
+/// with `player` in the CLI for the proxy's.
+#[cfg(all(windows, any(feature = "dll", feature = "player")))]
 pub mod microphone;
 #[cfg(all(windows, feature = "dll"))]
 pub mod proxy_dll;

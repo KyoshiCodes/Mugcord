@@ -7,12 +7,15 @@
 
 use crate::account_panel_server_profile;
 use crate::app_icon;
+use crate::channel_tabs;
+use crate::horizontal_server_list;
 use phoecord_core::{SettingKind, SettingSpec, Val};
 
 /// The plugins [`specs`] describes.
 pub const KNOWN: &[&str] = &[
     "view_raw",
     "user_voice_show",
+    "platform_indicators",
     "view_icons",
     "show_connections",
     "expression_manager",
@@ -54,11 +57,16 @@ pub const KNOWN: &[&str] = &[
     "server_list_indicators",
     "no_server_emojis",
     "quick_switcher_filter",
+    "better_friend_list",
     "read_receipts",
+    "split_large_messages",
+    "formatting_bar",
     "spotify_controls",
     "implicit_relationships",
     "message_latency",
     "timezone_db",
+    "staff_tags",
+    "write_uppercase",
     "message_link_embeds",
     "message_logger",
     "music_rich_presence",
@@ -82,8 +90,11 @@ pub const KNOWN: &[&str] = &[
     "voice_channel_log",
     "voice_chat_utilities",
     "voice_rejoin",
+    "wait_for_slot",
+    "voice_time_machine",
     "volume_booster",
     "unlocked_avatar_zoom",
+    "media_playback_speed",
     "image_zoom",
     "account_panel_server_profile",
     "picture_in_picture",
@@ -93,6 +104,7 @@ pub const KNOWN: &[&str] = &[
     "message_click_actions",
     "no_middle_click_paste",
     "shiki_codeblocks",
+    "show_hidden_channels",
     "show_hidden_things",
     "show_timeout_duration",
     "user_messages_pronouns",
@@ -131,11 +143,36 @@ pub const KNOWN: &[&str] = &[
     "status_presets",
     "call_timer",
     "pin_dms",
+    "horizontal_server_list",
+    "channel_tabs",
 ];
 
 /// The specs of built-in plugin `id`, in the order the settings tab shows them.
 pub fn specs(id: &str) -> Vec<SettingSpec> {
     match id {
+        "channel_tabs" => vec![
+            SettingSpec::new(
+                channel_tabs::BAR,
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-channel-tabs-bookmark-bar",
+            ),
+            SettingSpec::new(
+                channel_tabs::BOOKMARKS,
+                SettingKind::List,
+                Val::List(Vec::new()),
+                "setting-channel-tabs-bookmarks",
+            ),
+        ],
+        "horizontal_server_list" => vec![SettingSpec::choice(
+            "position",
+            horizontal_server_list::POSITIONS
+                .iter()
+                .map(|&name| Val::Str(name.into()))
+                .collect(),
+            Val::Str(horizontal_server_list::POSITIONS[0].into()),
+            "setting-horizontal-server-list-position",
+        )],
         "app_icon" => vec![
             SettingSpec::choice(
                 "color",
@@ -592,6 +629,22 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
             Val::Str("lower".into()),
             "setting-quick-switcher-others",
         )],
+        "better_friend_list" => vec![
+            SettingSpec::choice(
+                crate::better_friend_list::SORT,
+                crate::better_friend_list::Sort::ALL
+                    .map(|sort| Val::Str(sort.as_str().into()))
+                    .to_vec(),
+                Val::Str("name".into()),
+                "setting-better-friend-list-sort",
+            ),
+            SettingSpec::new(
+                crate::better_friend_list::COUNTS,
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-better-friend-list-counts",
+            ),
+        ],
         "server_list_indicators" => vec![SettingSpec::choice(
             "mode",
             vec![
@@ -645,6 +698,26 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
             Val::Bool(true),
             "setting-sort-by-affinity",
         )],
+        "platform_indicators" => vec![
+            SettingSpec::new(
+                "list",
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-platforms-list",
+            ),
+            SettingSpec::new(
+                "badges",
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-platforms-badges",
+            ),
+            SettingSpec::new(
+                "colorMobileIndicator",
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-platforms-color-mobile",
+            ),
+        ],
         "user_voice_show" => vec![
             SettingSpec::new(
                 "showInUserProfileModal",
@@ -1033,6 +1106,12 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                 "setting-shiki-bg-opacity",
             ),
         ],
+        "show_hidden_channels" => vec![SettingSpec::new(
+            "voiceOnly",
+            SettingKind::Bool,
+            Val::Bool(false),
+            "setting-shc-voice-only",
+        )],
         "show_hidden_things" => vec![
             SettingSpec::new(
                 "showTimeouts",
@@ -1141,12 +1220,20 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
             Val::Bool(true),
             "setting-loop",
         )],
-        "volume_booster" => vec![SettingSpec::new(
-            "multiplier",
-            SettingKind::Number,
-            Val::Int(2),
-            "setting-multiplier",
-        )],
+        "volume_booster" => vec![
+            SettingSpec::new(
+                "multiplier",
+                SettingKind::Number,
+                Val::Int(2),
+                "setting-multiplier",
+            ),
+            SettingSpec::new(
+                crate::volume_booster::exact::SETTING,
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-exactVolume",
+            ),
+        ],
         "unlocked_avatar_zoom" => vec![SettingSpec::new(
             "zoomMultiplier",
             SettingKind::Number,
@@ -1371,6 +1458,27 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                 "setting-purge-interval",
             ),
         ],
+        "super_reaction_tweaks" => vec![SettingSpec::new(
+            "alwaysSuper",
+            SettingKind::Bool,
+            Val::Bool(false),
+            "setting-always-super",
+        )],
+        "voice_messages" => vec![
+            // The loader's: the chat bar button.
+            SettingSpec::new(
+                "showButton",
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-show-button",
+            ),
+            SettingSpec::new(
+                "microphone",
+                SettingKind::Text,
+                Val::Str("".into()),
+                "setting-microphone",
+            ),
+        ],
         "silent_typing" => vec![
             SettingSpec::new(
                 "isEnabled",
@@ -1506,6 +1614,15 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
         ]
         .map(|(key, on, label)| SettingSpec::new(key, SettingKind::Bool, Val::Bool(on), label))
         .to_vec(),
+        "wait_for_slot" => vec![
+            SettingSpec::new(
+                crate::wait_for_slot::TIME_LIMIT,
+                SettingKind::Number,
+                Val::Int(crate::wait_for_slot::DEFAULT_TIME_LIMIT),
+                "setting-wait-for-slot-time-limit",
+            )
+            .ranged(0.0, 1440.0),
+        ],
         "voice_rejoin" => vec![
             SettingSpec::new(
                 crate::voice_rejoin::DELAY,
@@ -1890,6 +2007,12 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                 Val::Str(String::new()),
                 "setting-fix-embeds-rules",
             ),
+            SettingSpec::new(
+                "fixReceived",
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-fix-embeds-received",
+            ),
         ],
         "keyword_notify" => vec![
             SettingSpec::new(
@@ -1917,12 +2040,20 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                 "setting-keyword-notify-servers",
             ),
         ],
-        "global_badges" => vec![SettingSpec::new(
-            "badgeVault",
-            SettingKind::Bool,
-            Val::Bool(false),
-            "setting-global-badges-vault",
-        )],
+        "global_badges" => vec![
+            SettingSpec::new(
+                "otherMods",
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-global-badges-others",
+            ),
+            SettingSpec::new(
+                "badgeVault",
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-global-badges-vault",
+            ),
+        ],
         "usrbg" => vec![SettingSpec::new(
             "nitroFirst",
             SettingKind::Bool,
@@ -1969,6 +2100,43 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                 ],
                 Val::Str("both".into()),
                 "setting-typing-indicator-mode",
+            ),
+        ],
+        "staff_tags" => {
+            use crate::staff_tags::Rank;
+            let switch = |key: &str, on: bool, label: &str| {
+                SettingSpec::new(key, SettingKind::Bool, Val::Bool(on), label)
+            };
+            let mut specs = vec![
+                switch("inMessages", true, "setting-staff-in-messages"),
+                switch("inMemberList", true, "setting-staff-in-member-list"),
+                switch("roleColor", true, "setting-staff-role-color"),
+                switch("showForBots", false, "setting-staff-bots"),
+            ];
+            for rank in Rank::ALL {
+                let label = format!("setting-staff-{}", rank.key());
+                specs.push(switch(rank.key(), true, &label));
+                specs.push(SettingSpec::new(
+                    rank.text_key(),
+                    SettingKind::Text,
+                    Val::Str(String::new()),
+                    format!("{label}-text"),
+                ));
+            }
+            specs
+        }
+        "write_uppercase" => vec![
+            SettingSpec::new(
+                crate::write_uppercase::EVERY_LINE,
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-uppercase-every-line",
+            ),
+            SettingSpec::new(
+                crate::write_uppercase::SKIP_WORDS,
+                SettingKind::List,
+                Val::List(vec![]),
+                "setting-uppercase-skip-words",
             ),
         ],
         "irc_colors" => vec![
@@ -2159,6 +2327,92 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                 "setting-better-youtube-embeds-ads",
             ),
         ],
+        "collapsible_ui" => vec![
+            SettingSpec::new(
+                "servers",
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-collapsible-ui-servers",
+            ),
+            SettingSpec::new(
+                "channels",
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-collapsible-ui-channels",
+            ),
+            SettingSpec::new(
+                "members",
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-collapsible-ui-members",
+            ),
+            SettingSpec::new(
+                "userPanel",
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-collapsible-ui-user-panel",
+            ),
+            SettingSpec::new(
+                "messageButtons",
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-collapsible-ui-message-buttons",
+            ),
+            SettingSpec::new(
+                "titleButtons",
+                SettingKind::Bool,
+                Val::Bool(false),
+                "setting-collapsible-ui-title-buttons",
+            ),
+            SettingSpec::new(
+                "showOnHover",
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-collapsible-ui-hover",
+            ),
+            SettingSpec::new(
+                "keyAll",
+                SettingKind::Text,
+                Val::Str(String::new()),
+                "setting-collapsible-ui-key-all",
+            ),
+            SettingSpec::new(
+                "keyServers",
+                SettingKind::Text,
+                Val::Str(String::new()),
+                "setting-collapsible-ui-key-servers",
+            ),
+            SettingSpec::new(
+                "keyChannels",
+                SettingKind::Text,
+                Val::Str(crate::collapsible_ui::DEFAULT_CHANNELS_KEY.into()),
+                "setting-collapsible-ui-key-channels",
+            ),
+            SettingSpec::new(
+                "keyMembers",
+                SettingKind::Text,
+                Val::Str(String::new()),
+                "setting-collapsible-ui-key-members",
+            ),
+            SettingSpec::new(
+                "keyUserPanel",
+                SettingKind::Text,
+                Val::Str(String::new()),
+                "setting-collapsible-ui-key-user-panel",
+            ),
+            SettingSpec::new(
+                "keyMessageButtons",
+                SettingKind::Text,
+                Val::Str(String::new()),
+                "setting-collapsible-ui-key-message-buttons",
+            ),
+            SettingSpec::new(
+                "keyTitleButtons",
+                SettingKind::Text,
+                Val::Str(String::new()),
+                "setting-collapsible-ui-key-title-buttons",
+            ),
+        ],
         "instant_screenshare" => vec![
             SettingSpec::new(
                 "hotkey",
@@ -2200,6 +2454,36 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                 "setting-instant-screenshare-deafen",
             ),
         ],
+        "voice_time_machine" => {
+            use crate::voice_time_machine as vtm;
+            vec![
+                SettingSpec::new(
+                    vtm::SECONDS,
+                    SettingKind::Number,
+                    Val::Int(i64::from(vtm::DEFAULT_SECONDS)),
+                    "setting-vtm-seconds",
+                )
+                .ranged(f64::from(vtm::MIN_SECONDS), f64::from(vtm::MAX_SECONDS)),
+                SettingSpec::new(
+                    vtm::HOTKEY,
+                    SettingKind::Text,
+                    Val::Str(String::new()),
+                    "setting-vtm-hotkey",
+                ),
+                SettingSpec::new(
+                    vtm::SHOW_BUTTON,
+                    SettingKind::Bool,
+                    Val::Bool(true),
+                    "setting-vtm-show-button",
+                ),
+                SettingSpec::new(
+                    vtm::FOLDER,
+                    SettingKind::Text,
+                    Val::Str(String::new()),
+                    "setting-vtm-folder",
+                ),
+            ]
+        }
         "voice_chat_double_click" => vec![
             SettingSpec::new(
                 "windowMs",
@@ -2220,6 +2504,20 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
             Val::Bool(true),
             "setting-no-pending-friends",
         )],
+        "media_playback_speed" => vec![
+            SettingSpec::new(
+                "videos",
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-videos",
+            ),
+            SettingSpec::new(
+                "voiceMessages",
+                SettingKind::Bool,
+                Val::Bool(true),
+                "setting-voiceMessages",
+            ),
+        ],
         "disable_call_idle" => vec![
             SettingSpec::new(
                 "dmCall",
@@ -2343,6 +2641,24 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
             Val::Bool(true),
             "setting-character-counter-color-effects",
         )],
+        "formatting_bar" => crate::formatting_bar::BUTTONS
+            .iter()
+            .map(|b| SettingSpec::new(b.key, SettingKind::Bool, Val::Bool(true), b.label))
+            .collect(),
+        "split_large_messages" => vec![
+            SettingSpec::new(
+                crate::split_large_messages::SETTING_MAX,
+                SettingKind::Number,
+                Val::Int(crate::split_large_messages::MAX_PARTS),
+                "setting-split-large-messages-max-parts",
+            ),
+            SettingSpec::new(
+                crate::split_large_messages::SETTING_DELAY,
+                SettingKind::Number,
+                Val::Int(crate::split_large_messages::DELAY),
+                "setting-split-large-messages-delay",
+            ),
+        ],
         "composer_select" => vec![SettingSpec::new(
             "wholeText",
             SettingKind::Bool,

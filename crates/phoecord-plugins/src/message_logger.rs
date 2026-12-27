@@ -21,6 +21,8 @@
 //! * The message menu has "Remove Deleted Message" (on a deleted message: takes it off the screen
 //!   and out of the log) and "Clear Message Logs" (on any message it kept something of: after a
 //!   confirmation, forgets everything, the saved history too).
+//! * Where no window can ask for that confirmation (Android) the second entry is "Clear This
+//!   Message's History" instead ([`MessageLogger::clearing_one`]): it forgets one message only.
 //! * `keepAcrossRestarts` saves what it kept, per account, in the plugin's `kv.json` and loads it
 //!   when that account signs in; `daysToKeep` days (0: until newer history pushes it out).
 //! * The ignore settings apply to what is already kept as well: a message they now skip is shown
@@ -52,7 +54,7 @@
 //! messages remembered before an edit or deletion) and `write_log` (true). Ephemeral messages are
 //! never kept.
 
-use phoecord_core::route::message_route_channel;
+use phoecord_core::route::{is_preload, message_route_channel};
 use phoecord_core::{
     ButtonTone, Event, EventKind, Host, LOCAL_DELETE_EVENT, Manifest, MenuEntry, MenuKind, Modal,
     ModalButton, ModalItem, Plugin, TIMER_EVENT, UiEvent, Val, Verdict,
@@ -106,6 +108,8 @@ pub const MENU_REMOVE_DELETED: &str = "remove_deleted_message";
 /// P.101, as Vencord's "Clear Deleted Messages" in a user's menu: every kept deleted message of
 /// that user in the channel the menu was opened from (all channels when it names none).
 pub const MENU_CLEAR_DELETED: &str = "clear_deleted_messages";
+/// Forgets what was kept of one message ([`MessageLogger::clearing_one`]).
+pub const MENU_CLEAR_ONE: &str = "clear_message_history";
 /// The plugin's id, for the loader's hover button on a deleted row.
 pub const PLUGIN_ID: &str = "message_logger";
 pub const MENU_CLEAR_LOGS: &str = "clear_message_logs";
@@ -608,6 +612,11 @@ impl Marks {
         out
     }
 
+    /// Who wrote the marked message `id`, if that is known.
+    pub fn author(&self, id: u64) -> Option<u64> {
+        self.lock().authors.get(&id).copied()
+    }
+
     /// Says who wrote message `id`, before its mark is set.
     fn set_author(&self, id: u64, author: Option<u64>) {
         if let Some(author) = author {
@@ -1101,10 +1110,13 @@ fn send_route(method: &str, route: &str) -> bool {
         )
 }
 
+/// A page of history, or the last messages of private channels.
 fn wants_history(method: &str, route: &str) -> bool {
-    method == "GET"
-        && route.trim_end_matches('/').ends_with("/messages")
-        && message_route_channel(route).is_some()
+    is_preload(method, route) || (method == "GET" && channel_of_page(route).is_some())
+}
+
+fn channel_of_page(route: &str) -> Option<u64> {
+    message_route_channel(route).filter(|_| route.trim_end_matches('/').ends_with("/messages"))
 }
 
 #[derive(Default)]
@@ -1211,6 +1223,17 @@ impl Default for MessageLogger {
 }
 
 impl MessageLogger {
+    /// With an entry that clears one message's history in the place of "Clear Message Logs", for
+    /// a client without a window that asks first: there one press would clear all of them.
+    pub fn clearing_one(mut self) -> Self {
+        for entry in &mut self.manifest.menu {
+            if entry.id == MENU_CLEAR_LOGS {
+                *entry = MenuEntry::new(MENU_CLEAR_ONE, "menu-clear-one").with_icon("Trash");
+            }
+        }
+        self
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -2008,6 +2031,31 @@ impl MessageLogger {
         }
     }
 
+    /// The messages of a history page that were edited here: Discord's page has only their newest
+    /// text, so where no row draws the marks their earlier versions are written under it again.
+    /// Returns whether it changed.
+    fn restore_versions(&self, host: &dyn Host, s: &Settings, st: &State, body: &mut Val) -> bool {
+        if self.marks.in_rows() {
+            return false;
+        }
+        let mut changed = false;
+        for message in body.as_list_mut().into_iter().flatten() {
+            // `remember` has just taken the page's text into the kept copy.
+            let kept = message.id_at(&["id"]).and_then(|id| st.logged.get(&id));
+            let Some(kept) = kept.filter(|e| e.deleted_at.is_none() && !e.changes.is_empty())
+            else {
+                continue;
+            };
+            if let Some(content) = self.shown_with_lines(host, s, kept).get("content")
+                && message.get("content") != Some(content)
+            {
+                message.set("content", content.clone());
+                changed = true;
+            }
+        }
+        changed
+    }
+
     /// A page of `channel`'s history the client is about to load: the deleted messages that
     /// belong in it are put back. Returns whether it changed.
     fn restore_ghosts(
@@ -2340,6 +2388,16 @@ impl Plugin for MessageLogger {
                 Verdict::Pass
             }
             Event::Ui(UiEvent::MenuAction {
+                entry: MENU_CLEAR_ONE,
+                message_id,
+                ..
+            }) => {
+                if self.forget(host, &s, st, message_id) {
+                    self.save_soon(host, st);
+                }
+                Verdict::Pass
+            }
+            Event::Ui(UiEvent::MenuAction {
                 entry: MENU_CLEAR_LOGS,
                 ..
             }) => {
@@ -2392,14 +2450,22 @@ impl Plugin for MessageLogger {
                 for m in body.as_list() {
                     self.remember(&s, st, m);
                 }
-                let Some(channel) = message_route_channel(route) else {
-                    return Verdict::Pass;
+                let edited = self.restore_versions(host, &s, st, body);
+                // Deleted messages belong into the page of a channel only.
+                let Some(channel) = channel_of_page(route) else {
+                    return if edited {
+                        Verdict::Changed
+                    } else {
+                        Verdict::Pass
+                    };
                 };
                 let query = host.request_query();
                 if self.restore_ghosts(host, &s, st, channel, query.as_deref(), body) {
                     host.log(&format!(
                         "message_logger: put the deleted messages of channel {channel} back into the history the client loaded"
                     ));
+                    Verdict::Changed
+                } else if edited {
                     Verdict::Changed
                 } else {
                     Verdict::Pass

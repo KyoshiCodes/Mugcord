@@ -201,6 +201,16 @@ pub fn uninstall_all(env: &Env, sys: &dyn System) -> Result<UninstallReport> {
             path: env.data_dir.join(crate::phoenix::CACHE_FILE),
         });
     }
+    // The counts of safe mode, written by `launch` too.
+    let safe_mode = phoecord_loader::safe_mode::folder(&env.data_dir);
+    if safe_mode.is_dir() {
+        match std::fs::remove_dir_all(&safe_mode) {
+            Ok(()) => report.removed.push(Step::Dir { path: safe_mode }),
+            Err(e) => report
+                .failed
+                .push((Step::Dir { path: safe_mode }, e.to_string())),
+        }
+    }
     // The loader in early-access Phoenix: every `Discord\phoenix-*` folder, also those Discord
     // made after the log's last copy (the logged ones are undone below as well).
     if let Some(discord_dir) = crate::early_access::wanted(&entries) {
@@ -350,6 +360,8 @@ fn remove_own_ca_files(env: &Env, entries: &[Entry], report: &mut UninstallRepor
         crate::phoenix_release::UPDATE_DIR,
         crate::phoenix_release::CHECKS_DIR,
         crate::mac_copy::COPY_DIR,
+        // The compiled engine of `.js` plugins (`phoecord-plugin-runtime`, `src/js.rs`).
+        "cache",
     ] {
         let path = env.data_dir.join(name);
         if std::fs::remove_dir_all(&path).is_ok() {
@@ -531,6 +543,18 @@ mod tests {
         assert!(e.data_dir.join("plugins/mine.wasm").is_file());
         assert!(!e.data_dir.join("ca.key").exists());
         assert!(!e.data_dir.join("install.log").exists());
+    }
+
+    #[test]
+    fn the_compiled_js_engine_goes() {
+        let t = tempfile::tempdir().unwrap();
+        let e = env(Os::Windows, t.path());
+        let sys = FakeSystem::default();
+        install(&e, &sys).unwrap();
+        std::fs::create_dir_all(e.data_dir.join("cache")).unwrap();
+        std::fs::write(e.data_dir.join("cache/js-engine-1.bin"), b"x").unwrap();
+        uninstall_all(&e, &sys).unwrap();
+        assert!(!e.data_dir.join("cache").exists());
     }
 
     #[test]

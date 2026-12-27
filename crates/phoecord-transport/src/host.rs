@@ -31,6 +31,12 @@ pub trait Network: Send + Sync {
     /// Whether the client's session is known, so `rest` can be made as the client.
     fn signed_in(&self) -> bool;
 
+    /// Why `rest` and `rest_files` cannot be called from this event at all, where a transport has
+    /// such events. Asked first, so that a call refused for it is not counted by the limits.
+    fn refusal(&self) -> Option<&'static str> {
+        None
+    }
+
     /// A Discord API call as the client's own session of `account`, never another account's;
     /// `None`: the account is unknown, the session seen last.
     fn rest(
@@ -311,6 +317,20 @@ fn reads_reactors(method: &str, route: &str) -> bool {
         )
 }
 
+/// SuperReactionTweaks' `alwaysSuper` sends the user's reactions itself, one call for each the
+/// user adds: `PUT .../reactions/{emoji}/@me`. They have the reactors' pace, counted apart from
+/// them as each plugin's calls are.
+const SUPER_REACTIONS_PLUGIN: &str = "super_reaction_tweaks";
+
+fn adds_reaction(method: &str, route: &str) -> bool {
+    let path = route.split('?').next().unwrap_or_default();
+    method == "PUT"
+        && matches!(
+            path.trim_matches('/').split('/').collect::<Vec<_>>()[..],
+            ["channels", _, "messages", _, "reactions", _, "@me"]
+        )
+}
+
 /// Links one plugin may open in the client (`Host::open_link_in_client`) per
 /// [`CLIENT_LINK_WINDOW`]: a person clicking about, not a loop.
 pub const CLIENT_LINK_BURST: usize = 5;
@@ -350,6 +370,9 @@ pub struct Shared {
     /// each deletion as it came, and whether the frame was dropped. A host that runs the built-in
     /// plugins puts `phoecord_plugins::late::saw_frame` here.
     pub messages: fn(&str, &Val, bool),
+    /// The menu of a message does not say its channel here (Android), so the engine remembers the
+    /// channels while a plugin has entries in that menu (`message_facts::MessageFacts::place`).
+    pub menu_needs_places: bool,
     /// The account whose event opened each window, by plugin and window id.
     modal_accounts: Mutex<HashMap<(String, String), u64>>,
     /// Where `Host::message_command` sends the client's own reply and edit commands (task
@@ -525,6 +548,7 @@ impl Shared {
             os_lang: OnceLock::new(),
             modals: Arc::new(NoModals),
             messages: |_, _, _| {},
+            menu_needs_places: false,
             modal_accounts: Mutex::default(),
             message_commands: Arc::new(NoMessageCommands),
             client_links: Arc::new(NoClientLinks),
@@ -709,6 +733,7 @@ fn is_data_name(file: &str) -> bool {
     const OWN: &[&str] = &[
         "plugin.toml",
         "plugin.wasm",
+        "plugin.js",
         "kv.json",
         "kv.json.tmp",
         ".catalog.json",
@@ -969,7 +994,12 @@ impl Host for ProxyHost<'_> {
         route: &str,
         body: Option<&Val>,
     ) -> Result<HostResponse, String> {
-        self.rest_gate(self.plugin == REACTORS_PLUGIN && reads_reactors(method, route))?;
+        let reactions = match self.plugin.as_str() {
+            REACTORS_PLUGIN => reads_reactors(method, route),
+            SUPER_REACTIONS_PLUGIN => adds_reaction(method, route),
+            _ => false,
+        };
+        self.rest_gate(reactions)?;
         let account = self.self_id();
         self.shared
             .net
@@ -1053,6 +1083,9 @@ impl Host for ProxyHost<'_> {
 impl ProxyHost<'_> {
     /// Sign-in and the per-plugin and global caps shared by `rest` and `rest_files`.
     fn rest_gate(&mut self, reactors: bool) -> Result<(), String> {
+        if let Some(why) = self.shared.net.refusal() {
+            return Err(why.into());
+        }
         if !self.shared.net.signed_in() {
             return Err("client not signed in yet".into());
         }
@@ -1344,6 +1377,7 @@ fetch_hosts = [\"LB.example.org \", \"*.evil.com\",              \"https://x.org
             "NUL",
             "com1.txt",
             "plugin.wasm",
+            "plugin.js",
             "kv.json",
             ".catalog.json",
             "i18n",
@@ -1662,6 +1696,9 @@ fetch_hosts = [\"LB.example.org \", \"*.evil.com\",              \"https://x.org
         ] {
             assert!(!reads_reactors(method, route), "{method} {route}");
         }
+        let mine = "/channels/1/messages/2/reactions/party:5/@me?type=1";
+        assert!(adds_reaction("PUT", mine) && !adds_reaction("DELETE", mine));
+        assert!(!adds_reaction("PUT", route), "somebody else's");
         let shared = Shared::new(temp("reactors-limit"));
         let cfg = Config::default();
         let mut h = ProxyHost::new(&shared, &cfg);

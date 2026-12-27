@@ -78,7 +78,7 @@
 //! and nothing is deleted. Pausing, like the script's, takes effect at the next loop check.
 
 use crate::commands::{Args, FnCmd, Subcommand};
-use crate::state::{Fed, Guilds, Users, is_one_of};
+use crate::state::{Fed, Guilds, Users, is_one_of, private_channels};
 use phoecord_core::{
     ButtonTone, Event, EventKind, Host, Manifest, MenuEntry, MenuKind, Modal, ModalButton, Plugin,
     TIMER_EVENT, UiEvent, Val, Verdict,
@@ -134,6 +134,7 @@ const TYPES: [&str; 8] = [
 /// Dispatches that tell which channels, threads and DMs exist.
 const EVENTS: &[&str] = &[
     "READY",
+    "READY_SUPPLEMENTAL",
     "GUILD_CREATE",
     "GUILD_UPDATE",
     "GUILD_DELETE",
@@ -645,7 +646,12 @@ impl State {
             "READY" => {
                 self.users.observe(name, d);
                 self.dms.clear();
-                for c in d.get("private_channels").map(Val::as_list).unwrap_or(&[]) {
+                for c in private_channels(d) {
+                    self.put_dm(c);
+                }
+            }
+            "READY_SUPPLEMENTAL" => {
+                for c in private_channels(d) {
                     self.put_dm(c);
                 }
             }
@@ -1715,19 +1721,7 @@ pub(crate) fn parse_interaction(body: &Val) -> Option<(String, Vec<(String, Stri
         .iter()
         .find(|o| o.get("type").and_then(Val::as_i64) == Some(1))?;
     let name = sub.get("name").and_then(text_of)?;
-    let options = sub
-        .get("options")
-        .map(Val::as_list)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|o| {
-            let v = match o.get("value")? {
-                Val::Int(n) => n.to_string(),
-                v => text_of(v)?,
-            };
-            Some((text_of(o.get("name")?)?, v))
-        })
-        .collect();
+    let options = crate::commands::typed_options(sub);
     Some((name, options))
 }
 
@@ -2302,6 +2296,30 @@ mod tests {
     fn answer(h: Rec, key: &str, status: u16, body: &str) -> Rec {
         let (m, r) = key.split_once(' ').unwrap();
         h.answer(m, r, status, body)
+    }
+
+    #[test]
+    fn a_dm_that_comes_after_ready_has_its_name() {
+        let p = plugin();
+        assert!(p.wants(&EventKind::Dispatch {
+            name: "READY_SUPPLEMENTAL"
+        }));
+        let mut f = j(
+            r#"{"op":0,"t":"READY_SUPPLEMENTAL","d":{"lazy_private_channels":[{"id":"21","type":1,"recipient_ids":["8"]}]}}"#,
+        );
+        p.on_event(
+            &mut host(),
+            Event::Dispatch {
+                name: "READY_SUPPLEMENTAL",
+                payload: &mut f,
+                extra: &mut Vec::new(),
+            },
+        );
+        let st = p.state.lock();
+        for id in [20, 21] {
+            let label = lookup(&host(), (&st.guilds, &st.users, &st.dms), id);
+            assert_eq!(label, Some((None, "DM > Bob".into())), "{id}");
+        }
     }
 
     #[test]

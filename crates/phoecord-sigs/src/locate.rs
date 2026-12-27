@@ -47,9 +47,15 @@ pub(crate) mod floats;
 #[cfg(desktop_locators)]
 pub mod folder_icon;
 #[cfg(desktop_locators)]
+pub mod format_bar;
+#[cfg(desktop_locators)]
 pub mod forward;
 #[cfg(desktop_locators)]
+pub mod frame_draw;
+#[cfg(desktop_locators)]
 pub mod frames;
+#[cfg(desktop_locators)]
+pub mod friends_page;
 #[cfg(desktop_locators)]
 pub mod gateway;
 #[cfg(desktop_locators)]
@@ -108,6 +114,10 @@ pub mod panel_height;
 #[cfg(desktop_locators)]
 pub mod pending;
 #[cfg(desktop_locators)]
+pub mod phone_mark;
+#[cfg(desktop_locators)]
+pub mod playback_speed;
+#[cfg(desktop_locators)]
 pub mod profile_popout;
 pub mod profile_roles;
 #[cfg(desktop_locators)]
@@ -135,7 +145,11 @@ pub mod selectable;
 #[cfg(desktop_locators)]
 pub mod self_mute;
 #[cfg(desktop_locators)]
+pub mod send_limit;
+#[cfg(desktop_locators)]
 pub mod serde_layout;
+#[cfg(desktop_locators)]
+pub mod server_row;
 #[cfg(desktop_locators)]
 pub mod server_tooltip;
 #[cfg(desktop_locators)]
@@ -705,6 +719,27 @@ pub const LOCATORS: &[Locator] = &[
     },
     #[cfg(desktop_locators)]
     Locator {
+        name: "header name line",
+        families: DESKTOP,
+        run: |ix| {
+            header::message_header(ix)
+                .and_then(|found| header::name_line(ix, &found))
+                .map(|sites| format!("{sites:x?}"))
+        },
+    },
+    #[cfg(desktop_locators)]
+    Locator {
+        name: "node style",
+        families: DESKTOP,
+        run: |ix| {
+            header::message_header(ix)
+                .and_then(|found| header::node_text(ix, &found))
+                .and_then(|text| header::node_style(ix, &text))
+                .map(|func| format!("{func:#x}"))
+        },
+    },
+    #[cfg(desktop_locators)]
+    Locator {
         name: "header name color",
         families: DESKTOP,
         run: |ix| {
@@ -929,6 +964,19 @@ pub const LOCATORS: &[Locator] = &[
         run: |ix| {
             onboarding::delay_patches(ix)
                 .map(|[first, second]| format!("{:#x}, {:#x}", first.site, second.site))
+        },
+    },
+    #[cfg(desktop_locators)]
+    Locator {
+        name: "playback speed",
+        families: DESKTOP,
+        run: |ix| {
+            let count = |patches: Found<Vec<CodePatch>>| patches.map(|p| p.len());
+            Ok(format!(
+                "video {} patches, voice {} patches",
+                count(playback_speed::video(ix))?,
+                count(playback_speed::voice(ix))?
+            ))
         },
     },
     #[cfg(desktop_locators)]
@@ -1570,6 +1618,42 @@ pub const LOCATORS: &[Locator] = &[
     },
     #[cfg(desktop_locators)]
     Locator {
+        name: "server row",
+        families: DESKTOP,
+        run: |ix| {
+            let folders = server_row::folders(ix)?;
+            let width = server_row::rail_width(ix)?;
+            Ok(format!(
+                "list width {} ({} calls beside the list), box {}, folder area {}, transition {}, open folders at self+{:#x}",
+                hookable(ix, width.func)?,
+                width.beside.len(),
+                hookable(ix, width.boxed)?,
+                hookable(ix, server_row::folder_area(ix)?)?,
+                hookable(ix, server_row::folder_transition(ix)?)?,
+                folders.open
+            ))
+        },
+    },
+    #[cfg(desktop_locators)]
+    Locator {
+        name: "server list tooltips",
+        families: DESKTOP,
+        run: |ix| {
+            let found = server_row::tooltips(ix)?
+                .into_iter()
+                .map(|t| {
+                    Ok(format!(
+                        "{} (side at arg {})",
+                        hookable(ix, t.entry)?,
+                        t.placement
+                    ))
+                })
+                .collect::<Found<Vec<_>>>()?;
+            Ok(found.join(", "))
+        },
+    },
+    #[cfg(desktop_locators)]
+    Locator {
         name: "server tooltip",
         families: DESKTOP,
         run: |ix| {
@@ -2107,13 +2191,17 @@ pub fn access_gate_compare(ix: &Index<'_>) -> Found<usize> {
 /// them apart. On such a page (`logs_state`: the one found by its log line) a lone candidate the
 /// page asks once is therefore that state, the read's own compare having changed form. Kept to
 /// Windows, where it was read.
+///
+/// From Windows Canary 2.0.102217 the page has unwind landing pads, and a `nop` between the call
+/// and the compare: it is stepped over.
 fn inlined_read<'ix>(ix: &'ix Index<'ix>, page: &Func<'ix>, logs_state: bool) -> Found<Func<'ix>> {
     // Every ISA [`Op`] decodes for here returns a value through its register 0 (`rax`, `x0` or
     // `r0`, the [`Reg`] doc), so a `cmp` right after a call is only about that call's own result
     // when it reads that same register, not some other value the call's bytes happen to sit next
     // to (live: a `cmp ebp, 2` after an unrelated drop call, set up long before it).
     const RETURN: Reg = 0;
-    let steps = page.steps();
+    let mut steps = page.steps();
+    steps.retain(|step| !matches!(step.native, Native::X86(iced_x86::Mnemonic::Nop)));
     let reads = steps
         .windows(2)
         .filter_map(|pair| match (pair[0].op, pair[1].op) {
@@ -2347,6 +2435,36 @@ mod access_gate_tests {
                 Insn::Call(reader),
                 Insn::Raw(TEST_AL_1),
                 Insn::Call(state),
+                Insn::Raw(CMP_AL_2),
+                Insn::LeaRdx(string),
+            ],
+        );
+        m.func(reader, 0x10, &[]);
+        m.func(state, 0x10, &[]);
+        let image = m.image();
+        let ix = Index::new(&image, Isa::X86_64 { win64: true });
+        is_the_read(access_gate(&ix), reader);
+    }
+
+    #[test]
+    fn a_nop_between_the_call_and_the_compare_is_stepped_over() {
+        let mut m = Mock::new();
+        let string = m.string(0x00, b"access gate shown blocked");
+        let (page, reader, state) = (TEXT, TEXT + 0x100, TEXT + 0x200);
+        // Windows Canary 2.0.102219.
+        const NOP: &[u8] = &[0x90];
+        m.func(
+            page,
+            0x40,
+            &[
+                Insn::Call(reader),
+                Insn::Raw(NOP),
+                Insn::Raw(CMP_AL_2),
+                Insn::Call(reader),
+                Insn::Raw(NOP),
+                Insn::Raw(TEST_AL_1),
+                Insn::Call(state),
+                Insn::Raw(NOP),
                 Insn::Raw(CMP_AL_2),
                 Insn::LeaRdx(string),
             ],

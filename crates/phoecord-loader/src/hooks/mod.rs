@@ -17,8 +17,7 @@
 //! * `detour` (Windows x64): the inline detour on `send`, read-only in part 1 of 2.2.2.
 //!
 //! What is not here yet: the `poll` vtable swap (needs the response layout), body replacement
-//! (needs the `Bytes` vtable) and the Gateway detours (need the handler payload type); see
-//! `docs/research/phoenix-recon.md`, "Open questions".
+//! (needs the `Bytes` vtable) and the Gateway detours (need the handler payload type).
 
 pub mod abi;
 
@@ -141,6 +140,7 @@ pub mod element;
 pub mod frame_scripts;
 /// Asking the client for one more frame, for motion (task 2.4.9).
 pub mod frames;
+pub mod friends_page;
 #[cfg(all(windows, target_arch = "x86_64"))]
 pub mod gateway_frame;
 #[cfg(native_hooks)]
@@ -150,6 +150,8 @@ pub mod gateway_send;
 pub mod gateway_send_text;
 /// The author's name in a message's header, to draw after it (P.10).
 pub mod header_name;
+/// The global hotkeys of InstantScreenshare and VoiceTimeMachine, on one thread.
+pub mod hotkeys;
 /// A card shown while the pointer is over a view's element (task P.25).
 pub mod hover_card;
 /// A picture from an `https` URL, built by the client's own functions (task 2.4.12).
@@ -200,6 +202,9 @@ pub use crate::found;
 /// MessageLogger's red text where the client takes the body's colour: the body builder.
 #[cfg(feature = "dll")]
 pub mod body_tint;
+/// CollapsibleUI: Discord's lists, panels and buttons hidden by a button or a key.
+#[cfg(feature = "dll")]
+pub mod collapsible_ui;
 /// CtrlEnterSend (P.87): Enter and Ctrl+Enter swap in the message box.
 pub mod ctrl_enter;
 /// Env switches to find which half of the settings section a crash needs (task 2.3.24).
@@ -220,6 +225,8 @@ pub mod engine_module;
 /// FakeNitro's received emoji and stickers pushed by the proxy for message rows.
 #[cfg(feature = "dll")]
 pub mod fake_pictures;
+/// FormattingBar: a code block button in the client's bar over selected text.
+pub mod format_bar;
 pub mod gateway;
 /// GifPaste: the picker's GIF send is taken.
 pub mod gif_paste;
@@ -238,8 +245,10 @@ pub mod header_nodes;
 #[cfg(feature = "dll")]
 pub mod hide_nitro_clutter;
 pub mod http;
-/// The theme from the client's start (task 2.4.20): a detour on `App::set_global::<ManaTheme>`.
 pub mod icon_colour;
+/// The theme from the client's start (task 2.4.20): a detour on `App::set_global::<ManaTheme>`.
+/// The icons of an icon pack in place of the client's (`theme::icon_packs`).
+pub mod icon_pack;
 /// The client's text field on PhoeCord's pages (task 2.3.24).
 pub mod input;
 pub mod input_handler;
@@ -301,6 +310,9 @@ pub mod no_mosaic;
 pub mod no_server_emojis;
 /// NoSystemBadge (P.64): no unread badge on the taskbar button or in the tray.
 pub mod no_system_badge;
+/// PlatformIndicators' phone in every status, where the client asks whether a user is on one.
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub mod on_mobile;
 /// The server that is open, read off the server list for the member list's marks.
 pub mod open_server;
 /// The overlay over the whole client, on the view-render wrap (task 2.3.21).
@@ -339,6 +351,9 @@ pub mod role_button;
 pub mod role_dots;
 /// BetterRoleContext's entries in the client's own role menus.
 pub mod role_menu;
+/// PlatformIndicators' phone in every status, on the member list's rows (2.0.x).
+#[cfg(feature = "dll")]
+pub mod row_phone;
 /// MessageLogger's and Translate's message row, drawn with the UI kit (task 2.4.9).
 #[cfg(feature = "dll")]
 pub mod row_ui;
@@ -349,9 +364,14 @@ pub mod search_menu;
 pub mod secondary;
 /// PhoeCord's settings pages as the client's elements (task 2.3.24).
 pub mod section_draw;
+/// SplitLargeMessages: a long text gets through the message box's length check.
+pub mod send_limit;
 /// Plugin buttons under Home in the server list (task 2.4.24).
 #[cfg(feature = "dll")]
 pub mod server_list;
+/// The server list as a row along the window's top or bottom edge (HorizontalServerList).
+#[cfg(all(native_hooks, target_arch = "x86_64"))]
+pub mod server_row;
 /// MemberCount's online and total counts in the server list's tooltip (task P.81).
 #[cfg(feature = "dll")]
 pub mod server_tooltip;
@@ -374,6 +394,8 @@ pub mod skip;
 /// NotificationVolume (P.103) and SecretRingToneEnabler (P.71): the volume of the client's own
 /// sounds, by kind, and the ring tone.
 pub mod sounds;
+/// StickerServerIcons: the server icons Discord leaves empty in the sticker picker.
+pub mod sticker_server_icons;
 /// StreamerModeOnStream's switch: the client's own streamer mode setter at the next frame (P.73).
 pub mod streamer_mode;
 /// Layout and colours of a `div` of PhoeCord's own (task 2.3.24).
@@ -403,6 +425,7 @@ pub mod user_stack;
 /// TimezoneDB's "Local time" in the user's context menu.
 #[cfg(native_hooks)]
 pub mod user_time;
+pub mod user_volume;
 pub mod view_layout;
 pub mod view_wrap;
 /// UserVoiceShow's speaker icon on the DM list (task P.82).
@@ -410,6 +433,8 @@ pub mod view_wrap;
 pub mod voice_dm;
 /// FakeDeafen's marks on your own voice row (P.98).
 pub mod voice_mark;
+/// VoiceTimeMachine's state, hotkey and saving; its red mark is on the account panel.
+pub mod voice_replay;
 /// UserVoiceShow's speaker icon on the member list (task 2.4.27).
 #[cfg(feature = "dll")]
 pub mod voice_row;
@@ -420,6 +445,7 @@ pub mod voice_user_card;
 pub mod voice_user_row;
 #[cfg(windows)]
 pub mod volume;
+pub mod volume_live;
 /// WebScreenShare (P.104): the quality and sound of your stream.
 pub mod web_screen_share;
 

@@ -243,6 +243,7 @@ pub fn rail_wanted() -> bool {
     use phoecord_transport::config::{Config, Paths};
     let config = Config::load(&Paths::resolve().config).unwrap_or_default();
     RAIL_PLUGINS.iter().any(|id| config.is_enabled(id))
+        || crate::hooks::server_row::configured(&config).is_some()
 }
 
 /// The plugin buttons under Home in the server list (2.4.24): the two detours of
@@ -364,7 +365,73 @@ pub fn rail_surface(
         log.log("server list: off (could not route or refresh the buttons)");
         return false;
     }
+    server_row_surface(set, scan, base, builders, log);
     true
+}
+
+/// The server list as a row (HorizontalServerList): its own detours, prepared in `set` after the
+/// list's, on which it rests. Without any of them the list stays at the left.
+#[cfg(target_arch = "x86_64")]
+fn server_row_surface(
+    set: &mut crate::hook::HookSet,
+    scan: &crate::hooks::found::Scan<'_>,
+    base: usize,
+    builders: crate::hooks::element::Builders,
+    log: &Logger,
+) {
+    use crate::hooks::server_row;
+    use phoecord_transport::config::{Config, Paths};
+    let config = Config::load(&Paths::resolve().config).unwrap_or_default();
+    let Some(bottom) = server_row::configured(&config) else {
+        return;
+    };
+    if crate::hooks::skip::skipped("server_row") {
+        return log.log("server row: off (skipped)");
+    }
+    let targets = match scan.structural.map(|s| &s.targets) {
+        Some(targets) => targets,
+        None => return log.log("server row: off (no structural locators)"),
+    };
+    let mut row = match &targets.server_row {
+        Ok(row) => row.clone(),
+        Err(e) => return log.log(&format!("server row: off ({e})")),
+    };
+    if !targets
+        .rail
+        .as_ref()
+        .is_ok_and(|_| builders.styling.is_some())
+    {
+        return log.log("server row: off (no style functions)");
+    }
+    row.folders.contains += base;
+    row.area += base;
+    row.transition += base;
+    row.width.func += base;
+    row.width.boxes += base;
+    row.width.boxed += base;
+    row.width.beside.iter_mut().for_each(|at| *at += base);
+    let tooltips = match &targets.rail_tooltips {
+        Ok(found) => found
+            .iter()
+            .map(|tip| phoecord_sigs::locate::server_row::Tooltip {
+                entry: tip.entry + base,
+                ..*tip
+            })
+            .collect(),
+        Err(e) => {
+            log.log(&format!(
+                "server row: tooltips open over the next servers ({e})"
+            ));
+            Vec::new()
+        }
+    };
+    let before = set.len();
+    // SAFETY: each address is the structural locators' match for that function in this image.
+    if let Err(e) = unsafe { server_row::prepare(set, &row, &tooltips, builders, bottom) } {
+        let _ = set.roll_back(before);
+        server_row::not_prepared();
+        log.log(&format!("server row: off ({e})"));
+    }
 }
 
 /// The parts of plugins that are off on a Linux client ([`phoecord_transport::parts::REQUIRES`]):
@@ -881,21 +948,33 @@ pub fn watch_theme(
     // The file as `install_theme` just loaded it: only later changes count.
     let _ = watcher.poll();
     let config_seen = file_stamp(&config);
-    let schedule =
-        Config::load(&config).map_or_else(|_| Schedule::default(), |c| Schedule::read(&c));
-    crate::ui::theme_hint::note_theme(paints(&theme));
-    crate::ui::spotify_player::note_theme(&theme);
-    // The theme's `[elements]` rules: their hooks go in now, or once the locators ran.
-    #[cfg(native_hooks)]
-    crate::hooks::element_rules::apply(&theme, &Logger::from_env());
-    let state = Arc::new(Mutex::new(ThemeState {
+    let read = Config::load(&config).unwrap_or_default();
+    let mut state = ThemeState {
         watcher,
         theme,
+        quick: crate::theme::quick::Watcher::new(crate::theme::quick::path(&config)),
+        looks: crate::theme::looks::Looks::read(&read),
         config,
         config_seen,
         themes: Paths::resolve().data.join("themes"),
-        schedule,
-    }));
+        schedule: Schedule::read(&read),
+        look: Default::default(),
+    };
+    let log = Logger::from_env();
+    if state.quick.poll(state.looks.quick_css) {
+        // The user's own CSS over the theme that is in already.
+        show_theme(&state, &log);
+    } else {
+        crate::ui::theme_hint::note_theme(paints(&state.theme));
+        crate::ui::spotify_player::note_theme(&state.theme);
+        // The theme's `[elements]` rules: their hooks go in now, or once the locators ran.
+        #[cfg(native_hooks)]
+        crate::hooks::element_rules::apply(&state.theme, &log);
+    }
+    if let Some(pack) = &state.looks.icon_pack {
+        show_icons(Some(pack), &log);
+    }
+    let state = Arc::new(Mutex::new(state));
     let picker = state.clone();
     crate::theme::RELOAD.set(Box::new(move || {
         let mut state = picker.lock().unwrap_or_else(PoisonError::into_inner);
@@ -918,6 +997,42 @@ pub fn watch_theme(
     if let Err(e) = spawned {
         Logger::from_env().log(&format!("{ID}: no live reload ({e})"));
     }
+    let _ = std::thread::Builder::new()
+        .name("phoecord-theme-links".into())
+        .spawn(update_linked_themes);
+}
+
+/// The themes the user lets update by themselves ([`crate::theme::link`]): each once a day, the
+/// first a few minutes after the start. Without such a theme nothing is ever fetched.
+fn update_linked_themes() {
+    use crate::theme::{fetch, link, user_theme_path};
+    use phoecord_transport::config::{Config, Paths};
+    use std::time::Duration;
+    let paths = Paths::resolve();
+    let dir = paths.data.join("themes");
+    std::thread::sleep(Duration::from_secs(3 * 60));
+    loop {
+        for id in link::due(&dir) {
+            let log = Logger::from_env();
+            // A config that does not read may name a proxy: tomorrow then.
+            let config = match paths.config.is_file() {
+                true => Config::load(&paths.config),
+                false => Ok(Config::default()),
+            };
+            let Ok(config) = config else {
+                log.log(&format!(
+                    "theme {id}: not updated (config.toml does not read)"
+                ));
+                break;
+            };
+            let get = fetch::via(config.upstream.as_deref());
+            match link::update(&dir, &id, &user_theme_path(&paths.config), true, &get) {
+                Ok(done) => log.log(&format!("theme {id}: looked for an update: {done:?}")),
+                Err(e) => log.log(&format!("theme {id}: no update ({e:?})")),
+            }
+        }
+        std::thread::sleep(Duration::from_secs(60 * 60));
+    }
 }
 
 /// When a file last changed; `None` when it cannot be read.
@@ -936,16 +1051,18 @@ struct ThemeState {
     themes: std::path::PathBuf,
     /// The theme by the time of day, as `config.toml` has it.
     schedule: crate::ui::theme_schedule::Schedule,
+    /// How the animated background has the theme look.
+    look: crate::backdrop::Look,
+    /// The user's own CSS over the theme.
+    quick: crate::theme::quick::Watcher,
+    /// `[looks]` of `config.toml`.
+    looks: crate::theme::looks::Looks,
 }
 
 /// Looks at the theme file and `config.toml` once and applies what changed: by the live
 /// reload's thread, and by the themes picker on the client's UI thread.
 fn poll_theme(state: &mut ThemeState, log: &Logger) {
-    #[cfg(windows)]
-    use crate::hooks::colour_remap::set_remap;
     use crate::hooks::mana_theme::ID;
-    #[cfg(windows)]
-    use crate::hooks::theme::set_theme;
     use crate::theme::{Change, Theme};
     use crate::ui::theme_schedule::{Now, Schedule, shown_path};
     let seen = file_stamp(&state.config);
@@ -955,14 +1072,20 @@ fn poll_theme(state: &mut ThemeState, log: &Logger) {
         // A file that does not read keeps the schedule there was.
         if let Ok(config) = phoecord_transport::config::Config::load(&state.config) {
             state.schedule = Schedule::read(&config);
+            let looks = crate::theme::looks::Looks::read(&config);
+            if looks.icon_pack != state.looks.icon_pack {
+                show_icons(looks.icon_pack.as_deref(), log);
+            }
+            state.looks = looks;
         }
+        crate::backdrop::read_settings(&state.config);
     }
     let path = shown_path(&state.config, &state.themes, &state.schedule, Now::read());
     if path != state.watcher.path() {
         log.log(&format!("theme schedule: now {}", path.display()));
         state.watcher.follow(path.clone());
     }
-    let mut changed = false;
+    let mut changed = state.quick.poll(state.looks.quick_css);
     match state.watcher.poll() {
         None => {}
         Some(Change::Loaded(Ok((loaded, problems)))) => {
@@ -979,7 +1102,6 @@ fn poll_theme(state: &mut ThemeState, log: &Logger) {
                 ..loaded
             };
             changed = true;
-            crate::ui::theme_hint::note_theme(paints(&state.theme));
             log.log(&format!(
                 "{ID}: \"{}\" loaded ({} palette colours, {} [remap] entries)",
                 state.theme.name,
@@ -999,7 +1121,6 @@ fn poll_theme(state: &mut ThemeState, log: &Logger) {
                 ..Theme::default()
             };
             changed = true;
-            crate::ui::theme_hint::note_theme(false);
             log.log(&format!(
                 "{ID}: {} removed: the client's own colours",
                 path.display()
@@ -1012,27 +1133,86 @@ fn poll_theme(state: &mut ThemeState, log: &Logger) {
         if tint != state.theme.tint {
             state.theme.tint = tint;
             changed = true;
-            crate::ui::theme_hint::note_theme(paints(&state.theme));
         }
     }
+    let look = crate::backdrop::follow(state.theme.background.as_ref());
+    if look != state.look {
+        state.look = look;
+        changed = true;
+    }
     if changed {
-        crate::ui::spotify_player::note_theme(&state.theme);
-        #[cfg(native_hooks)]
-        crate::hooks::element_rules::apply(&state.theme, log);
-        match crate::hooks::mana_theme::set_theme(&state.theme) {
-            Some(unknown) => log_unknown_tokens(log, &unknown),
-            // Before the structural hook, the palette accessor's detour (Windows only).
-            #[cfg(windows)]
-            None => {
-                set_theme(&state.theme);
+        show_theme(state, log);
+    }
+}
+
+/// Puts the icon pack `id` in use, or none; one that does not read leaves the client's icons.
+pub fn show_icons(id: Option<&str>, log: &Logger) {
+    use crate::theme::icon_packs;
+    let dir = icon_packs::folder(&phoecord_transport::config::Paths::resolve().data);
+    let pack = id.and_then(|id| match icon_packs::load(&dir, id) {
+        Ok(pack) => {
+            log.log(&format!(
+                "icon pack: {id}, {} icons, {} refused",
+                pack.icons.len(),
+                pack.refused.len()
+            ));
+            for (name, why) in pack.refused.iter().take(20) {
+                log.log(&format!("icon pack: {name} left out: {why}"));
             }
-            #[cfg(not(windows))]
-            None => {}
+            Some(pack)
         }
+        Err(why) => {
+            log.log(&format!("icon pack: {id} is not used ({why:?})"));
+            None
+        }
+    });
+    crate::hooks::icon_pack::show(pack.as_ref(), log);
+}
+
+/// Puts the theme in force, with the user's own CSS over it, into the client.
+fn show_theme(state: &ThemeState, log: &Logger) {
+    let (theme, problems) = state.quick.over(&state.theme);
+    for p in &problems {
+        log.log(&format!("quick.css: line {}: {}", p.line, p.why));
+    }
+    if crate::theme::quick::note(problems) {
+        // The Themes page lists them, should it be open.
+        #[cfg(native_hooks)]
+        crate::hooks::element_rules::refresh::want_frame();
+    }
+    crate::ui::theme_hint::note_theme(paints(&theme));
+    crate::ui::spotify_player::note_theme(&theme);
+    // Over the user's CSS too: the panels' veil while something moves behind the client.
+    let theme = &crate::backdrop::dress(&theme, state.look);
+    #[cfg(native_hooks)]
+    crate::hooks::element_rules::apply(theme, log);
+    match crate::hooks::mana_theme::set_theme(theme) {
+        Some(unknown) => log_unknown_tokens(log, &unknown),
+        // Before the structural hook, the palette accessor's detour (Windows only).
         #[cfg(windows)]
-        set_remap(&state.theme.remap);
-        #[cfg(any(windows, target_os = "macos"))]
-        apply_background(&state.theme, log);
+        None => {
+            crate::hooks::theme::set_theme(theme);
+        }
+        #[cfg(not(windows))]
+        None => {}
+    }
+    #[cfg(windows)]
+    crate::hooks::colour_remap::set_remap(&theme.remap);
+    #[cfg(any(windows, target_os = "macos"))]
+    apply_background(theme, state.look.covers, log);
+}
+
+/// The client's field of several lines, for the Quick CSS editor; without it the page shows the
+/// text and the file is edited in an editor. `call` as [`crate::hooks::input::Area::of_build`]
+/// takes it.
+pub fn text_area(log: &Logger, call: &dyn Fn(u32) -> usize) -> Option<crate::hooks::input::Area> {
+    // SAFETY: the callers' own address of a located function, as they call the text field's.
+    match unsafe { crate::hooks::input::Area::of_build(call) } {
+        Ok(area) => Some(area),
+        Err(e) => {
+            log.log(&format!("settings page: no text area ({e})"));
+            None
+        }
     }
 }
 
@@ -1942,6 +2122,12 @@ impl crate::hooks::menu_sink::MenuSink for IpcMenu {
                     deaf: v.deaf,
                 });
                 phoecord_plugins::fake_deafen::set_own_voice(own);
+                // The plugin records there: whether it can, and whether it does now.
+                use phoecord_plugins::voice_messages as voice;
+                let voice_button = |i: &&crate::ipc::MenuItem| {
+                    i.plugin == voice::PLUGIN_ID && i.entry == voice::BUTTON
+                };
+                voice::set_at_proxy(items.iter().find(voice_button).and_then(|i| i.on));
                 crate::hooks::voice_mark::redraw_if_changed();
                 items
                     .into_iter()
@@ -2029,7 +2215,13 @@ pub fn ipc_click(click: phoecord_transport::menu::MenuClick) -> crate::ipc::Clic
             guild_id: Some(guild_id),
             ..crate::ipc::Click::default()
         },
-        C::ChatBar | C::ServerList | C::SettingsPage => crate::ipc::Click {
+        // The proxy cannot see which channel is open.
+        C::ChatBar => crate::ipc::Click {
+            menu,
+            channel_id: crate::hooks::typing::shown_channel(),
+            ..crate::ipc::Click::default()
+        },
+        C::ServerList | C::SettingsPage => crate::ipc::Click {
             menu,
             ..crate::ipc::Click::default()
         },
@@ -2333,6 +2525,7 @@ pub fn prepare_linux_settings(
                 abs(input.target.dealloc_rva),
                 bar_len,
             )
+            .with_area(text_area(log, &abs))
         }),
         Err(e) => {
             log.log(&format!("settings page: no text fields ({e})"));
@@ -2575,6 +2768,7 @@ pub fn prepare_macos_settings(
                 abs(input.target.dealloc_rva),
                 bar_len,
             )
+            .with_area(text_area(log, &thunk))
         }),
         Err(e) => {
             log.log(&format!("settings page: no text fields ({e})"));
@@ -3058,8 +3252,7 @@ pub fn prepare_unix_menus(
                 icon.names.len()
             ));
             context_menu::MenuIcons {
-                field: icon.field,
-                none: icon.none,
+                fields: crate::ui::context_menu::IconFields::of(&icon),
                 id: Box::new(move |name| icon.id(name)),
             }
         });
@@ -3225,9 +3418,15 @@ pub fn modal_surface(
         std::sync::Arc::new(|l: &str| Logger::from_env().log(l));
     // On the proxy transport the plugins run in the proxy: what the user does with their
     // windows goes back over the pipe, and their windows come in over it.
-    let deliver: modal::Deliver = std::sync::Arc::new(|said| match in_process() {
-        Some(transport) => transport.modal_said(said),
-        None => relay_said(said),
+    let deliver: modal::Deliver = std::sync::Arc::new(|said| {
+        let said = crate::ui::safe_mode::own(said);
+        if said.is_empty() {
+            return;
+        }
+        match in_process() {
+            Some(transport) => transport.modal_said(said),
+            None => relay_said(said),
+        }
     });
     // The Sessions, Experiments, Implicit Friends and QuestMaster settings pages open their plugin's
     // window and answer it.
@@ -3365,8 +3564,14 @@ pub fn relay_windows() {
                         op: Some(crate::ipc::ModalOp::Open { plugin, modal }),
                         ..
                     }) => {
-                        if let Err(e) = sink.open(&plugin, modal.into()) {
+                        let modal: phoecord_core::Modal = modal.into();
+                        // What a card says must not get lost where none can be drawn.
+                        let text = modal.card.then(|| crate::card_call::text_of(&modal));
+                        if let Err(e) = sink.open(&plugin, modal) {
                             Logger::from_env().log(&format!("modal: {plugin}: {e}"));
+                            if let Some((title, text)) = text {
+                                phoecord_transport::host::desktop_notify(&title, &text);
+                            }
                         }
                     }
                     Ok(Msg::ModalOp {
@@ -3439,6 +3644,7 @@ fn message_rows_wanted(config: &phoecord_transport::config::Config) -> bool {
         "show_timeout_duration",
         "irc_colors",
         "edit_users",
+        "staff_tags",
         "anti_rickroll",
         "fake_nitro",
         "user_messages_pronouns",
@@ -3696,7 +3902,9 @@ pub fn member_row_surface(
     use crate::hooks::member_row;
     use phoecord_transport::config::{Config, Paths};
     let config = Config::load(&Paths::resolve().config).unwrap_or_default();
-    if !config.is_enabled("platform_indicators") {
+    if !config.is_enabled("platform_indicators")
+        || !plugin_flag(&config, "platform_indicators", "list", true)
+    {
         return;
     }
     let found = match scan.element_builders() {
@@ -4165,6 +4373,7 @@ pub fn chat_bar_surface(
     log: &Logger,
 ) {
     use crate::hooks::chat_bar;
+    use phoecord_plugins::voice_messages;
     use phoecord_transport::config::{Config, Paths};
     let config = Config::load(&Paths::resolve().config).unwrap_or_default();
     let found = match scan.element_builders() {
@@ -4240,7 +4449,8 @@ pub fn chat_bar_surface(
     let deafen = phoecord_plugins::fake_deafen::shared_on();
     let translate_auto = phoecord_plugins::translate::shared_auto();
     // `showButton` hides FakeDeafen's button (`false`, as in the userplugin) and shows
-    // Translate's (`true`, off by default); the settings page switches them at once.
+    // Translate's and VoiceMessages' (`true`, off by default); the settings page switches them at
+    // once.
     crate::ui::show_button::apply(&config);
     let typing = phoecord_plugins::silent_typing::shared_on();
     let typing_setting = |key: &str| {
@@ -4267,6 +4477,10 @@ pub fn chat_bar_surface(
             ("fake_deafen", phoecord_plugins::fake_deafen::BUTTON) => Some(on(&deafen)),
             ("silent_typing", phoecord_plugins::silent_typing::BUTTON) => Some(on(&typing)),
             ("translate", phoecord_plugins::translate::BUTTON) => Some(on(&translate_auto)),
+            // Lit while it records. Never "off": a click opens a window and flips nothing.
+            (voice_messages::PLUGIN_ID, voice_messages::BUTTON) => {
+                voice_messages::recording().then_some(true)
+            }
             _ => None,
         }
     });
@@ -4275,6 +4489,9 @@ pub fn chat_bar_surface(
     let texts: chat_bar::Texts = Box::new(move |plugin, entry| {
         if (matches!(plugin, "fake_deafen" | "translate") && crate::ui::show_button::off(plugin))
             || (typing_hidden && plugin == "silent_typing")
+            // No button where nothing can record: only on Windows is there a microphone.
+            || (plugin == voice_messages::PLUGIN_ID
+                && (!voice_messages::can_record() || crate::ui::show_button::off(plugin)))
         {
             return Some(None);
         }
@@ -4419,10 +4636,13 @@ pub fn character_counter_surface(
     };
     let out: crate::hooks::guard::LogFn =
         std::sync::Arc::new(|line: &str| Logger::from_env().log(line));
-    let own = phoecord_plugins::character_counter::shared_tier();
+    let own = phoecord_plugins::character_counter::shared_tiers();
     let settings = character_counter::Settings {
         effects,
-        tier: Box::new(move || phoecord_plugins::character_counter::real_tier(&own)),
+        tier: Box::new(move || {
+            let account = crate::hooks::shown_account::among(&own.accounts())?;
+            phoecord_plugins::character_counter::real_tier(&own, account)
+        }),
         enabled: Box::new(|| {
             crate::start::engine()
                 .map(|e| e.cfg().is_enabled(ID))
@@ -4898,6 +5118,8 @@ pub fn title_bar_surface(
         .iter()
         .copied()
         .filter(|id| config.is_enabled(id))
+        // Its rules and widths are hooked on Windows and Linux only.
+        .filter(|id| *id != COLLAPSIBLE_UI || !cfg!(target_os = "macos"))
         .collect();
     if wanted.is_empty() {
         return;
@@ -4971,6 +5193,19 @@ pub fn title_bar_surface(
     let surface = unsafe {
         title_bar::TitleBarHook::new(crate::hooks::ProcessMemory, builders, buttons, frames, out)
     };
+    if wanted.contains(&COLLAPSIBLE_UI) {
+        let out: crate::hooks::guard::LogFn =
+            std::sync::Arc::new(|line: &str| Logger::from_env().log(line));
+        // SAFETY: the functions are the client's own, and the surface goes on the root view's
+        // render only.
+        let menu = unsafe {
+            crate::hooks::collapsible_ui::MenuHook::new(crate::hooks::ProcessMemory, builders, out)
+        };
+        hooks.add(crate::found::View::App, menu);
+        if !crate::hooks::collapsible_ui::start() {
+            log.log("collapsible_ui: off, its thread did not start");
+        }
+    }
     // On macOS `ChromeView`'s render is not located (arm64): the root view spans the title bar, so
     // the row is pinned over it at the same place.
     if cfg!(target_os = "macos") {
@@ -5701,6 +5936,9 @@ pub fn panel_buttons_surface(
 ) {
     use crate::hooks::{element, panel_buttons};
     use phoecord_transport::config::{Config, Paths};
+    // VoiceTimeMachine's hotkey works without its button: a press then says why nothing is kept.
+    #[cfg(windows)]
+    crate::hooks::voice_replay::hotkey(Paths::resolve().config);
     if crate::hooks::skip::skipped("panel_buttons") {
         return log.log("panel buttons: off (PHOECORD_SKIP)");
     }
@@ -5776,7 +6014,7 @@ pub fn panel_buttons_surface(
     crate::hooks::element_ids::want_anchors(if names.is_empty() {
         0.0
     } else {
-        panel_buttons::ROOM
+        panel_buttons::room(names.len())
     });
     hooks.add(
         crate::found::View::AccountPanel,
@@ -6022,6 +6260,7 @@ pub fn row_ui_surface(
                 irc_colors: config.is_enabled("irc_colors"),
                 edit_users: config.is_enabled("edit_users"),
                 mugcord_name_style: config.is_enabled("mugcord_name_style"),
+                staff_tags: config.is_enabled("staff_tags"),
             },
             shared,
         );
@@ -6071,7 +6310,12 @@ fn prepare_linux_stream_codecs(log: &Logger, set: &mut crate::hook::HookSet, bas
     use crate::hooks::codecs;
     use phoecord_transport::config::{Config, Paths};
     let config = Config::load(&Paths::resolve().config).unwrap_or_default();
-    let Some(preferences) = codecs::Preferences::from_table(config.plugins.get(codecs::ID)) else {
+    let Some(preferences) = codecs::Preferences::from_table(
+        config
+            .plugins
+            .get(codecs::ID)
+            .filter(|_| config.is_enabled(codecs::ID)),
+    ) else {
         return;
     };
     if crate::hooks::skip::skipped("stream_codecs") {
@@ -6109,8 +6353,9 @@ fn prepare_linux_sounds(log: &Logger, set: &mut crate::hook::HookSet, base: usiz
     }
 }
 
-/// Linux: the detours of BetterGifPicker, LoadingQuotes, QuickSwitcherFilter, BetterSearch and
-/// BetterRoleContext, each prepared in the views' hook set when its plugin is on. One that is not
+/// Linux: the detours of BetterGifPicker, LoadingQuotes, QuickSwitcherFilter, BetterFriendList,
+/// SplitLargeMessages, FormattingBar, BetterSearch, BetterRoleContext and StickerServerIcons, each
+/// prepared in the views' hook set when its plugin is on. One that is not
 /// found, or whose prologue is refused, is taken back whole and turns off that plugin's part alone.
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 fn prepare_linux_chat_and_menus(
@@ -6121,14 +6366,21 @@ fn prepare_linux_chat_and_menus(
 ) {
     use crate::hook::{HookError, HookSet};
     use crate::hooks::{
-        gif_picker_start, loading_tip, quick_switcher, role_menu, search_menu, skip::skipped,
+        cdn, format_bar, friends_page, gif_picker_start, loading_tip, quick_switcher, role_menu,
+        search_menu, send_limit, skip::skipped, sticker_server_icons,
     };
     use phoecord_transport::config::{Config, Paths};
     let config = Config::load(&Paths::resolve().config).unwrap_or_default();
-    // SAFETY (both): the structural locators ran on the client's image, which is at `base`.
+    let alloc = scan.allocator().map(|a| base + a.rva as usize);
+    let alloc = alloc.map_err(|e| e.to_string());
+    // SAFETY (all): the structural locators ran on the client's image, which is at `base`.
     for on in [
+        unsafe { crate::hooks::collapsible_ui::prepare_configured(log, set, base, &config) },
         unsafe { loading_tip::prepare_configured(log, set, base, &config) },
         unsafe { quick_switcher::prepare_configured(log, set, base, &config) },
+        unsafe { send_limit::prepare_configured(log, set, base, &config) },
+        unsafe { format_bar::prepare_configured(log, set, base, &config, alloc) },
+        unsafe { friends_page::prepare_configured(log, set, base, &config) },
     ]
     .into_iter()
     .flatten()
@@ -6175,6 +6427,16 @@ fn prepare_linux_chat_and_menus(
             ))
         });
     }
+    if wanted(sticker_server_icons::ID, "sticker_server_icons") {
+        put(sticker_server_icons::ID, &mut |set| {
+            let rva = cdn::Builder::GuildIcon
+                .locate(scan)
+                .map_err(|e| e.to_string())?;
+            // SAFETY: the target is the unique match of its locator in this image.
+            unsafe { sticker_server_icons::prepare(set, base + rva as usize) }.map_err(refused)?;
+            Ok(format!("on (the server icon's address, rva {rva:#x})"))
+        });
+    }
     // The rows are freed by the client's own function, picked by a weaker rule than on Windows and
     // never seen running: a wrong one would break the client's memory. On by hand until it is.
     if wanted(search_menu::ID, "search_menu")
@@ -6212,7 +6474,7 @@ fn prepare_linux_chat_and_menus(
                 }),
                 allocator: allocator()?,
                 size,
-                icon_field: icon.field,
+                icons: crate::ui::context_menu::IconFields::of(&icon),
                 icon: Box::new(move |name| icon.id(name).unwrap_or(icon.none)),
             };
             // SAFETY: every function is the unique match of its locator in this image, and the
@@ -6366,6 +6628,7 @@ fn header_frames_wanted(config: &phoecord_transport::config::Config) -> bool {
         && (config.is_enabled("irc_colors")
             || config.is_enabled("edit_users")
             || config.is_enabled("user_messages_pronouns")
+            || config.is_enabled("staff_tags")
             || marks.0
             || marks.1)
         && !crate::hooks::skip::skipped("header_nodes")
@@ -6470,11 +6733,12 @@ fn header_nodes_hook(
         irc_colors: config.is_enabled("irc_colors"),
         edit_users: config.is_enabled("edit_users"),
         mugcord_name_style: config.is_enabled("mugcord_name_style"),
+        staff_tags: config.is_enabled("staff_tags"),
     };
     let colours = plugins.irc_colors || plugins.edit_users || plugins.mugcord_name_style;
     row_ui::start_edits(config);
     let pronouns = config.is_enabled("user_messages_pronouns");
-    if (!plugins.voice && !plugins.latency && !colours && !pronouns)
+    if (!plugins.voice && !plugins.latency && !plugins.staff_tags && !colours && !pronouns)
         || crate::hooks::skip::skipped("header_nodes")
     {
         return false;
@@ -6553,10 +6817,11 @@ fn header_nodes_hook(
         Ok((calls, producers)) => {
             header_nodes::set_on();
             log.log(&format!(
-                "message header: on ({calls} name call(s), {producers} colour producer(s); IrcColors {}, EditUsers {}, pronouns {pronouns}, marks {}; {authors})",
+                "message header: on ({calls} name call(s), {producers} colour producer(s); IrcColors {}, EditUsers {}, pronouns {pronouns}, marks {}, staff tags {}; {authors})",
                 plugins.irc_colors,
                 plugins.edit_users,
                 plugins.voice || plugins.latency,
+                plugins.staff_tags,
             ));
             true
         }
@@ -7120,7 +7385,15 @@ pub static BACKGROUND_ON: std::sync::atomic::AtomicBool = std::sync::atomic::Ato
 
 /// The built-in plugins that put a button in the title bar (`MenuKind::TitleBar`, #541): the
 /// surface is registered only while one is on at start. QuestMaster's opens its window.
-const TITLE_BAR_PLUGINS: &[&str] = &["rmcord", "quest_master"];
+/// CollapsibleUI's is the loader's own, with a menu. ChannelTabs' are its bookmarks.
+const TITLE_BAR_PLUGINS: &[&str] = &[
+    "rmcord",
+    "quest_master",
+    COLLAPSIBLE_UI,
+    phoecord_plugins::channel_tabs::PLUGIN_ID,
+];
+
+const COLLAPSIBLE_UI: &str = phoecord_plugins::collapsible_ui::PLUGIN_ID;
 
 /// ShowTimeoutDuration on the proxy transport: the observer sees no REST responses, so the
 /// authors of the history's messages are known to the proxy's plugin only.
@@ -7594,9 +7867,10 @@ pub fn toolbox_surface(
 
 /// Serves and draws `theme`'s `[background]` picture, or stops drawing one (3.1.4). Does nothing
 /// while the background surface is not registered. The loopback server starts on the first
-/// picture.
+/// picture. `covered`: the animated background ([`crate::backdrop`]) shows it, or something else in
+/// its place.
 #[cfg(any(all(windows, target_arch = "x86_64"), target_os = "macos"))]
-pub(crate) fn apply_background(theme: &crate::theme::Theme, log: &Logger) {
+pub(crate) fn apply_background(theme: &crate::theme::Theme, covered: bool, log: &Logger) {
     use crate::theme::serve::PictureServer;
     static SERVER: std::sync::OnceLock<Option<PictureServer>> = std::sync::OnceLock::new();
     if !crate::worker::BACKGROUND_ON.load(std::sync::atomic::Ordering::Relaxed) {
@@ -7608,7 +7882,13 @@ pub(crate) fn apply_background(theme: &crate::theme::Theme, log: &Logger) {
             .as_ref()
             .is_none_or(|b| b.fit == crate::theme::BackgroundFit::Cover),
     );
-    let file = match theme.background.as_ref().map(|b| &b.image) {
+    // An animated picture or an effect that is shown behind the client already.
+    let image = theme
+        .background
+        .as_ref()
+        .and_then(|b| b.image.as_ref())
+        .filter(|_| !covered);
+    let file = match image {
         Some(crate::theme::Picture::File(path)) => Some(path),
         Some(crate::theme::Picture::Url(url)) => {
             // An https link: the client's image element loads it itself, no server needed.
@@ -7700,6 +7980,7 @@ mod tests {
             "show_timeout_duration",
             "message_latency",
             "timezone_db",
+            "staff_tags",
             "anti_rickroll",
             "fake_nitro",
         ] {

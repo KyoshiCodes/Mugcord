@@ -119,6 +119,10 @@ pub trait RowSource: Send + Sync + 'static {
     fn marks(&self, _id: u64) -> Vec<HeaderMark> {
         Vec::new()
     }
+    /// StaffTags' tag of the author, which goes before the marks.
+    fn staff_tag(&self, _message: &header_nodes::Message) -> Option<HeaderMark> {
+        None
+    }
 }
 
 pub use phoecord_plugins::show_timeout_duration::Timeout;
@@ -204,6 +208,8 @@ pub struct Plugins {
     pub edit_users: bool,
     /// `mugcord_name_style` is on.
     pub mugcord_name_style: bool,
+    /// `staff_tags` is on.
+    pub staff_tags: bool,
 }
 
 impl Plugins {
@@ -329,7 +335,7 @@ impl RowSource for Plugins {
             return HeaderColor::default();
         }
         let options = irc_colors::shared_options().options();
-        let guild = message.guild.or(known.map(|(guild, _)| guild));
+        let guild = server_of(message, &names, known.map(|(guild, _)| guild));
         let asked = irc_colors::Options {
             only_without_color: false,
             ..options
@@ -384,6 +390,25 @@ impl RowSource for Plugins {
         Some(header)
     }
 
+    /// The author and server read off the message win, as in [`Self::header_color`].
+    fn staff_tag(&self, message: &header_nodes::Message) -> Option<HeaderMark> {
+        if !self.staff_tags {
+            return None;
+        }
+        let names = phoecord_plugins::names::shared_names();
+        let known = names.author_of(message.id);
+        let author = message.author.or(known.map(|(_, author)| author))?;
+        let guild = server_of(message, &names, known.map(|(guild, _)| guild))?;
+        let place = phoecord_plugins::staff_tags::Place::Message;
+        let mark = crate::ui::name::staff_tag(&names, place, guild, author)?;
+        let who = names.who(guild, author)?;
+        let shown = [who.nick, who.user.global_name, Some(who.user.username)];
+        Some(HeaderMark {
+            names: shown.into_iter().flatten().collect(),
+            mark,
+        })
+    }
+
     fn marks(&self, id: u64) -> Vec<HeaderMark> {
         let voice = self
             .voice
@@ -409,6 +434,22 @@ impl RowSource for Plugins {
             .flatten()
             .collect()
     }
+}
+
+/// The server `message` is on: `Some(None)` for a DM, `None` where nothing tells. A message of a
+/// server's history names no server, as one of a DM does: its channel says which it is. `known` is
+/// what the model noted for the message.
+fn server_of(
+    message: &header_nodes::Message,
+    names: &phoecord_plugins::names::Names,
+    known: Option<Option<u64>>,
+) -> Option<Option<u64>> {
+    let named = message.guild.flatten();
+    named
+        .or_else(|| message.channel.and_then(|channel| names.server_of(channel)))
+        .map(Some)
+        .or(message.guild)
+        .or(known)
 }
 
 /// IrcColors' or EditUsers' colour for a header's name ([`RowSource::header_color`]).
@@ -439,14 +480,18 @@ pub fn start_edits(config: &phoecord_transport::config::Config) {
 }
 
 /// What `message`'s header gets on a build whose headers are UI nodes ([`header_nodes`]):
-/// IrcColors' colour for the name, then the header marks and the pronouns after it.
+/// IrcColors' colour for the name, then StaffTags' tag, the header marks and the pronouns after it.
 pub fn header_decor<S: RowSource>(
     source: &S,
     message: &header_nodes::Message,
 ) -> header_nodes::Decor {
     let id = message.id;
     let header = source.header(id);
-    let marks = source.marks(id);
+    let marks = source
+        .staff_tag(message)
+        .into_iter()
+        .chain(source.marks(id));
+    let marks: Vec<HeaderMark> = marks.collect();
     let color = source.header_color(message);
     header_nodes::Decor {
         tint: color.tint,
@@ -967,7 +1012,12 @@ impl<M: Memory + Send + Sync + 'static, S: RowSource> RowUiHook<M, S> {
     /// at `out`, and gives the name IrcColors' colour; whether the pronouns went in.
     fn place_header(&self, id: u64, out: usize) -> bool {
         let header = self.source.header(id);
-        let marks = self.source.marks(id);
+        let message = header_nodes::Message {
+            id,
+            ..header_nodes::Message::default()
+        };
+        let tag = self.source.staff_tag(&message).into_iter();
+        let marks: Vec<HeaderMark> = tag.chain(self.source.marks(id)).collect();
         let tint = self.source.name_color(id);
         if header.is_none() && marks.is_empty() && tint.is_none() {
             return false;
@@ -2899,6 +2949,7 @@ mod tests {
                 irc_colors,
                 edit_users,
                 mugcord_name_style: false,
+                staff_tags: false,
             };
             plugins.header_color(&header_nodes::Message {
                 id: 5,
@@ -2920,5 +2971,44 @@ mod tests {
         assert_eq!(color(true, false, OTHER), HeaderColor::default());
         assert!(color(true, true, OTHER).tint.is_some(), "IrcColors' own");
         assert_eq!(color(false, false, OVER), HeaderColor::default());
+    }
+    /// The author and server read off a history's message are enough: the gateway never told it.
+    #[test]
+    fn a_staff_tag_comes_first_after_the_name() {
+        const SERVER: u64 = 1_410_000_000_000_000_001;
+        const OWNER: u64 = 1_410_000_000_000_000_002;
+        const CHANNEL: u64 = 1_410_000_000_000_000_003;
+        let json = serde_json::json!({
+            "id": SERVER.to_string(), "owner_id": OWNER.to_string(), "roles": [],
+            "channels": [{ "id": CHANNEL.to_string() }],
+            "members": [{ "user": { "id": OWNER.to_string(), "username": "o" }, "roles": [] }],
+        });
+        phoecord_plugins::names::shared_names()
+            .observe("GUILD_CREATE", &phoecord_core::Val::from_json(json));
+        let texts = |staff_tags: bool, guild: Option<u64>, channel: Option<u64>| {
+            let plugins = Plugins {
+                voice: false,
+                latency: false,
+                role_colors: false,
+                irc_colors: false,
+                edit_users: false,
+                mugcord_name_style: false,
+                staff_tags,
+            };
+            let message = header_nodes::Message {
+                id: SERVER + 5,
+                author: Some(OWNER),
+                guild: Some(guild),
+                channel,
+                ..Default::default()
+            };
+            let decor = header_decor(&plugins, &message);
+            decor.pieces.into_iter().map(|p| p.text).collect::<Vec<_>>()
+        };
+        assert_eq!(texts(true, Some(SERVER), None), [" [Owner]"]);
+        assert_eq!(texts(true, None, Some(CHANNEL)), [" [Owner]"], "history");
+        assert!(texts(true, None, Some(CHANNEL + 1)).is_empty(), "a DM");
+        assert!(texts(true, None, None).is_empty(), "nothing tells");
+        assert!(texts(false, Some(SERVER), None).is_empty(), "off");
     }
 }

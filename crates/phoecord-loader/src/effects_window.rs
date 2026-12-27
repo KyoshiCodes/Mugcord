@@ -172,6 +172,7 @@ mod win {
     }
 
     #[inline]
+    #[allow(clippy::too_many_arguments)]
     fn blend_pixel(buf: &mut [u8], w: i32, h: i32, x: i32, y: i32, r: u8, g: u8, b: u8, a: u8) {
         if x < 0 || y < 0 || x >= w || y >= h || a == 0 {
             return;
@@ -219,6 +220,7 @@ mod win {
     }
 
     #[inline]
+    #[allow(clippy::too_many_arguments)]
     fn draw_circle(
         buf: &mut [u8],
         w: i32,
@@ -242,6 +244,7 @@ mod win {
     }
 
     #[inline]
+    #[allow(clippy::too_many_arguments)]
     fn draw_rect(
         buf: &mut [u8],
         w: i32,

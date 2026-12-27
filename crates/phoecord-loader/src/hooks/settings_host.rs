@@ -27,6 +27,8 @@ use crate::hooks::guard::LogFn;
 use crate::hooks::section_draw::{Presses, SWITCH_KEYS};
 use crate::hooks::settings_sidebar::Labels;
 use crate::ipc::{Msg, PluginInfo};
+use crate::log::Logger;
+use crate::theme::{fetch, icon_packs, link, looks};
 use crate::ui::chat_buttons;
 use crate::ui::plugin_marks::{self, Marks};
 use crate::ui::plugin_pages;
@@ -432,6 +434,7 @@ impl Host {
         let infos = lock(&self.cache).infos.clone();
         let mut state = lock(&self.state);
         state.enter(which);
+        state.safe = crate::ui::safe_mode::notice(&tr);
         if let Some((marks, new)) = marks {
             state.view.favorites = marks.favorites;
             state.view.new = new;
@@ -558,6 +561,7 @@ impl Host {
                     self.tell(true, vec![why]);
                 }
             }
+            Effect::Safe(choice) => crate::ui::safe_mode::pick(choice),
             Effect::Plugin(edit) => self.save(Ok(Some(edit))),
             Effect::Choose { plugin, key, index } => {
                 let edit = self.with_source(|src| section::choose(src, &plugin, &key, index));
@@ -568,6 +572,7 @@ impl Host {
                     self.with_source(|src| section::typed_setting(src, &plugin, &key, &text));
                 self.save(edit);
             }
+            Effect::TextReplace(edit) => self.commit_text_replace(&edit),
             Effect::SoundPick(key) => self.background(move |host| host.pick_sound(&key)),
             Effect::SoundPlay { key, path } => {
                 self.background(move |host| host.play_sound(&key, &path));
@@ -617,6 +622,36 @@ impl Host {
                 }
             }
             Effect::ThemeAction(action) => self.theme_action(action),
+            Effect::ThemeLook(link) => self.background(move |host| host.look_at_theme(&link)),
+            Effect::ThemeInstall(found) => {
+                self.background(move |host| host.install_theme(&found));
+            }
+            Effect::ThemeUpdate(id) => self.background(move |host| host.update_theme(&id)),
+            Effect::ThemeAuto { id, on } => {
+                if let Err(e) = link::set_auto(&self.themes_dir(), &id, on) {
+                    let tr = self.strings();
+                    self.tell(true, vec![e.text(&packages::localized(&tr))]);
+                }
+            }
+            Effect::IconPackInstall(link) => {
+                self.background(move |host| host.install_icons(Some(&link)));
+            }
+            Effect::IconPackFile => self.background(|host| host.install_icons(None)),
+            Effect::IconPackRemove(id) => self.background(move |host| host.remove_icons(&id)),
+            Effect::QuickCss(css) => {
+                // The live reload applies it within two seconds: not at every key.
+                if let Err(e) = themes_page::save_quick(&self.paths, &css) {
+                    let tr = self.strings();
+                    let title = tr.t("phoenix-settings-save-failed");
+                    self.tell(true, vec![title, e.to_string()]);
+                }
+            }
+            Effect::QuickCssOpen => {
+                if let Err(why) = themes_page::open_quick(&self.paths, &Desktop) {
+                    let tr = self.strings();
+                    self.tell(true, vec![tr.t("phoenix-pc-err-open"), why]);
+                }
+            }
             Effect::Export => self.background(|host| host.export()),
             Effect::PickBackup => self.background(|host| host.pick_backup()),
             Effect::Restore(plan) => self.restore(&plan),
@@ -704,11 +739,31 @@ impl Host {
         saved
     }
 
+    fn commit_text_replace(&self, edit: &section::TextReplaceEdit) {
+        let saved = match &self.plugins {
+            Plugins::Engine(engine) => engine
+                .shared
+                .persist(|cfg| section::apply_text_replace(cfg, edit))
+                .map(|cfg| engine.apply(cfg)),
+            Plugins::Proxy(_) => settings::persist_file(&self.paths.config, |cfg| {
+                section::apply_text_replace(cfg, edit)
+            })
+            .map(drop),
+        };
+        match saved {
+            Ok(()) => self.apply_now(),
+            Err(why) => {
+                let tr = self.strings();
+                self.tell(true, vec![tr.t("phoenix-settings-save-failed"), why]);
+            }
+        }
+    }
+
     /// The plugins that are on.
     fn enabled_ids(&self) -> BTreeSet<String> {
         self.with_source(|src| {
             let ids = src.manifests.iter().map(|m| &m.id);
-            ids.filter(|id| src.config.is_enabled(id))
+            ids.filter(|id| src.config.switched_on(id))
                 .cloned()
                 .collect()
         })
@@ -716,7 +771,9 @@ impl Host {
 
     /// What of the config the loader itself holds follows it at once: the plugins' own buttons
     /// (`showButton`), NotificationVolume's volumes, SecretRingToneEnabler's tone, LoadingQuotes'
-    /// quotes, what QuickSwitcherFilter does with other people and WebScreenShare's choices.
+    /// quotes, what QuickSwitcherFilter does with other people, BetterFriendList's order
+    /// and counts, WebScreenShare's choices, how many
+    /// messages SplitLargeMessages makes and FormattingBar's buttons.
     fn apply_now(&self) {
         lock(&self.cache).config = None;
         let config = self.config();
@@ -724,6 +781,9 @@ impl Host {
         crate::hooks::sounds::apply(&config);
         crate::hooks::loading_tip::apply(&config);
         crate::hooks::quick_switcher::apply(&config);
+        crate::hooks::send_limit::apply(&config);
+        crate::hooks::format_bar::apply(&config);
+        crate::hooks::friends_page::apply(&config);
         crate::hooks::web_screen_share::apply(&config);
     }
 
@@ -737,7 +797,12 @@ impl Host {
             let tr = self.strings();
             e.text(&|key| tr.t(key))
         })?;
-        if matches!(edit, phoecord_page::Edit::ThemeSchedule(_)) {
+        if matches!(
+            edit,
+            phoecord_page::Edit::ThemeSchedule(_)
+                | phoecord_page::Edit::Backdrop(_)
+                | phoecord_page::Edit::Looks(_)
+        ) {
             // Before the frame this click draws, not at the watcher's next poll.
             crate::theme::RELOAD.now();
         }
@@ -881,6 +946,123 @@ impl Host {
         }
     }
 
+    /// Fetches what a link holds; the page then shows it and asks.
+    fn look_at_theme(&self, link: &str) {
+        let get = fetch::via(self.config().upstream.as_deref());
+        match link::look(link, &get) {
+            Ok(found) => {
+                let mut state = lock(&self.state);
+                // Only while the user still looks at the page that asked.
+                if state.page() == Some(SectionPage::Themes) {
+                    state.pending = Some(Pending::ThemeInstall(Box::new(found)));
+                }
+            }
+            Err(e) => {
+                let tr = self.strings();
+                self.tell(true, vec![e.text(&packages::localized(&tr))]);
+            }
+        }
+    }
+
+    fn install_theme(&self, found: &link::Preview) {
+        let tr = self.strings();
+        let ui = packages::localized(&tr);
+        match link::install(&self.themes_dir(), found) {
+            Ok(id) => {
+                (self.log)(&format!("settings page: theme {id} installed from a link"));
+                lock(&self.state).theme_installed();
+                let line = ui("phoenix-themes-link-installed", &[("name", &found.name)]);
+                self.tell(false, vec![line]);
+            }
+            Err(e) => self.tell(true, vec![e.text(&ui)]),
+        }
+    }
+
+    /// Installs an icon pack from `link`, or from a file the user picks. The one in use shows its
+    /// new icons at once; another waits for its switch.
+    fn install_icons(&self, link: Option<&str>) {
+        let tr = self.strings();
+        let ui = packages::localized(&tr);
+        let read = match link {
+            Some(link) => {
+                let get = fetch::via(self.config().upstream.as_deref());
+                icon_packs::from_link(link, &get)
+            }
+            None => {
+                let title = tr.t("phoenix-icon-packs-pick");
+                let kind = ("Zip, manifest.json", "*.zip;*.json");
+                let Some(path) = file_dialog::open(&title, kind) else {
+                    return;
+                };
+                icon_packs::from_path(&path)
+            }
+        };
+        let dir = icon_packs::folder(&self.paths.data);
+        match read.and_then(|pack| Ok((icon_packs::install(&dir, &pack)?, pack))) {
+            Ok((id, pack)) => {
+                let (icons, refused) = (pack.icons.len(), pack.refused.len());
+                (self.log)(&format!(
+                    "settings page: icon pack {id}: {icons} icons, {refused} refused"
+                ));
+                if let Some(link) = link {
+                    lock(&self.state).icons_installed(link);
+                }
+                let count = icons.to_string();
+                let args = [("name", pack.name.as_str()), ("count", count.as_str())];
+                let mut lines = vec![ui("phoenix-icon-packs-installed", &args)];
+                if refused > 0 {
+                    let count = refused.to_string();
+                    lines.push(ui("phoenix-icon-packs-refused", &[("count", &count)]));
+                }
+                if self.icon_pack().as_deref() == Some(id.as_str()) {
+                    crate::worker::show_icons(Some(&id), &Logger::from_env());
+                }
+                self.tell(false, lines);
+            }
+            Err(e) => self.tell(true, vec![e.text(&ui)]),
+        }
+    }
+
+    /// The icon pack in use.
+    fn icon_pack(&self) -> Option<String> {
+        let config = Config::load(&self.paths.config).ok()?;
+        looks::Looks::read(&config).icon_pack
+    }
+
+    fn remove_icons(&self, id: &str) {
+        let tr = self.strings();
+        let ui = packages::localized(&tr);
+        if self.icon_pack().as_deref() == Some(id) {
+            let none = phoecord_page::Edit::Looks(looks::Edit::IconPack(None));
+            if let Err(why) = self.commit_own(&none) {
+                self.tell(true, vec![why]);
+                return;
+            }
+        }
+        match icon_packs::remove(&icon_packs::folder(&self.paths.data), id) {
+            Ok(()) => self.tell(false, vec![ui("phoenix-icon-packs-removed", &[])]),
+            Err(e) => self.tell(true, vec![e.text(&ui)]),
+        }
+    }
+
+    fn update_theme(&self, id: &str) {
+        let tr = self.strings();
+        let ui = packages::localized(&tr);
+        let get = fetch::via(self.config().upstream.as_deref());
+        let (dir, active) = (self.themes_dir(), self.theme_file());
+        match link::update(&dir, id, &active, false, &get) {
+            Ok(done) => {
+                (self.log)(&format!("settings page: theme {id}: {done:?}"));
+                crate::theme::RELOAD.now();
+                let page = themes::page(&dir, &active);
+                let entry = page.entries.iter().find(|e| e.id == id);
+                let name = entry.map_or(id, |e| e.name.as_str());
+                self.tell(false, vec![done.text(name, &ui)]);
+            }
+            Err(e) => self.tell(true, vec![e.text(&ui)]),
+        }
+    }
+
     /// The plugins' manifests, for a backup; none while the proxy has not answered.
     fn manifests(&self) -> Vec<Manifest> {
         match &self.plugins {
@@ -1017,7 +1199,7 @@ impl Host {
     fn install(&self) {
         let tr = self.strings();
         let title = tr.t("phoenix-settings-install-pick");
-        let kind = ("PhoeCord package", "*.zip;plugin.toml;plugin.wasm");
+        let kind = ("PhoeCord package", "*.zip;*.js;plugin.toml;plugin.wasm");
         let Some(path) = file_dialog::open(&title, kind) else {
             return;
         };
@@ -1028,7 +1210,14 @@ impl Host {
             (self.log)(&format!("settings page: package not installed ({why})"));
             dialogs::tell(&tr.t("phoenix-settings-install-failed"), &why);
         };
-        let candidate = match packages::stage(&store, &path) {
+        // The dialogs are the system's own and wait for an answer, so this is a toast.
+        let checking = tr.t("plugin-check-first-js");
+        let first_js = move || {
+            let overlay = crate::hooks::overlay::shared();
+            let mut overlay = overlay.lock().unwrap_or_else(PoisonError::into_inner);
+            overlay.toast("PhoeCord", &checking);
+        };
+        let candidate = match packages::stage(&store, &path, first_js) {
             Ok(c) => c,
             Err(e) => return failed(&e),
         };
@@ -1065,6 +1254,25 @@ impl crate::hooks::account::Source for Arc<Host> {
 impl crate::hooks::panel_buttons::Toggles for Arc<Host> {
     fn shown(&self, plugin: &str) -> bool {
         !crate::ui::show_button::off(plugin)
+    }
+
+    fn text(&self, key: &str, seconds: u32) -> String {
+        /// Drawn every frame: made again only for another text, or after a while, as the
+        /// language may have changed.
+        static LAST: Mutex<Option<(String, u32, Instant, String)>> = Mutex::new(None);
+        const FRESH: std::time::Duration = std::time::Duration::from_secs(5);
+        let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((k, s, at, text)) = &*last
+            && (k.as_str(), *s) == (key, seconds)
+            && at.elapsed() < FRESH
+        {
+            return text.clone();
+        }
+        let mut args = phoecord_i18n::Args::new();
+        args.set("seconds", seconds.to_string());
+        let text = self.strings().t_args(key, &args);
+        *last = Some((key.into(), seconds, Instant::now(), text.clone()));
+        text
     }
 
     fn enabled(&self, plugin: &str) -> Option<bool> {

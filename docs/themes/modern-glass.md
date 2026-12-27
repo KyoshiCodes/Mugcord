@@ -2,9 +2,11 @@
 
 PhoeCord's built-in Modern Glass (`themes/modern-glass.toml`, and `themes/modern-glass-light.toml` for Discord's Light appearance) is inspired by **[Alexis Modern](https://github.com/AlexisJonsson/AlexisJonsson.github.io/tree/master/BetterDiscordAddons/Themes) by AlexisJonsson** and its **[Revamped version by hxntxihero](https://github.com/hxntxihero/Alexis-Modern-Theme-Revamped)** (the beta of 2026-12-06). The look and the idea are theirs. Neither has a licence, so nothing of them is copied (no CSS, icons or pictures): both files are PhoeCord's own, written for Phoenix after the look.
 
-**Run live three times** (Windows Stable 2.0.101989, 80% zoom, 2026-12-22; the light version once, the channel and settings only): the chat and friends cards, the dock with the Spotify card, the message box, the mark of a mention, the member list without name plates, the folder's tile, settings, menus, pins, popouts and the emoji picker came out as meant.
+**Seen live** on Windows Stable 2.0.101989 at 80% zoom (the light version in the channel view and settings only): the chat and friends cards, the dock with the Spotify card, the message box, the mark of a mention, the member list without name plates, the folder's tile, settings, menus, pins, popouts and the emoji picker came out as meant.
 
 The first rules came from a recording on Stable 2.0.101652. 2.0.101989 lays some of it out differently: the fills Discord drew as containers (`SurfaceFill`) are gone, which moves their siblings' `:nth-child` places, and the mark of a mention is no longer a container. The rules fit 2.0.101989; the ones for 2.0.101652's fills are kept. A test (`crates/phoecord-loader/src/theme/modern_glass_elements.rs`) holds every selector to a recorded path (the Spotify card's own IDs are newer), and the two versions' rules to each other.
+
+The current Stable is 2.0.102170. No live check of this theme on it is recorded; what follows is from older builds.
 
 ## Matches
 
@@ -36,7 +38,7 @@ The first rules came from a recording on Stable 2.0.101652. 2.0.101989 lays some
 
 | Original | Here | Why |
 |:---|:---|:---|
-| Horizontal server bar | the server list stays on the left, in the same style | see "The horizontal server bar" |
+| Horizontal server bar | the server list stays on the left, in the same style; the HorizontalServerList plugin puts it in a row | see "The horizontal server bar" |
 | 50px server icons (Discord's are 40px) | Discord's size | Phoenix draws each icon on its own mask (`BlobMask`), which carries its size and its layers' sizes as numbers, not as layout: a rule can enlarge the box around it, not the drawing |
 | Account button at the right of the top bar | your name and avatar stay in the dock | they are a child of the user panel at the window's bottom; a rule cannot give an element another parent, and stretching the panel over the window would put it over the lists and break the room Phoenix keeps for it |
 | Dock of three round buttons, centred, under the cards | the account row, with your name and avatar in it, is the foot of the one card | the row is one container with the name; its parts have no wrapper to round apart |
@@ -73,15 +75,9 @@ On a Discord started through PhoeCord: `phoecord theme elements on`, open the vi
 
 The rules can move and size the list's container (`#rail-nav` as a strip under the title bar), and re-place each row's pill. They cannot turn the list. `#rail-list` is not a flex box but Discord's own virtual list (`mana_gpui::components::virtual_list`): each frame it lays its rows out one by one, each as a layout of its own, and puts row *n* at the sum of the heights before it. `flex-direction` has nothing to act on, a row's own position is not read by the list, and a selector cannot count rows (each is a first child), so no rule can place them side by side. A list squeezed into a strip would show one server.
 
-What the engine would need (not built; the owner decides):
+So it is a plugin, HorizontalServerList (off by default, needs a restart), and not a rule. It does not turn the virtual list either: the list goes on being laid out, clipped out of sight, and a row of PhoeCord's draws each entry once more with Discord's own drawer (`crates/phoecord-loader/src/hooks/server_row.rs`). With it on, this theme needs no rule of its own: the strip lies on the base colour, and Home and folders keep their tiles.
 
-1. A detour on the virtual list's prepaint for the list whose ID is `rail-list`: rows placed along x, the visible range taken from the width, row widths as the pitch.
-2. Its wheel and scroll-to handling fed with the wheel's y as x (`smooth_wheel.rs`), and the "new above / below" jumps.
-3. The server list's drag and drop (`rail.rs`), which finds the slot from the pointer's y.
-4. Tooltips opened below instead of to the right, and the open folder's tray drawn along x.
-5. The room of the column: Phoenix takes the list's 64px and the user panel's height off it.
-
-Rules would do the rest: the strip's place, the pills, the base. A detour on the `BlobMask`'s size would give 50px icons, and an account button drawn by PhoeCord's overlay (opening Discord's own popout) the one at the right.
+Still not possible: 50px server icons (each `BlobMask` carries its size as numbers), and an account button at the right of the bar.
 
 ## Settings
 

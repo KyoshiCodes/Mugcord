@@ -40,11 +40,14 @@ pub mod avatar_zoom;
 #[cfg(feature = "dll")]
 pub mod backup;
 #[cfg(feature = "dll")]
+pub mod bookmark_bar;
 pub mod call_timer;
 /// The chat bar buttons plugins add, and which are switched off.
 pub mod chat_buttons;
 pub mod clipboard;
 pub mod clock;
+#[cfg(feature = "dll")]
+pub mod collapsible_ui;
 pub mod context_menu;
 #[cfg(feature = "dll")]
 pub mod contrast;
@@ -96,6 +99,9 @@ pub mod restart;
 pub mod row_extras;
 #[cfg(feature = "dll")]
 pub mod row_ui;
+/// A safe start, told in Discord with its choices.
+#[cfg(feature = "dll")]
+pub mod safe_mode;
 #[cfg(feature = "dll")]
 pub mod section;
 #[cfg(feature = "dll")]

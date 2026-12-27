@@ -173,6 +173,9 @@ pub struct Style {
     /// What does not fit scrolls up and down (`overflow-y: scroll`); the wheel moves it only on a
     /// block with an id ([`crate::hooks::element::Block::id`]), else it is only cut off.
     pub scroll_y: bool,
+    /// What does not fit scrolls sideways (`overflow-x: scroll`), the wheel too, on a block with an
+    /// id as with [`Style::scroll_y`]; what is too tall is cut off.
+    pub scroll_x: bool,
     /// What lies outside the block is not drawn, both ways (`overflow: clip`; P.85: the profile
     /// status bubble's tail circles, which stand out of the bubble).
     pub clip: bool,
@@ -259,6 +262,7 @@ const MARGIN: [usize; 4] = [0x218, 0x220, 0x228, 0x230];
 /// (found live with the heights above).
 const OVERFLOW_Y: usize = 0x271;
 const SCROLL: u8 = 3;
+const HIDDEN: u8 = 2;
 /// `overflow.x`, and `Overflow::Clip` (GPUI's `Visible`, `Clip`, `Hidden`, `Scroll`).
 const OVERFLOW_X: usize = 0x270;
 const CLIP: u8 = 1;
@@ -321,6 +325,9 @@ pub fn moved(at: &StyleOffsets) -> Option<String> {
         .map(|(name, at, ours)| format!("the style's {name} is {at:#x}, PhoeCord's is {ours:#x}"))
 }
 
+/// `Option<WhiteSpace>`, one byte (`StyleOffsets::white_space`); `Nowrap` is 1.
+const WHITE_SPACE: usize = 0xcd;
+const NOWRAP: u8 = 1;
 const FLEX: u8 = 1;
 const WRAPPING: u8 = 1;
 const POINTING: u8 = 5;
@@ -461,6 +468,10 @@ impl Style {
         fields.extend(self.min_height.map(|h| length(MIN_HEIGHT, h)));
         fields.extend(self.max_width.map(|w| length(MAX_WIDTH, w)));
         fields.extend(self.max_height.map(|h| length(MAX_HEIGHT, h)));
+        if self.scroll_x {
+            fields.push(byte(OVERFLOW_X, SCROLL));
+            fields.push(byte(OVERFLOW_Y, HIDDEN));
+        }
         if self.scroll_y {
             fields.push(byte(OVERFLOW_Y, SCROLL));
         }
@@ -561,6 +572,16 @@ pub unsafe fn write(into: *mut u8, style: &Style) -> bool {
         }
     }
     true
+}
+
+/// Keeps the text inside on one line (`white-space: nowrap`). Apart from [`write()`]: what this
+/// client leaves in an unset one is not known, and a byte of plain data is safe to set over it.
+///
+/// # Safety
+/// As [`write()`].
+pub unsafe fn set_nowrap(into: *mut u8) {
+    // SAFETY: inside the style, by the caller's contract.
+    unsafe { into.add(WHITE_SPACE).write(NOWRAP) };
 }
 
 /// Whether the `StyleRefinement` at `from` sets a text colour of its own.
@@ -708,6 +729,12 @@ pub(crate) mod stand_in {
             .then(|| float_at(style, BACKGROUND_COLOR + 12))
     }
 
+    /// A style's right padding in pixels at 100 % zoom, if it is set.
+    pub fn padding_right(style: &[u8]) -> Option<f32> {
+        (word_at(style, PADDING[1]) != NO_DEFINITE)
+            .then(|| float_at(style, PADDING[1] + 4) * ZOOM_REM)
+    }
+
     /// A style's left padding in pixels at 100 % zoom, if it is set.
     pub fn padding_left(style: &[u8]) -> Option<f32> {
         (word_at(style, PADDING[3]) != NO_DEFINITE)
@@ -836,6 +863,7 @@ mod tests {
             max_width: Some(Length::Fraction(0.8)),
             max_height: Some(Length::Fraction(0.9)),
             scroll_y: true,
+            scroll_x: false,
             clip: false,
             background: Some(color),
             border: Some(Border { width: 1.5, color }),
@@ -903,6 +931,18 @@ mod tests {
         for (at, value) in [(RADII[0], 8.0), (MARGIN[0], 2.0)] {
             assert_eq!((word(&style, at), float(&style, at + 4)), (0, value));
         }
+    }
+
+    #[test]
+    fn scroll_x_scrolls_sideways_only() {
+        let mut style = fresh();
+        let wanted = Style {
+            scroll_x: true,
+            ..Style::default()
+        };
+        // SAFETY: a stand-in `StyleRefinement`.
+        assert!(unsafe { write(style.0.as_mut_ptr(), &wanted) });
+        assert_eq!([style.0[OVERFLOW_X], style.0[OVERFLOW_Y]], [SCROLL, HIDDEN]);
     }
 
     #[test]

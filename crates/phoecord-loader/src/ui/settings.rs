@@ -264,7 +264,7 @@ fn row(src: &Source<'_>, m: &Manifest, is_package: bool) -> Row {
         name: m.name.clone(),
         description: m.description.clone(),
         byline,
-        enabled: src.config.is_enabled(&m.id),
+        enabled: src.config.switched_on(&m.id),
         crashed: src
             .crashed
             .get(&m.id)
@@ -566,12 +566,10 @@ pub fn with_engine_source<R>(
     })
 }
 
-/// The rights in `plugins/<id>/plugin.toml`; none when the file is missing or broken (the
+/// The rights the package `plugins/<id>` asks for; none when the file is missing or broken (the
 /// runtime refused such a package already).
 fn package_rights(plugins: &std::path::Path, id: &str) -> Vec<String> {
-    std::fs::read_to_string(plugins.join(id).join("plugin.toml"))
-        .ok()
-        .and_then(|t| phoecord_plugin_runtime::package::PackageManifest::parse(&t).ok())
+    phoecord_plugin_runtime::package::read_manifest(&plugins.join(id))
         .map(|m| m.rights)
         .unwrap_or_default()
 }
@@ -1313,10 +1311,10 @@ mod tests {
             ids
         };
         let were = running();
-        assert_eq!(were, ["message_logger", "no_track"]);
+        assert_eq!(were, ["global_badges", "message_logger", "no_track"]);
         engine_commit(&engine, &Edit::AllOff).unwrap();
         assert!(running().is_empty(), "stopped live");
-        assert_eq!(Config::load(&path).unwrap().turned_off().count(), 2);
+        assert_eq!(Config::load(&path).unwrap().turned_off().count(), 3);
         engine_commit(&engine, &Edit::BackOn).unwrap();
         assert_eq!(running(), were);
         assert_eq!(Config::load(&path).unwrap().turned_off().count(), 0);

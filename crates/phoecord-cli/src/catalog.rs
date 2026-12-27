@@ -126,10 +126,15 @@ fn confirm(l: &Localizer, c: &Candidate, author: &str, yes: bool) -> Result<bool
     std::io::stdout().flush()?;
     let mut line = String::new();
     std::io::stdin().lock().read_line(&mut line)?;
-    Ok(matches!(
+    Ok(is_yes(&line))
+}
+
+/// Whether an answer typed at a question is yes, in any of PhoeCord's languages.
+pub fn is_yes(line: &str) -> bool {
+    matches!(
         line.trim().to_lowercase().as_str(),
-        "y" | "yes" | "д" | "да" | "t" | "tak" | "s" | "sí" | "si" | "e" | "evet"
-    ))
+        "y" | "yes" | "д" | "да" | "t" | "tak" | "s" | "sí" | "si" | "e" | "evet" | "ya"
+    )
 }
 
 /// Commit a staged package after the user's yes.
@@ -167,9 +172,11 @@ fn finish(l: &Localizer, s: &Store, c: Candidate, author: &str, yes: bool) -> Re
 /// `phoecord install <id|url|path>`.
 pub fn install(paths: &Paths, l: &Localizer, target: &str, yes: bool) -> Result<()> {
     let s = store(paths);
+    let checking = l.t("plugin-check-first-js");
+    let verify = s.verifier(move || println!("{checking}"));
     if store::is_https(target) {
         println!("{}", l.t("cli-install-link-warning"));
-        let staged = store::download(target).and_then(|b| s.stage_zip(&b, &store::verify_package));
+        let staged = store::download(target).and_then(|b| s.stage_download(target, &b, &verify));
         return match staged {
             Ok(c) => finish(l, &s, c, "?", yes),
             Err(e) => fail(l, &e),
@@ -177,7 +184,7 @@ pub fn install(paths: &Paths, l: &Localizer, target: &str, yes: bool) -> Result<
     }
     if Path::new(target).exists() {
         println!("{}", l.t("cli-install-link-warning"));
-        return match s.stage_path(Path::new(target), &store::verify_package) {
+        return match s.stage_path(Path::new(target), &verify) {
             Ok(c) => finish(l, &s, c, "?", yes),
             Err(e) => fail(l, &e),
         };
@@ -186,7 +193,7 @@ pub fn install(paths: &Paths, l: &Localizer, target: &str, yes: bool) -> Result<
     let Some(entry) = index.find(target) else {
         return fail(l, &Error::NotInCatalog(target.to_string()));
     };
-    match catalog::stage_entry(&s, entry, &store::verify_package) {
+    match catalog::stage_entry(&s, entry, &verify) {
         Ok(c) => finish(l, &s, c, &entry.author, yes),
         Err(e) => fail(l, &e),
     }
@@ -195,6 +202,8 @@ pub fn install(paths: &Paths, l: &Localizer, target: &str, yes: bool) -> Result<
 /// `phoecord update [id]`: install the newer catalog version of what is installed from it.
 pub fn update(paths: &Paths, l: &Localizer, only: Option<&str>, yes: bool) -> Result<()> {
     let s = store(paths);
+    let checking = l.t("plugin-check-first-js");
+    let verify = s.verifier(move || println!("{checking}"));
     let index = load_index(l)?;
     let mut ups = index.updates(&s.list());
     if let Some(id) = only {
@@ -216,7 +225,7 @@ pub fn update(paths: &Paths, l: &Localizer, only: Option<&str>, yes: bool) -> Re
         let Some(entry) = index.find(&u.id) else {
             continue;
         };
-        match catalog::stage_entry(&s, entry, &store::verify_package) {
+        match catalog::stage_entry(&s, entry, &verify) {
             Ok(c) => finish(l, &s, c, &entry.author, yes)?,
             // One tampered or broken download must not hide the other updates' answer.
             Err(e) => eprintln!("{}", explain(l, &e)),
@@ -339,5 +348,13 @@ mod tests {
         remove(&paths, &l, "hello_wasm").unwrap();
         assert!(s.list().is_empty());
         assert!(remove(&paths, &l, "hello_wasm").is_err());
+    }
+
+    #[test]
+    fn is_yes_accepts_indonesian() {
+        assert!(is_yes("ya"));
+        assert!(is_yes("Ya\n"));
+        assert!(is_yes("y"));
+        assert!(!is_yes("tidak"));
     }
 }

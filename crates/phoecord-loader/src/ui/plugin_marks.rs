@@ -66,6 +66,19 @@ pub const SHIPPED: &[(&str, &str)] = &[
     ("mugcord_name_style", "1.5.10"),
     ("open_in_app", "1.5.10"),
     ("summaries", "1.5.10"),
+    ("wait_for_slot", "1.6.0"),
+    ("voice_time_machine", "1.6.0"),
+    ("split_large_messages", "1.6.0"),
+    ("formatting_bar", "1.6.0"),
+    ("horizontal_server_list", "1.6.0"),
+    ("staff_tags", "1.6.0"),
+    ("write_uppercase", "1.6.0"),
+    ("better_friend_list", "1.6.0"),
+    ("media_playback_speed", "1.6.0"),
+    ("collapsible_ui", "1.6.0"),
+    ("sticker_server_icons", "1.6.0"),
+    ("show_hidden_channels", "1.6.3"),
+    ("channel_tabs", "1.6.3"),
 ];
 
 /// The releases the "New" filter looks back over: the running one and the two before it.
@@ -76,7 +89,8 @@ const RECENT_RELEASES: usize = 3;
 const RELEASES: &[&str] = &[
     "1.2.0", "1.3.0", "1.3.1", "1.3.2", "1.3.3", "1.3.4", "1.3.5", "1.3.6", "1.3.7", "1.3.8",
     "1.3.9", "1.4.0", "1.4.1", "1.4.2", "1.4.3", "1.4.4", "1.5.0", "1.5.1", "1.5.2", "1.5.3",
-    "1.5.4", "1.5.5", "1.5.6", "1.5.7", "1.5.8", "1.5.9", "1.5.10",
+    "1.5.4", "1.5.5", "1.5.6", "1.5.7", "1.5.8", "1.5.9", "1.5.10", "1.5.11", "1.6.0", "1.6.1",
+    "1.6.2", "1.6.3", "1.6.4",
 ];
 
 fn parse(version: &str) -> Option<(u32, u32, u32)> {

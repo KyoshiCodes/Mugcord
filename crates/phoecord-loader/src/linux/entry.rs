@@ -46,6 +46,8 @@ extern "C" fn init() {
 }
 
 fn constructor() {
+    // Safe mode: before anything reads the config.
+    crate::safe_mode::enter_from_env();
     let exe = std::fs::read_link("/proc/self/exe").ok();
     let name = exe
         .as_deref()
@@ -126,6 +128,7 @@ fn worker(gate_only: bool, launched: Option<Launched>) {
              as everything else, not a separate early hook; a full start",
         );
     }
+    crate::ui::safe_mode::start(&log);
     crate::voice_flow::start(&log, false);
     if let Some(r) = analyze(&log, launched.as_ref()) {
         report_to_proxy(&log, &r);
@@ -229,6 +232,7 @@ fn analyze(log: &Logger, launched: Option<&Launched>) -> Option<Report> {
         }
         crate::hooks::element_ids::start(log, running.bias, len, v.file_version.clone());
         crate::hooks::element_rules::start(log, running.bias, len);
+        crate::hooks::icon_pack::start(log, running.bias);
     }
     // AlwaysTrust's checks, each located on its own.
     if !crate::hooks::skip::skipped("behaviour") {
@@ -492,10 +496,16 @@ fn install_ui(log: &Logger, scan: &crate::found::Scan<'_>, base: usize) -> bool 
             }
             if !views.is_empty() {
                 log.log(&format!("view wrap: on ({})", views.join(", ")));
+                if views.contains(&"server_list") {
+                    crate::hooks::server_row::installed(log);
+                    crate::hooks::server_row::report(log);
+                }
             }
             if views.contains(&"hover_bar") {
                 crate::hooks::toolbar::activate();
             }
+            #[cfg(target_arch = "x86_64")]
+            crate::hooks::collapsible_ui::widths_installed();
             // A plugin may open a window only once the root view's render is wrapped.
             if views.contains(&crate::found::View::App.signature()) {
                 crate::ui::modal::set_available(true);

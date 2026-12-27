@@ -1,6 +1,6 @@
 # Publishing a plugin
 
-Checked against code: `1714b943`, 2026-12-16 (the WIT, the nine rights, the host functions and the UI event names were compared with `wit/phoecord.wit`, `Right::ALL` and `UiEvent`; before: `24e0362`, 26.11.2026).
+Checked against code: `dd16f80cd`, 2026-12-26 (the WIT, the nine rights, the host functions and the UI event names were compared with `wit/phoecord.wit`, `Right::ALL` and `UiEvent`; before: `24e0362`, 26.11.2026).
 
 How a plugin is packaged, what goes into `plugin.toml`, how to version it, what the v1 freeze promises, and how users get it. Back to the [index](README.md).
 
@@ -18,13 +18,14 @@ my_plugin/
 ├── LICENSE                optional, kept (also LICENSE.md, LICENSE.txt)
 └── i18n/
     ├── en.ftl             optional: your strings, see Localization
-    └── ru.ftl             optional, also pl.ftl, es.ftl
+    └── ru.ftl             optional, also pl.ftl, es.ftl, tr.ftl, id.ftl
 ```
 
 - The folder name equals `id` (`plugins/<id>/`). Installing from a path or a zip names the folder for you.
 - In a zip, `plugin.toml` sits at the top or inside one folder. Entries that climb out of the archive (`..`) are refused.
 - **Only the files above are kept**; anything else in the zip or folder is ignored when PhoeCord installs it. A plugin cannot ship extra data files; it reads its settings with `setting` and keeps its own state with the `kv` and `data` rights.
 - Limits: the download and the unpacked package are each at most **32 MB** (a TypeScript component is about 12 MB); at most **16** `i18n/*.ftl` files, each at most **256 KiB**.
+- A plugin written as [one `.js` file](javascript.md) needs no zip: publish the file itself, its link must end in `.js`.
 - A zip for the catalog: `zip -r my_plugin.zip plugin.toml plugin.wasm README.md LICENSE i18n` (any zip tool will do). Try it with `phoecord install my_plugin.zip` before you publish it.
 
 ## `plugin.toml`

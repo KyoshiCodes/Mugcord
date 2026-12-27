@@ -230,6 +230,25 @@ fn the_system_badge_hooks_are_found_on_the_given_builds() {
     }
 }
 
+/// The animated background: the drawing of a frame, whose background argument the loader changes, is
+/// found on Discord 2.0.102170 and later for Windows.
+#[test]
+fn the_frame_drawing_is_found_on_the_given_builds() {
+    let Some(paths) = std::env::var_os("PHOECORD_PHOENIX_EXE") else {
+        eprintln!("PHOECORD_PHOENIX_EXE is not set: nothing to check");
+        return;
+    };
+    for path in std::env::split_paths(&paths) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let ix = Index::new(parsed.image(), Isa::X86_64 { win64: true });
+        let draw = phoecord_sigs::locate::frame_draw::frame_draw(&ix);
+        eprintln!("{name}: frame drawing {draw:x?}");
+        assert!(draw.is_ok(), "{name}: {draw:?}");
+    }
+}
+
 /// NoMosaic (2.4.15): the mosaic's item stride covers every field it reads of an item. On Stable
 /// 2.0.101652 the stride of another list (0x238) was taken for the items' (0x2d8), and Discord
 /// aborted when a message with several pictures was drawn. The values are printed
@@ -273,6 +292,41 @@ fn the_voice_join_is_found_on_the_given_builds() {
             !found.joins.is_empty() && found.joins.len() <= 4,
             "{name}: {found:x?}"
         );
+    }
+}
+
+/// PlatformIndicators' phone in every status: the avatar picks the kind of its mark once on each
+/// given build, and the patch rewrites the test of the status there with one store.
+#[test]
+fn the_phone_mark_patch_is_found_on_the_given_builds() {
+    let Some(paths) = std::env::var_os("PHOECORD_PHOENIX_EXE") else {
+        eprintln!("PHOECORD_PHOENIX_EXE is not set: nothing to check");
+        return;
+    };
+    for path in std::env::split_paths(&paths) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let ix = Index::new(parsed.image(), Isa::X86_64 { win64: true });
+        let patch = phoecord_sigs::locate::phone_mark::any_status(&ix)
+            .unwrap_or_else(|e| panic!("{name}: phone_mark: {e}"));
+        eprintln!("{name}: phone_mark at {:#x}: {patch:02x?}", patch.site);
+        assert!(patch.site % 64 + 4 <= 64, "{name}");
+        // The second avatar was read on 2.0.102170 only: older builds may not have it.
+        match phoecord_sigs::locate::phone_mark::any_status_view(&ix) {
+            Ok(view) => {
+                eprintln!("{name}: phone_mark_view at {:#x}: {view:02x?}", view.site);
+                assert!(view.site % 64 + 4 <= 64, "{name}");
+            }
+            Err(e) => eprintln!("{name}: phone_mark_view: {e}"),
+        }
+        match phoecord_sigs::locate::phone_mark::mark_shape(&ix) {
+            Ok(shape) => eprintln!("{name}: mark_shape at {shape:#x}"),
+            Err(e) => eprintln!("{name}: mark_shape: {e}"),
+        }
+        let rest = phoecord_sigs::locate::phone_mark::mark_at_rest(&ix)
+            .unwrap_or_else(|e| panic!("{name}: mark_at_rest: {e}"));
+        eprintln!("{name}: mark_at_rest at {rest:#x}");
     }
 }
 
@@ -431,6 +485,7 @@ fn the_member_nodes_have_their_icon_leaf_on_the_given_builds() {
             .unwrap_or_else(|| panic!("{name}: no node SVG leaf"));
         eprintln!("{name}: {svg:x?}");
         assert!(svg.color + 8 <= svg.size && svg.size <= 0x100, "{name}");
+        eprintln!("{name}: {:x?}", nodes.phones);
     }
 }
 
@@ -1054,6 +1109,111 @@ fn the_message_box_is_read_from_its_render_on_the_given_builds() {
         eprintln!("{name}: {found:x?}");
         if !found.bar {
             assert_eq!(message_box_drawn(&ix), Ok(found), "{name}");
+        }
+    }
+}
+
+/// A server folder's drawing function read from its menu's id, as on Canary 2.0.102209, where no
+/// code loads `rail-folder` any more: on every build that still loads it, both ids name the same
+/// one function.
+#[test]
+fn the_folder_menu_id_names_the_folder_renderer_on_the_given_builds() {
+    let builds = ["PHOECORD_PHOENIX_EXE", "PHOECORD_PHOENIX_ELF"].map(std::env::var_os);
+    for path in builds.iter().flatten().flat_map(std::env::split_paths) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let isa = parsed.desktop_isa().expect("desktop Phoenix build");
+        let ix = Index::new(parsed.image(), isa);
+        let loaders = |id: &[u8]| {
+            let sites = ix
+                .text(id)
+                .into_iter()
+                .flat_map(|at| ix.loads_of(at..at + 1))
+                .map(|(site, _)| site)
+                .collect::<Vec<_>>();
+            ix.funcs(sites)
+                .iter()
+                .map(|func| func.start)
+                .collect::<Vec<_>>()
+        };
+        let (folder, menu) = (loaders(b"rail-folder"), loaders(b"folder-menu"));
+        eprintln!("{name}: rail-folder {folder:x?}, folder-menu {menu:x?}");
+        assert_eq!(menu.len(), 1, "{name}");
+        if !folder.is_empty() {
+            assert_eq!(folder, menu, "{name}");
+        }
+        let item = phoecord_sigs::locate::rail::item(&ix).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert!(
+            ix.func(menu[0]).is_ok_and(|func| func.start == item
+                || func.callers().iter().all(|caller| caller.start == item)),
+            "{name}"
+        );
+    }
+}
+
+/// The open server's word pair and the VA scaler lookup's skip, as on Linux Canary 2.0.102216,
+/// where the rail is loaded again before a call and a failed lookup goes on through its own copy
+/// of the skip's way: one of each on every build given, the skip a `jne` made a jump.
+#[test]
+fn the_open_server_and_the_va_scaler_skip_are_one_place_on_the_given_builds() {
+    let Some(builds) = std::env::var_os("PHOECORD_PHOENIX_ELF") else {
+        return;
+    };
+    for path in std::env::split_paths(&builds) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let isa = parsed.desktop_isa().expect("desktop Phoenix build");
+        let ix = Index::new(parsed.image(), isa);
+        let open =
+            phoecord_sigs::locate::rail::open_server(&ix).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let skip =
+            phoecord_sigs::locate::video::va_scaler(&ix).unwrap_or_else(|e| panic!("{name}: {e}"));
+        eprintln!(
+            "{name}: open server {:#x} +{:#x}, VA scaler skip {:#x}",
+            open.item, open.field, skip.site
+        );
+        assert_eq!(open.field % 8, 0, "{name}");
+        assert!(
+            matches!(skip.shipped[..skip.len], [0x75] | [0x0F, 0x85]),
+            "{name}: {:x?}",
+            skip.shipped
+        );
+    }
+}
+
+/// MediaPlaybackSpeed: the video slider's and the voice message button's patches are found, none
+/// overlaps another, and each is a store the loader can write whole.
+#[test]
+fn the_playback_speed_controls_are_found_on_the_given_builds() {
+    use phoecord_sigs::locate::playback_speed::{ALLOWED_LEN, video, voice};
+    let builds = ["PHOECORD_PHOENIX_EXE", "PHOECORD_PHOENIX_ELF"].map(std::env::var_os);
+    for path in builds.iter().flatten().flat_map(std::env::split_paths) {
+        let name = path.display().to_string();
+        let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let parsed = BinaryFile::parse(&name, &data).unwrap_or_else(|e| panic!("{e}"));
+        let isa = parsed.desktop_isa().expect("desktop Phoenix build");
+        let ix = Index::new(parsed.image(), isa);
+        for (what, found) in [("video", video(&ix)), ("voice", voice(&ix))] {
+            let mut patches = found.unwrap_or_else(|why| panic!("{name}: {what}: {why}"));
+            patches.sort_by_key(|p| p.site);
+            for p in &patches {
+                eprintln!(
+                    "{name}: {what} {:#x} {:02x?} -> {:02x?}",
+                    p.site,
+                    &p.shipped[..p.len],
+                    &p.patched[..p.len]
+                );
+                assert!(matches!(p.len, 1 | 2 | 4) && p.site % p.len == 0, "{name}");
+            }
+            for pair in patches.windows(2) {
+                assert!(pair[0].site + pair[0].len <= pair[1].site, "{name}");
+            }
+            if what == "voice" {
+                let (first, last) = (patches[0].site, patches[patches.len() - 1].site);
+                assert!(last - first < 2 * ALLOWED_LEN + 0x18, "{name}");
+            }
         }
     }
 }

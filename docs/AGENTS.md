@@ -5,7 +5,7 @@ The single source of truth for how work is done here. [`CONTRIBUTING.md`](../CON
 ## First
 
 1. Read this file, [`CONTRIBUTING.md`](../CONTRIBUTING.md) and [`SECURITY.md`](../SECURITY.md).
-2. Working on a plan: read that plan's `AGENTS.md` (plugins, where most open tasks are: [`docs/phase-2-plugins/AGENTS.md`](phase-2-plugins/AGENTS.md); Phase 2: [`docs/phase-2/AGENTS.md`](phase-2/AGENTS.md); Phase 3: [`docs/phase-3/AGENTS.md`](phase-3/AGENTS.md); Phase 1 is closed) and the last 30 lines of its `ai/ledger.md`.
+2. Working on a task: read [`docs/phase-3/AGENTS.md`](phase-3/AGENTS.md) (it holds for Phases 4 and 5 too), and the last 30 lines of the ledger of the plan the task is in: [Phase 4](phase-4/README.md), where new tasks are made, [Phase 5](phase-5/README.md) (Android) or [Phase 3](phase-3/README.md). The other plans are closed.
 3. Looking for a file: [`docs/CODE_MAP.md`](CODE_MAP.md). Looking for how something works: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Living docs: always update
@@ -16,7 +16,7 @@ A change that leaves these documents wrong is not done. Update them in the same 
 |:---|:---|
 | Added, renamed, moved or removed a crate, module, file, config key or env variable | [`docs/CODE_MAP.md`](CODE_MAP.md) |
 | Anything users or plugin authors notice | [`docs/CHANGELOG.md`](CHANGELOG.md), "Unreleased" |
-| Finished a plan task | its status in the plan's `README.md` task table (the only place progress is tracked) |
+| Merged the code of a plan task | its status in the plan's `README.md` task table (the only place progress is tracked), closed in the same PR, with the counts above the table and in [`ROADMAP.md`](ROADMAP.md). **Code merged = task closed** (owner's ruling, 2026-12-25): a live check or a missing tester never keeps a task open |
 | The Plugin API, the runtime choice, how we reach Phoenix | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
 | A new secret, key or place where one is stored | the secrets table in [`docs/GOVERNANCE.md`](GOVERNANCE.md) (never the value) |
 | A new kind of breakage or a new diagnostic | [`docs/RUNBOOK.md`](RUNBOOK.md) |
@@ -34,13 +34,13 @@ A large document starts with a line `Checked against code: <sha>, <date>.` Whoev
 - One task per PR, and the whole task: a part of a task gets its own PR only when it unblocks another task (Phase 2 ruling, 2026-12-01). The PR template's checklist is part of the work, not decoration.
 - A new plan copies the shape of [`docs/phase-1/`](phase-1/): `README.md` (with the task table), `AGENTS.md`, `ai/spec.md`, `ai/plan.md`, `ai/ledger.md`.
 - An owner decision is never changed silently: a new `Ruling:` line plus the edit in the same commit. Format: [`docs/_template/ruling.md`](_template/ruling.md).
-- Language: all docs, comments, commit messages and PRs are **English**. User-facing strings of the app are localized (English source, full Russian translation, partial Polish, Spanish and Turkish; ARCHITECTURE.md, "Localization").
+- Language: all docs, comments, commit messages and PRs are **English**. User-facing strings of the app are localized (English source, full Russian translation, partial Polish, Spanish, Turkish and Indonesian; ARCHITECTURE.md, "Localization").
 
 ## Never
 
 - Commit Discord tokens, `ca.key`, `ca.pem`, traffic dumps, `.env` files, Discord client binaries or disassembly of them.
 - Remove or edit [`LICENSE`](../LICENSE), [`NOTICE`](../NOTICE) or the notices in [`LICENSES/`](../LICENSES/).
-- Use `unsafe` outside `crates/phoecord-loader`, or without a `// SAFETY:` comment.
+- Use `unsafe` outside the loaders (`crates/phoecord-loader`, `crates/phoecord-loader-android`) when there is a safe way, or without a `// SAFETY:` comment.
 - Write tests that touch the network or need a Discord token.
 - Change `crates/phoecord-core/src/plugin.rs` without a task that says so and the owner's review.
 - Adapt code from Vencord or a userplugin without the attribution header, or from code whose license is not GPL-3.0-compatible; see [`docs/PORTING_PLUGINS.md`](PORTING_PLUGINS.md) §0.

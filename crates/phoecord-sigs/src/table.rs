@@ -362,6 +362,8 @@ pub const LAYOUT_NAMES: &[&str] = &[
     "message author",
     "pending delete",
     "gif picker start",
+    "send limit",
+    "format bar",
     "attach button",
     "dm name",
     "voice row flags",
@@ -482,6 +484,14 @@ pub struct Layouts {
     /// (`locate::gif_picker_start`, `hooks::gif_picker_start`), the constructor as an RVA.
     #[serde(default = "not_decoded")]
     pub gif_picker_start: Found<locate::gif_picker_start::GifPickerStart>,
+    /// The check of a message's length in the message box, for SplitLargeMessages
+    /// (`locate::send_limit`, `hooks::send_limit`), as RVAs.
+    #[serde(default = "not_decoded")]
+    pub send_limit: Found<locate::send_limit::SendLimit>,
+    /// The bar over selected text in the message box, for FormattingBar (`locate::format_bar`,
+    /// `hooks::format_bar`), as RVAs.
+    #[serde(default = "not_decoded")]
+    pub format_bar: Found<locate::format_bar::FormatBar>,
     /// The search box's menu, for BetterSearch's filters in it (`locate::search_menu`,
     /// `hooks::search_menu`): its list, a row's drawing and its choice, as RVAs.
     #[serde(default = "not_decoded")]
@@ -624,6 +634,8 @@ impl Layouts {
             message_author: Err(why.to_owned()),
             pending_delete: Err(why.to_owned()),
             gif_picker_start: Err(why.to_owned()),
+            send_limit: Err(why.to_owned()),
+            format_bar: Err(why.to_owned()),
             search_menu: Err(why.to_owned()),
             attach_button: Err(why.to_owned()),
             codec_list: Err(why.to_owned()),
@@ -718,6 +730,18 @@ impl Layouts {
                     ..start
                 }
             }),
+            send_limit: locate::send_limit::send_limit(ix).map(|l| locate::send_limit::SendLimit {
+                limit: rva(l.limit),
+                compose: rva(l.compose),
+                expand: rva(l.expand),
+                sent: rva(l.sent),
+            }),
+            format_bar: locate::format_bar::format_bar(ix).map(|b| locate::format_bar::FormatBar {
+                list: rva(b.list),
+                label: rva(b.label),
+                active: rva(b.active),
+                wrap: rva(b.wrap),
+            }),
             search_menu: locate::search_menu::search_menu(ix).map(|m| {
                 locate::search_menu::SearchMenu {
                     rows: rva(m.rows),
@@ -789,8 +813,12 @@ impl Layouts {
                 self.menu_icon
                     .as_ref()
                     .map(|i| {
+                        let second = i
+                            .second
+                            .map(|at| format!(" and {at:#x}"))
+                            .unwrap_or_default();
                         format!(
-                            "field {:#x}, none {:#x}, {} names",
+                            "field {:#x}{second}, none {:#x}, {} names",
                             i.field,
                             i.none,
                             i.names.len()
@@ -922,6 +950,20 @@ impl Layouts {
                     .map_err(Clone::clone),
             ),
             (
+                "send limit",
+                self.send_limit
+                    .as_ref()
+                    .map(|v| format!("{v:x?}"))
+                    .map_err(Clone::clone),
+            ),
+            (
+                "format bar",
+                self.format_bar
+                    .as_ref()
+                    .map(|v| format!("{v:x?}"))
+                    .map_err(Clone::clone),
+            ),
+            (
                 "search menu",
                 self.search_menu
                     .as_ref()
@@ -1041,7 +1083,7 @@ fn check_message_menu_image() {
     }
     assert!(component, "Win64 GPUI component ABI not verified");
     let pair = (menu.channel_id_offset, menu.message_id_offset);
-    if size == 0x220 {
+    if matches!(size, 0x220 | 0x270) {
         assert_eq!(pair, (0x90, 0x98));
     }
     let push = has("message_menu_push");
@@ -1054,7 +1096,7 @@ fn check_message_menu_image() {
         "menu-check size={size:#x} push={push} build={build} grows={grows:?} icon={icon} row={row} text={text}"
     );
     assert!(
-        matches!(size, 0x210 | 0x218 | 0x220)
+        matches!(size, 0x210 | 0x218 | 0x220 | 0x270)
             && push
             && build
             && grows.is_some()
