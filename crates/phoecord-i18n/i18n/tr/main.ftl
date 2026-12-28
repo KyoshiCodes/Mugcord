@@ -343,6 +343,7 @@ plugin-desc-more_quick_reactions = Mesajın üzerine gelince çıkan çubukta en
 plugin-desc-spotify_tweaks = Sesli sohbette konuşurken Spotify çalmaya devam eder, sen boştayken etkinliği görünür kalır (Phoenix)
 plugin-desc-spotify_controls = Spotify'da çaldığın parçayı hesap panelinin üstünde gösterir (Phoenix)
 plugin-desc-unlocked_avatar_zoom = Avatar kırpma penceresinde daha fazla yakınlaştırır (Phoenix, yeniden başlatma gerekir)
+plugin-desc-mugcord_ai = NVIDIA NIM veya yerel OpenClaw ağ geçidi üzerinde Mugcord yapay zekâ ajanı, /mugcord ai ask ile sorulur
 
 # CLI: log
 cli-log-empty = henüz kayıt yok ({ $path })

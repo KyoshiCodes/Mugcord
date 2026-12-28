@@ -109,4 +109,10 @@ export const TOOLS: Record<string, Help> = {
     ru: "Ссылка на сайт, у которого есть своё приложение, открывается в этом приложении, а не в браузере: прокси переписывает ссылку, а клиент передаёт её системе.",
     tr: "Kendi uygulaması olan bir sitenin bağlantısı tarayıcı yerine o uygulamada açılır: proxy bağlantıyı yeniden yazar, istemci de onu sisteme verir.",
   },
+  MugcordAi: {
+    group: "tools",
+    en: "An AI assistant inside Discord, opened with `/mugcord ai ask <prompt>`. It answers from NVIDIA's hosted NIM API with your own key, or from a local OpenClaw gateway on this computer. `/mugcord ai status` shows the current model and provider. The other actions are `model`, `provider`, `endpoint`, `key`, `token`, `reset` and `status`.",
+    ru: "ИИ-помощник внутри Discord, открывается командой `/mugcord ai ask <prompt>`. Он отвечает через размещённый API NVIDIA NIM с вашим ключом или через локальный шлюз OpenClaw на этом компьютере. `/mugcord ai status` показывает текущую модель и провайдера. Другие действия: `model`, `provider`, `endpoint`, `key`, `token`, `reset` и `status`.",
+    tr: "Discord içinde bir yapay zekâ yardımcısı; `/mugcord ai ask <prompt>` komutuyla açılır. Kendi anahtarınla NVIDIA'nın barındırdığı NIM API'sinden ya da bu bilgisayardaki yerel OpenClaw ağ geçidinden yanıt verir. `/mugcord ai status` seçili modeli ve sağlayıcıyı gösterir. Diğer işlemler: `model`, `provider`, `endpoint`, `key`, `token`, `reset` ve `status`.",
+  },
 };
