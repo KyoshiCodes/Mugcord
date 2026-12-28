@@ -4,6 +4,7 @@
 
 use crate::store::{Error, Installed};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -121,13 +122,17 @@ impl Entry {
         if !link_ok || self.download.chars().any(char::is_whitespace) {
             return bad("download", "must be an https:// link without spaces");
         }
-        if self.sha256.len() != 64
+        let hex_digits = Sha256::output_size() * 2;
+        if self.sha256.len() != hex_digits
             || !self
                 .sha256
                 .bytes()
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         {
-            return bad("sha256", "must be 64 lower-case hex digits");
+            return bad(
+                "sha256",
+                &format!("must be {hex_digits} lower-case hex digits"),
+            );
         }
         let mut seen = HashSet::new();
         for r in &self.rights {

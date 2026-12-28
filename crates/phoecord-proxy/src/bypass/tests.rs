@@ -251,16 +251,43 @@ fn light(name: &str) -> Option<Step> {
     Some(Step::Light(name.into()))
 }
 
+/// Whether this system takes a connection's urgent byte out of the normal stream, as Discord's
+/// servers do. Windows as a receiver and some sandboxes keep it in the stream.
+fn takes_the_urgent_byte_out() -> bool {
+    use std::io::Read;
+    let Ok(listener) = std::net::TcpListener::bind("127.0.0.1:0") else {
+        return false;
+    };
+    let Ok(client) = std::net::TcpStream::connect(listener.local_addr().unwrap()) else {
+        return false;
+    };
+    let Ok((mut server, _)) = listener.accept() else {
+        return false;
+    };
+    let _ = socket2::SockRef::from(&client).send_out_of_band(b"ab");
+    server
+        .set_read_timeout(Some(Duration::from_millis(200)))
+        .ok();
+    let mut got = Vec::new();
+    let mut buf = [0u8; 2];
+    while got.len() < 2 {
+        match server.read(&mut buf) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => got.extend_from_slice(&buf[..n]),
+        }
+    }
+    got == b"a"
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn every_recipe_carries_discord() {
     let (root, tls) = certificate(&NAMES);
     let server = discord(tls, Mood::Well, "").await;
     let net = net(root, Some(server), Some(server));
     assert_eq!(net.check(How::default(), false).await, all(true));
+    let urgent_out = takes_the_urgent_byte_out();
     for recipe in RECIPES {
-        // Windows as the receiver does not always take the urgent byte out. Discord's servers do
-        // (`live`), and so does Linux here.
-        if recipe.name.ends_with("oob") && !cfg!(target_os = "linux") {
+        if recipe.name.ends_with("oob") && !urgent_out {
             continue;
         }
         let how = How {
@@ -663,9 +690,19 @@ async fn until(what: &str, mut is_so: impl FnMut() -> bool) {
     panic!("never: {what}");
 }
 
+struct UsesATestNetwork;
+
+impl Drop for UsesATestNetwork {
+    fn drop(&mut self) {
+        super::network::use_test_traits(None);
+    }
+}
+
 /// The only test that touches the process's one bypass.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn follows_the_config_while_it_runs() {
+    super::network::use_test_traits(Some(b"loopback".to_vec()));
+    let _network = UsesATestNetwork;
     use crate::config::{Config, Paths};
     let dir = std::env::temp_dir().join(format!("phoecord-bypass-drive-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

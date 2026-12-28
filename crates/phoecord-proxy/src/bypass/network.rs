@@ -1,15 +1,31 @@
 //! Which network this is: the traits [`super::memory::Memory::name_of`] hashes.
 
+#[cfg(test)]
+static TEST_TRAITS: std::sync::Mutex<Option<Vec<u8>>> = std::sync::Mutex::new(None);
+
+#[cfg(test)]
+pub(crate) fn use_test_traits(traits: Option<Vec<u8>>) {
+    *TEST_TRAITS.lock().unwrap() = traits;
+}
+
 /// What tells this network from others; `None` without a way to the internet. May take a moment:
 /// call it off the async threads.
 #[cfg(windows)]
 pub fn traits() -> Option<Vec<u8>> {
+    #[cfg(test)]
+    if let Some(traits) = TEST_TRAITS.lock().unwrap().clone() {
+        return Some(traits);
+    }
     super::win::network_traits()
 }
 
 /// The router's hardware address, from the kernel's tables.
 #[cfg(target_os = "linux")]
 pub fn traits() -> Option<Vec<u8>> {
+    #[cfg(test)]
+    if let Some(traits) = TEST_TRAITS.lock().unwrap().clone() {
+        return Some(traits);
+    }
     let routes = std::fs::read_to_string("/proc/net/route").ok()?;
     let neighbours = std::fs::read_to_string("/proc/net/arp").unwrap_or_default();
     linux(&routes, &neighbours)
@@ -43,6 +59,10 @@ fn linux(routes: &str, neighbours: &str) -> Option<Vec<u8>> {
 /// The router's hardware address, as macOS's own tools print it.
 #[cfg(target_os = "macos")]
 pub fn traits() -> Option<Vec<u8>> {
+    #[cfg(test)]
+    if let Some(traits) = TEST_TRAITS.lock().unwrap().clone() {
+        return Some(traits);
+    }
     let run = |program: &str, args: &[&str]| {
         let out = crate::process::command(program).args(args).output().ok()?;
         String::from_utf8(out.stdout).ok()
