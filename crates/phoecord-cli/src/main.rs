@@ -176,6 +176,25 @@ struct Launch {
     dry_run: bool,
 }
 
+/// What `mugcord start` (and opening `mugcord.exe` by double click) starts: the normal launch on
+/// the Phoenix channel, which checks for a Mugcord update and a newer Discord Phoenix build first.
+fn start_launch() -> Launch {
+    Launch {
+        command: Vec::new(),
+        channel: Some(phoecord_installer::Channel::Phoenix),
+        transport: None,
+        also_inject: Vec::new(),
+        gate_only: None,
+        safe: false,
+        start: Default::default(),
+        build: None,
+        release: None,
+        restart_client: None,
+        client: None,
+        dry_run: false,
+    }
+}
+
 /// The folder a launch's client was picked by (`--client`), passed to the client so Phoenix's own
 /// restart (`phoecord launch --channel phoenix --after-exit`) picks the same one again.
 const ENV_CLIENT: &str = "MUGCORD_CLIENT";
@@ -200,6 +219,9 @@ enum PluginsCmd {
 #[derive(Subcommand)]
 enum Cmd {
     Run,
+    /// Open Discord through Mugcord on the Phoenix channel, after checking for Mugcord and
+    /// Discord updates.
+    Start,
     Launch {
         #[arg(
             long,
@@ -461,9 +483,19 @@ fn main() {
         eprintln!("{}: {w}", l10n.t("cli-warning-prefix"));
     }
     let matches = help::localize(Cli::command(), &l10n).get_matches();
-    let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|e| e.exit());
+    let mut cli = Cli::from_arg_matches(&matches).unwrap_or_else(|e| e.exit());
+    // Opening `mugcord.exe` by double click (Windows) is the Mugcord app launcher, the same as
+    // `mugcord start`. PhoeCord Portable keeps its notice, and a terminal with no subcommand only
+    // prints what the program is.
+    if cli.cmd.is_none()
+        && phoecord_core::portable::current().is_none()
+        && (detach::opened_by_double_click() || detach::is_hidden_copy())
+    {
+        cli.cmd = Some(Cmd::Start);
+    }
     // Whether nobody sees what a failed start prints; asked before the command runs.
-    let unseen = matches!(cli.cmd, Some(Cmd::Run | Cmd::Launch { .. })) && detach::is_hidden_copy();
+    let unseen = matches!(cli.cmd, Some(Cmd::Run | Cmd::Launch { .. } | Cmd::Start))
+        && detach::is_hidden_copy();
     let background = matches!(cli.cmd, Some(Cmd::Run));
     let (config, log) = (paths.config.clone(), paths.data.join("mugcord.log"));
     if let Err(e) = dispatch(cli, paths, &resolved, &l10n) {
@@ -636,6 +668,23 @@ fn describe_error(e: &anyhow::Error, l10n: &Localizer) -> String {
     format!("{e:#}")
 }
 
+/// Runs a launch and closes its update splash however it ended.
+fn launch_with(
+    launch: Launch,
+    paths: Paths,
+    l10n: &Localizer,
+    lang_flag: Option<String>,
+) -> Result<()> {
+    let splash_paths = Paths {
+        config: paths.config.clone(),
+        data: paths.data.clone(),
+    };
+    let r = runtime()?.block_on(run(paths, Some(launch), l10n, lang_flag));
+    // However the launch ended (a client that did not start too), the update splash goes.
+    upgrade::splash_done(&splash_paths);
+    r
+}
+
 fn dispatch(cli: Cli, paths: Paths, resolved: &Resolved, l10n: &Localizer) -> Result<()> {
     // No subcommand: say what this is and start nothing. Autostart, shortcuts and the installer
     // window all pass `run` or `launch` explicitly, so this is only someone opening the program.
@@ -654,17 +703,20 @@ fn dispatch(cli: Cli, paths: Paths, resolved: &Resolved, l10n: &Localizer) -> Re
     };
     // A shortcut, autostart or double click gives `run` and `launch` a console window of their own:
     // they start again without one (`detach`).
-    if matches!(cmd, Cmd::Run | Cmd::Launch { .. } | Cmd::ResumeLaunch)
-        && detach::relaunch_hidden(&paths.data)
+    if matches!(
+        cmd,
+        Cmd::Run | Cmd::Launch { .. } | Cmd::Start | Cmd::ResumeLaunch
+    ) && detach::relaunch_hidden(&paths.data)
     {
         return Ok(());
     }
-    if matches!(cmd, Cmd::Run | Cmd::Launch { .. }) {
+    if matches!(cmd, Cmd::Run | Cmd::Launch { .. } | Cmd::Start) {
         timing::report_handover();
         timing::step("start (language, command line)");
     }
     match cmd {
         Cmd::Run => runtime()?.block_on(run(paths, None, l10n, lang_flag(resolved))),
+        Cmd::Start => launch_with(start_launch(), paths, l10n, lang_flag(resolved)),
         Cmd::Launch {
             command,
             channel,
@@ -707,14 +759,7 @@ fn dispatch(cli: Cli, paths: Paths, resolved: &Resolved, l10n: &Localizer) -> Re
                 client,
                 dry_run,
             };
-            let splash_paths = Paths {
-                config: paths.config.clone(),
-                data: paths.data.clone(),
-            };
-            let r = runtime()?.block_on(run(paths, Some(launch), l10n, lang_flag(resolved)));
-            // However the launch ended (a client that did not start too), the update splash goes.
-            upgrade::splash_done(&splash_paths);
-            r
+            launch_with(launch, paths, l10n, lang_flag(resolved))
         }
         Cmd::Setup {
             accept_terms,
