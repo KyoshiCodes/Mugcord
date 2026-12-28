@@ -201,6 +201,7 @@ impl Net {
             host: call.host.clone(),
             port: 443,
             path: call.path.clone(),
+            plain_http: false,
         };
         let r = self.run(to_method(call.method), url, headers, body, upstream)?;
         self.state
@@ -493,9 +494,14 @@ async fn request(
     mut headers: HeaderMap,
     body: Option<(Vec<u8>, String)>,
 ) -> Result<Raw> {
+    let host_header = if url.plain_http {
+        format!("{}:{}", url.host, url.port)
+    } else {
+        url.host.clone()
+    };
     headers.insert(
         header::HOST,
-        HeaderValue::from_str(&url.host).map_err(|e| anyhow!("{e}"))?,
+        HeaderValue::from_str(&host_header).map_err(|e| anyhow!("{e}"))?,
     );
     headers.insert(
         header::ACCEPT_ENCODING,
@@ -567,7 +573,7 @@ async fn open(
             egress::connect(upstream, &url.host, url.port)
                 .await
                 .with_context(|| format!("connecting to {}", url.host))?,
-            Some(tls_live),
+            (!url.plain_http).then_some(tls_live),
         ),
         Target::Test { addr, tls } => (
             tokio::net::TcpStream::connect(addr).await?.into(),
@@ -575,9 +581,9 @@ async fn open(
         ),
     };
     tcp.set_nodelay(true).ok();
-    let name = ServerName::try_from(url.host.clone()).map_err(|e| anyhow!("{e}"))?;
     match tls {
         Some(cfg) => {
+            let name = ServerName::try_from(url.host.clone()).map_err(|e| anyhow!("{e}"))?;
             let io = tokio_rustls::TlsConnector::from(cfg)
                 .connect(name, tcp)
                 .await?;

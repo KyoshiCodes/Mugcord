@@ -570,6 +570,8 @@ pub struct FetchUrl {
     pub port: u16,
     /// Path and query, starting with `/`.
     pub path: String,
+    /// True only for `http://127.0.0.1:<port>` (see [`parse_loopback_http_url`]).
+    pub plain_http: bool,
 }
 
 /// An `https://` URL on port 443, without credentials or a fragment.
@@ -607,12 +609,73 @@ pub fn parse_fetch_url(url: &str) -> Result<FetchUrl, String> {
         host: host.to_ascii_lowercase(),
         port,
         path,
+        plain_http: false,
     })
 }
 
-/// [`parse_fetch_url`], then the plugin's `fetch` list (`allowed`).
+/// The host a plugin must name in its `fetch` list to use [`parse_loopback_http_url`].
+pub const LOOPBACK_HTTP_HOST: &str = "127.0.0.1";
+
+/// A plain `http://127.0.0.1:<port>` URL, without credentials or a fragment. Only the loopback
+/// address and an explicit port are accepted; every other plain HTTP URL is refused. Used for a
+/// local service such as the OpenClaw gateway, and only when the plugin's `fetch` list names
+/// [`LOOPBACK_HTTP_HOST`].
+pub fn parse_loopback_http_url(url: &str) -> Result<FetchUrl, String> {
+    let rest = url
+        .strip_prefix("http://")
+        .ok_or("only https:// URLs are allowed")?;
+    if url.chars().any(|c| c.is_control() || c.is_whitespace()) || url.contains('\\') {
+        return Err("bad URL".into());
+    }
+    let (auth, path) = match rest.find(['/', '?', '#']) {
+        Some(i) => rest.split_at(i),
+        None => (rest, "/"),
+    };
+    if auth.contains('@') {
+        return Err("credentials in a URL are not allowed".into());
+    }
+    let (host, port) = auth
+        .rsplit_once(':')
+        .ok_or("a loopback http URL needs an explicit port")?;
+    if !host.eq_ignore_ascii_case(LOOPBACK_HTTP_HOST) {
+        return Err("plain http is allowed only to 127.0.0.1".into());
+    }
+    let port: u16 = port.parse().map_err(|_| "bad port")?;
+    if port == 0 {
+        return Err("bad port".into());
+    }
+    let path = path.split('#').next().unwrap_or("/");
+    let path = if path.starts_with('/') {
+        path.to_string()
+    } else {
+        format!("/{path}")
+    };
+    Ok(FetchUrl {
+        host: LOOPBACK_HTTP_HOST.to_string(),
+        port,
+        path,
+        plain_http: true,
+    })
+}
+
+/// [`parse_fetch_url`], or [`parse_loopback_http_url`] when the URL is `http://`.
+pub fn parse_fetch_url_or_loopback(url: &str) -> Result<FetchUrl, String> {
+    match parse_fetch_url(url) {
+        Ok(u) => Ok(u),
+        Err(https_err) => {
+            if url.starts_with("http://") {
+                parse_loopback_http_url(url)
+            } else {
+                Err(https_err)
+            }
+        }
+    }
+}
+
+/// [`parse_fetch_url`] (or a loopback `http://127.0.0.1:<port>` URL, which additionally needs
+/// `127.0.0.1` named in the plugin's `fetch` list), then the plugin's `fetch` list (`allowed`).
 pub fn fetch_target(allowed: &[String], url: &str) -> Result<FetchUrl, String> {
-    let url = parse_fetch_url(url)?;
+    let url = parse_fetch_url_or_loopback(url)?;
     if !allowed
         .iter()
         .any(|h| phoecord_core::plugin::fetch_host_matches(h, &url.host))
@@ -620,6 +683,11 @@ pub fn fetch_target(allowed: &[String], url: &str) -> Result<FetchUrl, String> {
         return Err(format!(
             "host {} is not in this plugin's `fetch` list",
             url.host
+        ));
+    }
+    if url.plain_http && !allowed.iter().any(|h| h == LOOPBACK_HTTP_HOST) {
+        return Err(format!(
+            "plain http needs {LOOPBACK_HTTP_HOST} named in this plugin's `fetch` list"
         ));
     }
     Ok(url)
@@ -827,6 +895,45 @@ mod tests {
             assert!(fetch_target(&list, bad).is_err(), "{bad}");
         }
         assert!(fetch_target(&[], "https://api.example.com/x").is_err());
+    }
+
+    #[test]
+    fn loopback_http_needs_127_0_0_1_in_the_fetch_list() {
+        let local = ["127.0.0.1".to_string()];
+        let u = fetch_target(&local, "http://127.0.0.1:18789/v1/chat/completions").unwrap();
+        assert_eq!(
+            (u.host.as_str(), u.port, u.path.as_str(), u.plain_http),
+            ("127.0.0.1", 18789, "/v1/chat/completions", true)
+        );
+        // Not listed for this plugin: refused.
+        assert!(fetch_target(&[], "http://127.0.0.1:18789/v1/chat/completions").is_err());
+        assert!(
+            fetch_target(
+                &["integrate.api.nvidia.com".to_string()],
+                "http://127.0.0.1:18789/v1/chat/completions"
+            )
+            .is_err()
+        );
+        // A wildcard that happens to match 127.0.0.1 is not enough for plain http.
+        assert!(fetch_target(&["*".to_string()], "http://127.0.0.1:18789/x").is_err());
+        // Plain http anywhere but loopback, and loopback without a port, are refused.
+        for bad in [
+            "http://127.0.0.2:18789/x",
+            "http://example.com:80/x",
+            "http://127.0.0.1/x",
+            "http://127.0.0.1:0/x",
+            "http://user@127.0.0.1:18789/x",
+            "http://127.0.0.1:18789/a b",
+            "https://127.0.0.1:18789/x",
+        ] {
+            assert!(
+                fetch_target(&local, bad).is_err(),
+                "{bad} should be refused"
+            );
+        }
+        // https still needs no plain-http grant.
+        let u = parse_fetch_url("https://x.com/").unwrap();
+        assert!(!u.plain_http);
     }
 
     #[test]

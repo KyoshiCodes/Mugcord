@@ -100,11 +100,13 @@ pub trait Network: Send + Sync {
 
 /// The plugin and host pairs a request may carry `Authorization: Bearer` to: the Spotify player's
 /// buttons call Spotify's API with the token Discord holds for the user (task 2.3.17), and the
-/// Mugcord AI plugin calls NVIDIA's hosted NIM API with the user's own `NVIDIA_API_KEY`. Every
-/// other plugin and host is refused.
+/// Mugcord AI plugin calls NVIDIA's hosted NIM API with the user's own `NVIDIA_API_KEY`, or a
+/// local OpenClaw gateway on `127.0.0.1` (plain HTTP loopback, only when the plugin's `fetch` list
+/// names `127.0.0.1`) with the gateway token. Every other plugin and host is refused.
 pub const BEARER_GRANTS: &[(&str, &str)] = &[
     ("spotify_controls", "api.spotify.com"),
     ("mugcord_ai", "integrate.api.nvidia.com"),
+    ("mugcord_ai", "127.0.0.1"),
 ];
 
 /// A transport without network access: every call fails with a clear error.
@@ -1047,7 +1049,7 @@ impl Host for ProxyHost<'_> {
         // `BEARER_GRANTS`. Everything else with an `Authorization` falls through to the refusal
         // in `net_rules::fetch_headers`.
         let is_auth = |n: &str| n.trim().eq_ignore_ascii_case("authorization");
-        let granted = crate::net_rules::parse_fetch_url(url).is_ok_and(|u| {
+        let granted = crate::net_rules::parse_fetch_url_or_loopback(url).is_ok_and(|u| {
             BEARER_GRANTS
                 .iter()
                 .any(|(p, h)| *p == self.plugin && u.host.eq_ignore_ascii_case(h))
@@ -1616,6 +1618,7 @@ fetch_hosts = [\"LB.example.org \", \"*.evil.com\",              \"https://x.org
             "api.spotify.com".into(),
             "example.org".into(),
             "integrate.api.nvidia.com".into(),
+            "127.0.0.1".into(),
         ]);
         let got = h.fetch_with(
             "GET",
@@ -1659,6 +1662,18 @@ fetch_hosts = [\"LB.example.org \", \"*.evil.com\",              \"https://x.org
         // The NVIDIA plugin's grant does not extend to another host.
         let (_, seen) = fetch_as("mugcord_ai", "https://example.org/x", "Bearer nvapi-test");
         assert_eq!(seen, ["plain https://example.org/x 2"]);
+        // Its OpenClaw grant reaches a loopback gateway only, and only for this plugin.
+        let local = "http://127.0.0.1:18789/v1/chat/completions";
+        let (got, seen) = fetch_as("mugcord_ai", local, "Bearer oc-token");
+        assert!(got.is_ok());
+        assert_eq!(seen, [format!("bearer GET {local} oc-token 1")]);
+        let (_, seen) = fetch_as("spotify_controls", local, "Bearer oc-token");
+        assert_eq!(seen, [format!("plain {local} 2")]);
+        let (_, seen) = fetch_as("other", local, "Bearer oc-token");
+        assert_eq!(seen, [format!("plain {local} 2")]);
+        // Another loopback address is not granted.
+        let (_, seen) = fetch_as("mugcord_ai", "http://127.0.0.2:18789/x", "Bearer oc-token");
+        assert_eq!(seen, ["plain http://127.0.0.2:18789/x 2"]);
     }
 
     #[test]
