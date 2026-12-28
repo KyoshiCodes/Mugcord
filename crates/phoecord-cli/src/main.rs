@@ -3236,6 +3236,16 @@ mod tests {
     }
 
     #[test]
+    fn start_is_the_phoenix_launcher() {
+        let parsed = Cli::try_parse_from(["mugcord", "start"]).unwrap();
+        assert!(matches!(parsed.cmd, Some(Cmd::Start)));
+        let launch = start_launch();
+        assert_eq!(launch.channel, Some(phoecord_installer::Channel::Phoenix));
+        assert!(launch.command.is_empty());
+        assert!(!launch.safe && !launch.dry_run);
+    }
+
+    #[test]
     fn transport_is_a_launch_flag_and_not_for_an_explicit_command() {
         let parsed = |args: &[&str]| {
             Cli::try_parse_from(args).map(|c| match c.cmd {
