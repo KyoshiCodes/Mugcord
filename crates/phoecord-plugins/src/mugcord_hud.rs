@@ -17,6 +17,16 @@ const PLUGIN_ID: &str = "mugcord_hud";
 const THEME: &str = "jarvis";
 /// The same theme compiled in, for an install whose themes folder was never seeded.
 const BUILTIN_THEME: &str = include_str!("../../../themes/jarvis.toml");
+const BUILTIN_MUG_THEME: &str = include_str!("../../../themes/mug.toml");
+
+/// Text of a theme compiled into the plugin, by name (any case).
+pub(crate) fn builtin_theme(name: &str) -> Option<&'static str> {
+    match name.to_ascii_lowercase().as_str() {
+        "jarvis" => Some(BUILTIN_THEME),
+        "mug" => Some(BUILTIN_MUG_THEME),
+        _ => None,
+    }
+}
 const KV_ACTIVE: &str = "active";
 const KV_HAD_THEME: &str = "had_theme";
 const KV_THEME: &str = "theme_before";
@@ -75,6 +85,11 @@ impl MugcordPaths {
         self.config.with_file_name("effects-preset.txt")
     }
 
+    /// The preset that was active before `/mugcord hud on`, so a theme switch can restore it.
+    pub fn preset_before_file(&self) -> PathBuf {
+        self.config.with_file_name("effects-preset-before-hud.txt")
+    }
+
     fn shipped_theme(&self) -> PathBuf {
         self.themes_dir().join(format!("{THEME}.toml"))
     }
@@ -123,11 +138,8 @@ pub fn hud_is_on(paths: &MugcordPaths) -> bool {
     std::fs::read_to_string(paths.active_theme()).is_ok_and(|active| active == shipped_theme(paths))
 }
 
-fn write_file(path: &Path, text: &str) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::write(path, text)
+pub(crate) fn write_file(path: &Path, text: &str) -> std::io::Result<()> {
+    crate::mugcord_effects::write_atomic(path, text)
 }
 
 pub fn hud_on(paths: &MugcordPaths, host: &mut dyn Host) -> Result<(), String> {
@@ -147,6 +159,7 @@ pub fn hud_on(paths: &MugcordPaths, host: &mut dyn Host) -> Result<(), String> {
         .unwrap_or_else(|| Season::Off.as_str().to_string());
     write_file(&active, &theme)
         .and_then(|()| write_preset_file(&preset_file, Season::Jarvis.as_str()))
+        .and_then(|()| write_preset_file(&paths.preset_before_file(), &before_preset))
         .map_err(|e| host.t("mugcord_hud-write-failed", &[("error", &e.to_string())]))?;
     host.kv_set(KV_ACTIVE, Val::Bool(true));
     host.kv_set(KV_HAD_THEME, Val::Bool(before_theme.is_some()));
@@ -176,6 +189,7 @@ pub fn hud_off(paths: &MugcordPaths, host: &mut dyn Host) -> Result<(), String> 
         };
         write_preset_file(&paths.preset_file(), &old_preset)
             .map_err(|e| host.t("mugcord_hud-write-failed", &[("error", &e.to_string())]))?;
+        let _ = std::fs::remove_file(paths.preset_before_file());
         host.kv_set(KV_ACTIVE, Val::Bool(false));
         host.kv_set(KV_HAD_THEME, Val::Bool(false));
         host.kv_set(KV_THEME, Val::Null);

@@ -63,10 +63,24 @@ pub fn write_synced_preset(season: Season) {
 /// Writes one preset name to the cross-process file (creating its folder); used live by the
 /// overlay poll and by `/mugcord hud`.
 pub fn write_preset_file(path: &std::path::Path, preset: &str) -> std::io::Result<()> {
+    write_atomic(path, preset)
+}
+
+/// Replaces `path` in one step: a sibling temp file renamed over the target, so the overlay's
+/// mtime poll and the loader's theme watcher never read a half-written file.
+pub(crate) fn write_atomic(path: &std::path::Path, text: &str) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    std::fs::write(path, preset)
+    let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+    std::fs::write(&tmp, text)?;
+    match std::fs::rename(&tmp, path) {
+        Ok(()) => Ok(()),
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            Err(e)
+        }
+    }
 }
 
 /// The new file first, then the pre-rebrand `phoecord` one for a profile not migrated yet.
@@ -190,6 +204,67 @@ impl Season {
     pub fn accumulates_on_panels(self) -> bool {
         matches!(self, Season::Winter | Season::Christmas | Season::Blizzard)
     }
+}
+
+/// Seconds the Jarvis hologram activation sequence plays when the HUD comes online.
+pub const JARVIS_ACTIVATION_SECS: f32 = 3.4;
+
+/// The boot lines the Jarvis hologram types out during activation, in order.
+pub const JARVIS_BOOT_LINES: [&str; 4] = [
+    "MUGCOD // J.A.R.V.I.S. MK II",
+    "ARC REACTOR ......... ONLINE",
+    "HOLOGRAPHIC FIELD ... LOCKED",
+    "NEURAL LINK .......... 100%",
+];
+
+fn ease_out(x: f32) -> f32 {
+    let x = x.clamp(0.0, 1.0);
+    1.0 - (1.0 - x) * (1.0 - x) * (1.0 - x)
+}
+
+/// 0 at the moment the Jarvis HUD switches on, rising to 1 once activation has settled.
+pub fn jarvis_activation(elapsed_secs: f32) -> f32 {
+    (elapsed_secs / JARVIS_ACTIVATION_SECS).clamp(0.0, 1.0)
+}
+
+/// Corner brackets grow from 0 to their full length between 0.25 s and 1.25 s.
+pub fn jarvis_bracket_reveal(elapsed_secs: f32) -> f32 {
+    ease_out((elapsed_secs - 0.25) / 1.0)
+}
+
+/// Boot lines revealed so far: line `i` starts at 0.9 s + `i` * 0.34 s.
+pub fn jarvis_boot_lines(elapsed_secs: f32) -> usize {
+    let t = elapsed_secs - 0.9;
+    if t < 0.0 {
+        0
+    } else {
+        ((t / 0.34).floor() as usize + 1).min(JARVIS_BOOT_LINES.len())
+    }
+}
+
+/// Characters of boot line `line` typed out so far (28 a second from its start time).
+pub fn jarvis_typed_chars(elapsed_secs: f32, line: usize) -> usize {
+    let start = 0.9 + line as f32 * 0.34;
+    let total = JARVIS_BOOT_LINES.get(line).map_or(0, |l| l.len());
+    if elapsed_secs <= start {
+        0
+    } else {
+        (((elapsed_secs - start) * 28.0) as usize).min(total)
+    }
+}
+
+/// Opacity (0..=1) of the boot readout: fades in from 0.9 s, out from 2.9 s to 3.4 s.
+pub fn jarvis_boot_alpha(elapsed_secs: f32) -> f32 {
+    let fade_in = ((elapsed_secs - 0.9) / 0.25).clamp(0.0, 1.0);
+    let fade_out = ((JARVIS_ACTIVATION_SECS - elapsed_secs) / 0.5).clamp(0.0, 1.0);
+    fade_in.min(fade_out)
+}
+
+/// Opacity (0..=1) of the centre reticle: opens at 0.15 s, closes between 1.15 s and 1.6 s.
+pub fn jarvis_reticle_alpha(elapsed_secs: f32) -> f32 {
+    let fade_in = ((elapsed_secs - 0.15) / 0.2).clamp(0.0, 1.0);
+    let fade_out = ((1.6 - elapsed_secs) / 0.45).clamp(0.0, 1.0);
+    fade_in.min(fade_out)
 }
 
 /// Current calendar month (1..=12) in the local timezone, falling back to UTC.
@@ -772,5 +847,55 @@ mod tests {
             "paused like the rest when unfocused"
         );
         assert_eq!(st.burst_sparks[0].alpha, alpha);
+    }
+
+    #[test]
+    fn jarvis_activation_timeline_runs_through_its_phases() {
+        assert_eq!(jarvis_activation(0.0), 0.0);
+        assert_eq!(jarvis_activation(JARVIS_ACTIVATION_SECS), 1.0);
+        assert_eq!(jarvis_activation(99.0), 1.0);
+
+        assert_eq!(jarvis_bracket_reveal(0.0), 0.0);
+        assert_eq!(jarvis_bracket_reveal(0.25), 0.0);
+        assert_eq!(jarvis_bracket_reveal(1.25), 1.0);
+        let mid = jarvis_bracket_reveal(0.75);
+        assert!(mid > 0.5 && mid < 1.0, "eased in the middle: {mid}");
+
+        assert_eq!(jarvis_boot_lines(0.0), 0);
+        assert_eq!(jarvis_boot_lines(0.89), 0);
+        assert_eq!(jarvis_boot_lines(0.9), 1);
+        assert_eq!(jarvis_boot_lines(2.0), JARVIS_BOOT_LINES.len());
+        assert_eq!(jarvis_boot_lines(99.0), JARVIS_BOOT_LINES.len());
+
+        assert_eq!(jarvis_typed_chars(0.5, 0), 0);
+        assert_eq!(jarvis_typed_chars(0.9, 0), 0);
+        assert!(jarvis_typed_chars(1.0, 0) > 0);
+        assert_eq!(jarvis_typed_chars(10.0, 0), JARVIS_BOOT_LINES[0].len());
+        assert_eq!(jarvis_typed_chars(10.0, 99), 0);
+
+        assert_eq!(jarvis_boot_alpha(0.0), 0.0);
+        assert_eq!(jarvis_boot_alpha(1.5), 1.0);
+        assert_eq!(jarvis_boot_alpha(JARVIS_ACTIVATION_SECS), 0.0);
+
+        assert_eq!(jarvis_reticle_alpha(0.0), 0.0);
+        assert_eq!(jarvis_reticle_alpha(0.6), 1.0);
+        assert_eq!(jarvis_reticle_alpha(2.0), 0.0);
+    }
+
+    #[test]
+    fn atomic_write_replaces_the_file_without_leaving_a_temp() {
+        let dir = std::env::temp_dir().join(format!("mugcord-preset-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("effects-preset.txt");
+        write_preset_file(&path, "off").unwrap();
+        write_preset_file(&path, "jarvis").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "jarvis");
+        let leftovers: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.path() != path)
+            .collect();
+        assert!(leftovers.is_empty(), "no temp files left: {leftovers:?}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

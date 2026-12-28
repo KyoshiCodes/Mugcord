@@ -29,6 +29,26 @@ the window. With the `mugcord_hud` plugin on, `/mugcord hud on` switches both at
 | Square boxes, the bottom-right corner cut | `#root::box { border-radius: 0 }` squares buttons, inputs, menus, popouts, badges; channel, DM and member rows, messages, embeds and the chat bar get a 10px bottom-right corner |
 | Thin cyan scrollbars | `scrollbar-*` tokens: cyan thumb at 50%, no track |
 
+## Hologram activation (effects overlay)
+
+With the `jarvis` effects preset (set by `/mugcord hud on` or `/mugcord theme jarvis`), the
+transparent overlay plays a 3.4-second hologram power-on whenever the preset switches on:
+
+| Time | What appears |
+|:---|:---|
+| 0.0–0.55 s | A cyan power-on beam expands from the centre of the window |
+| 0.25–1.25 s | Gold/cyan corner brackets unfold outward from the corners, with a glow and a tip dot |
+| 0.55–3.4 s | Centre reticle: two rings, 24 rotating ticks, crosshairs and a pulsing core |
+| 0.9–2.6 s | Boot readout types out line by line (`MUGCOD // J.A.R.V.I.S. MK II`, `ARC REACTOR ......... ONLINE`, `HOLOGRAPHIC FIELD ... LOCKED`, `NEURAL LINK .......... 100%`) with a progress bar and percentage |
+| 2.7–3.4 s | A closing sweep hands over to the idle HUD |
+
+After activation the overlay settles into: edge ruler ticks along all four sides, gold
+side markers, a slow scan sweep (11-second loop), a UTC clock with `J.A.R.V.I.S. // ONLINE`
+at the top left, and an arc-reactor dial (rotating gold outer ring, counter-rotating cyan
+inner ring, pulsing core, `ARC REACTOR 98%` / `SYS OK  LINK 12MS`) at the bottom right.
+The overlay follows Discord's main window if it is recreated (for example after a renderer
+reload). The activation plays again each time the preset comes back on.
+
 ## Different, and why
 
 | A HUD would need | Here | Why |

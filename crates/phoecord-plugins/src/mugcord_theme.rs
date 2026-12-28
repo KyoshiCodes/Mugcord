@@ -12,12 +12,16 @@ use std::path::PathBuf;
 
 const PLUGIN_ID: &str = "mugcord_theme";
 
-/// Theme file stems in `<data>/themes`, sorted; damaged or non-theme files are skipped.
+/// Built-in themes compiled into the plugin, so `/mugcord theme jarvis` works even when the
+/// themes folder was never seeded.
+const BUILTIN_NAMES: [&str; 2] = ["jarvis", "mug"];
+
+/// Theme file stems in `<data>/themes` plus the built-in themes, sorted; damaged or non-theme
+/// files are skipped.
 pub fn installed(paths: &MugcordPaths) -> Vec<String> {
-    let Ok(dir) = std::fs::read_dir(paths.themes_dir()) else {
-        return Vec::new();
-    };
-    let mut names: Vec<String> = dir
+    let mut names: Vec<String> = std::fs::read_dir(paths.themes_dir())
+        .into_iter()
+        .flatten()
         .filter_map(|e| e.ok())
         .filter_map(|e| {
             let path = e.path();
@@ -28,8 +32,22 @@ pub fn installed(paths: &MugcordPaths) -> Vec<String> {
             .then_some(stem)
         })
         .collect();
+    for builtin in BUILTIN_NAMES {
+        if !names.iter().any(|n| n == builtin) {
+            names.push(builtin.to_string());
+        }
+    }
     names.sort();
     names
+}
+
+/// The installed name matching `wanted`, exact first and then ignoring ASCII case.
+fn resolve_name<'a>(names: &'a [String], wanted: &str) -> Option<&'a str> {
+    names
+        .iter()
+        .find(|n| n.as_str() == wanted)
+        .or_else(|| names.iter().find(|n| n.eq_ignore_ascii_case(wanted)))
+        .map(String::as_str)
 }
 
 /// A theme name is one file stem under the themes folder: letters, digits, `-`, `_`.
@@ -44,16 +62,47 @@ fn theme_file(paths: &MugcordPaths, name: &str) -> PathBuf {
     paths.themes_dir().join(format!("{name}.toml"))
 }
 
-/// Copies the installed theme `name` over the active `theme.toml`. Returns the theme names
-/// for an error message when the theme does not exist.
+/// Copies the installed theme `name` (any case) over the active `theme.toml` in one step, and
+/// keeps the Jarvis effects overlay in step with it. Falls back to the built-in text when the
+/// theme file is missing from the folder.
 pub fn apply(paths: &MugcordPaths, name: &str) -> Result<(), std::io::Error> {
-    let source = theme_file(paths, name);
-    let text = std::fs::read_to_string(&source)?;
-    let active = paths.active_theme();
-    if let Some(parent) = active.parent() {
-        std::fs::create_dir_all(parent)?;
+    let names = installed(paths);
+    let canonical = resolve_name(&names, name).unwrap_or(name);
+    let text = match std::fs::read_to_string(theme_file(paths, canonical)) {
+        Ok(text) => text,
+        Err(e) => match crate::mugcord_hud::builtin_theme(canonical) {
+            Some(text) => text.to_string(),
+            None => return Err(e),
+        },
+    };
+    crate::mugcord_hud::write_file(&paths.active_theme(), &text)?;
+    sync_preset(paths, canonical)
+}
+
+/// `jarvis` turns the hologram overlay on; any other theme puts back the preset that was active
+/// before `/mugcord hud on` (or `off`), so switching themes no longer leaves the HUD behind.
+fn sync_preset(paths: &MugcordPaths, name: &str) -> Result<(), std::io::Error> {
+    use crate::mugcord_effects::{Season, write_preset_file};
+    let preset_file = paths.preset_file();
+    if name.eq_ignore_ascii_case("jarvis") {
+        return write_preset_file(&preset_file, Season::Jarvis.as_str());
     }
-    std::fs::write(active, text)
+    let current = std::fs::read_to_string(&preset_file)
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    if current != Season::Jarvis.as_str() {
+        return Ok(());
+    }
+    let before_file = paths.preset_before_file();
+    let before = std::fs::read_to_string(&before_file)
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| Season::Off.as_str().to_string());
+    write_preset_file(&preset_file, &before)?;
+    let _ = std::fs::remove_file(before_file);
+    Ok(())
 }
 
 fn run(host: &mut dyn Host, args: &Args) -> String {
@@ -74,14 +123,14 @@ fn run_with(paths: &MugcordPaths, host: &mut dyn Host, args: &Args) -> String {
     if !valid_name(name) {
         return host.t("mugcord_theme-bad-name", &[("name", name)]);
     }
-    if !names.iter().any(|n| n == name) {
+    let Some(chosen) = resolve_name(&names, name) else {
         return host.t(
             "mugcord_theme-missing",
             &[("name", name), ("names", &listed)],
         );
-    }
-    match apply(paths, name) {
-        Ok(()) => host.t("mugcord_theme-set", &[("name", name)]),
+    };
+    match apply(paths, chosen) {
+        Ok(()) => host.t("mugcord_theme-set", &[("name", chosen)]),
         Err(e) => host.t("mugcord_theme-write-failed", &[("error", &e.to_string())]),
     }
 }
@@ -201,6 +250,65 @@ mod tests {
             "[theme]\nid = \"mug\"\n"
         );
         assert!(apply(&paths, "missing").is_err());
+    }
+
+    #[test]
+    fn accepts_theme_names_in_any_case_and_uses_builtins_when_the_folder_is_empty() {
+        let (_dir, paths) = setup();
+        std::fs::remove_dir_all(paths.themes_dir()).unwrap();
+        assert_eq!(installed(&paths), vec!["jarvis", "mug"]);
+        let mut host = Rec::default();
+        let set = run_with(
+            &paths,
+            &mut host,
+            &Args {
+                options: vec![("name".into(), "Jarvis".into())],
+            },
+        );
+        assert_eq!(set, "Theme jarvis applied");
+        assert!(
+            std::fs::read_to_string(paths.active_theme())
+                .unwrap()
+                .contains("Jarvis HUD")
+        );
+        let upper = run_with(
+            &paths,
+            &mut host,
+            &Args {
+                options: vec![("name".into(), "MUG".into())],
+            },
+        );
+        assert_eq!(upper, "Theme mug applied");
+    }
+
+    #[test]
+    fn switching_themes_keeps_the_jarvis_hud_in_step() {
+        let (_dir, paths) = setup();
+        crate::mugcord_effects::write_preset_file(&paths.preset_before_file(), "kyoshi").unwrap();
+        apply(&paths, "jarvis").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(paths.preset_file()).unwrap(),
+            "jarvis"
+        );
+        apply(&paths, "mug").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(paths.preset_file()).unwrap(),
+            "kyoshi"
+        );
+        assert!(!paths.preset_before_file().exists());
+        apply(&paths, "mug").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(paths.preset_file()).unwrap(),
+            "kyoshi"
+        );
+    }
+
+    #[test]
+    fn switching_away_from_jarvis_without_a_saved_preset_turns_the_overlay_off() {
+        let (_dir, paths) = setup();
+        apply(&paths, "jarvis").unwrap();
+        apply(&paths, "mug").unwrap();
+        assert_eq!(std::fs::read_to_string(paths.preset_file()).unwrap(), "off");
     }
 
     #[test]
