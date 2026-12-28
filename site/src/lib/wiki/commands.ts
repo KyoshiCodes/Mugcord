@@ -11,7 +11,7 @@ import type { T, TPage, TSection } from "./types.ts";
 /** The terminal commands by topic: how each is typed, and the app's own text about it. */
 export const CLI: { id: string; title: T; rows: [use: string, key: string][] }[] = [
   { id: "cli-setup", title: ["Set up and start", "Установка и запуск", "Kurma ve başlatma"], rows: [
-    ["setup", "cmd-setup"], ["launch", "cmd-launch"], ["run", "cmd-run"], ["stop", "cmd-stop"], ["uninstall", "cmd-uninstall"],
+    ["setup", "cmd-setup"], ["launch", "cmd-launch"], ["start", "cmd-start"], ["run", "cmd-run"], ["stop", "cmd-stop"], ["uninstall", "cmd-uninstall"],
     ["upgrade", "cmd-upgrade"], ["autostart discord on|off", "cmd-autostart-discord"], ["safe-mode on|off", "cmd-safe-mode"],
     ["trust", "cmd-trust"], ["untrust", "cmd-untrust"], ["paths", "cmd-paths"], ["selftest", "cmd-selftest"], ["phoenix install", "cmd-phoenix-install"],
   ] },
