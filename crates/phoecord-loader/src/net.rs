@@ -310,9 +310,15 @@ impl LoaderNet {
         let target = net_rules::fetch_target(allowed, url)?;
         let headers = net_rules::fetch_headers_bearer(headers, bearer)?;
         let json = net_rules::encode_body(body)?;
+        let addr = match &self.target {
+            Target::Live if target.plain_http => {
+                format!("http://{}:{}{}", target.host, target.port, target.path)
+            }
+            _ => self.url(&target.host, &target.path),
+        };
         let (status, h, b) = self.run(
             method,
-            &self.url(&target.host, &target.path),
+            &addr,
             headers,
             json.map(|b| (b, "application/json".to_string())),
         )?;
