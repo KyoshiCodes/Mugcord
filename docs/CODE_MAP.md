@@ -478,7 +478,7 @@ The transport boundary (task 1.1.12): everything between "an event arrived" and 
 | `src/mugcord_effects.rs` | MugcordEffects: bounded seasonal, weather and disaster ambient effects engine with presets | Capped at 64 particles and 30 FPS |
 | `src/mugcord_hud.rs` | MugcordHud: `/mugcord hud [on\|off]` switches the Jarvis HUD theme (`jarvis.toml` → `theme.toml`) and the `jarvis` effects preset together, restoring the previous ones on `off` | Local files only; plugin off by default |
 | `src/mugcord_theme.rs` | MugcordTheme: `/mugcord theme [name]` lists the installed themes and copies the named one from `<data>/themes` over the active `theme.toml` | Names limited to letters, digits, `-`, `_`; plugin off by default |
-| `src/mugcord_name_style.rs` | MugcordNameStyle: client-side username colour, gradient, pattern and icon glyph flair | Zero network calls; local only |
+| `src/mugcord_name_style.rs` | MugcordNameStyle: client-side username colour, gradient and pattern flair, self-only by default (icon choice kept in config; no glyph drawn) | Zero network calls; local only |
 | `src/open_in_app.rs` | OpenInApp: opens Spotify, Steam, Epic Games, Tidal and Apple Music links in their apps (Vencord, GPL-3.0-or-later) | Off by default |
 | `src/summaries.rs` | Summaries: local topic-window conversation summaries (inspired by Vencord, GPL-3.0-or-later) | Local only; bounded memory |
 

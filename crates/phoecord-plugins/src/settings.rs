@@ -1812,7 +1812,7 @@ pub fn specs(id: &str) -> Vec<SettingSpec> {
                     .iter()
                     .map(|s| Val::Str((*s).into()))
                     .collect(),
-                Val::Str("war-fan".into()),
+                Val::Str("none".into()),
                 "setting-mns-icon",
             ),
             SettingSpec::new(

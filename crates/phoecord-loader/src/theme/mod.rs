@@ -712,12 +712,22 @@ impl Theme {
             image: Some(Picture::File(file)),
             ..
         }) = &mut theme.background
-            && let Some(themes) = themes
             && !file.is_file()
-            && let Some(name) = path.parent().and_then(|dir| file.strip_prefix(dir).ok())
         {
-            let there = themes.join(name);
-            if there.is_file() {
+            let beside = path
+                .parent()
+                .and_then(|dir| file.strip_prefix(dir).ok())
+                .and_then(|name| themes.map(|t| t.join(name)))
+                .filter(|p| p.is_file());
+            let by_name = || {
+                file.file_name()
+                    .and_then(|name| themes.map(|t| t.join(name)))
+                    .filter(|p| p.is_file())
+            };
+            let found = beside
+                .or_else(by_name)
+                .or_else(|| rebranded_paths(file).into_iter().find(|p| p.is_file()));
+            if let Some(there) = found {
                 *file = there;
             }
         }
@@ -744,6 +754,33 @@ impl Theme {
             }
         }
     }
+}
+
+/// Where a picture in the pre-rebrand config folder lives now: the one-time migration renamed
+/// `PhoeCord`/`phoecord` to `mugcord`/`Mugcord`, which moved the files but left the path text
+/// inside theme files pointing at the old folder.
+fn rebranded_paths(path: &Path) -> Vec<PathBuf> {
+    let legacy = |c: &std::ffi::OsStr| {
+        c.to_str()
+            .is_some_and(|s| s.eq_ignore_ascii_case("phoecord"))
+    };
+    if !path
+        .components()
+        .any(|c| matches!(c, std::path::Component::Normal(s) if legacy(s)))
+    {
+        return Vec::new();
+    }
+    ["mugcord", "Mugcord"]
+        .into_iter()
+        .map(|new| {
+            path.components()
+                .map(|c| match c {
+                    std::path::Component::Normal(s) if legacy(s) => std::ffi::OsStr::new(new),
+                    _ => c.as_os_str(),
+                })
+                .collect()
+        })
+        .collect()
 }
 
 /// Watches one theme file and reloads it when it changes.
@@ -1142,6 +1179,59 @@ mod tests {
         // One next to the theme file wins.
         std::fs::write(cfg.join("mine.bg.png"), b"x").unwrap();
         assert_eq!(picture(), Some(Picture::File(cfg.join("mine.bg.png"))));
+    }
+
+    /// A theme written before the rename keeps `...\PhoeCord\themes\art.jpg`; the migration moved
+    /// the folder to `mugcord`, so the picture is looked for at the new name.
+    #[test]
+    fn a_picture_path_from_the_old_config_folder_finds_the_migrated_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let (cfg, themes) = (
+            dir.path().join("mugcord"),
+            dir.path().join("mugcord/themes"),
+        );
+        std::fs::create_dir_all(&themes).unwrap();
+        let path = cfg.join("theme.toml");
+        let old = dir.path().join("PhoeCord/themes/art.jpg");
+        let new = themes.join("art.jpg");
+        std::fs::write(
+            &path,
+            format!("[background]\nimage = '{}'\n", old.display()),
+        )
+        .unwrap();
+        let picture = || {
+            let (theme, _) = Theme::load_with(&path, Some(&themes)).unwrap();
+            theme.background.unwrap().image
+        };
+        assert_eq!(picture(), Some(Picture::File(old.clone())));
+        std::fs::write(&new, b"x").unwrap();
+        assert_eq!(picture(), Some(Picture::File(new.clone())));
+        // The install folder's capitalised name is tried too.
+        let dir = tempfile::tempdir().unwrap();
+        let cfg = dir.path().join("mugcord");
+        let themes = dir.path().join("themes");
+        std::fs::create_dir_all(&themes).unwrap();
+        let path = cfg.join("theme.toml");
+        std::fs::create_dir_all(&cfg).unwrap();
+        let local = dir.path().join("Local/Mugcord/themes/art.jpg");
+        std::fs::create_dir_all(local.parent().unwrap()).unwrap();
+        std::fs::write(&local, b"x").unwrap();
+        let old_local = dir.path().join("Local/PhoeCord/themes/art.jpg");
+        std::fs::write(
+            &path,
+            format!("[background]\nimage = '{}'\n", old_local.display()),
+        )
+        .unwrap();
+        let (theme, _) = Theme::load_with(&path, Some(&themes)).unwrap();
+        let Some(Picture::File(found)) = theme.background.unwrap().image else {
+            panic!("the migrated picture was not found");
+        };
+        // A case-insensitive filesystem may resolve the lower-case candidate to `Mugcord`.
+        assert_eq!(
+            std::fs::canonicalize(&found).unwrap(),
+            std::fs::canonicalize(&local).unwrap()
+        );
+        assert!(rebranded_paths(Path::new("/home/me/art.jpg")).is_empty());
     }
 
     #[test]
