@@ -29,7 +29,7 @@ LOADERS = {"version.dll", "libphoecord_loader.so", "libphoecord_loader.dylib"}
 WORDS = ["--lua-desync", "--wf-raw", "--filter-applist", "zapret-lib", "zapret-antidpi", "WinDivert.dll", "WinDivert64", "cygwin1.dll"]
 ARCHIVES = (".exe", ".zip", ".gz", ".tgz", ".tar", ".deb", ".rpm", ".dmg", ".7z", ".cpio", ".zst", ".xz", ".nsis")
 # What PhoeCord's packages hold for sure: found, or the unpacking did not work and proves nothing.
-INSIDE = {"setup.exe": "phoecord.exe", "windows-x86_64.zip": "phoecord.exe"}
+INSIDE = {"setup.exe": "mugcord.exe", "windows-x86_64.zip": "mugcord.exe"}
 
 
 def fail(why):

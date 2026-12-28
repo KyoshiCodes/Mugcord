@@ -1,0 +1,16 @@
+mugcord_ai-no-key = No NVIDIA API key yet. Set NVIDIA_API_KEY or run /mugcord ai key <key>.
+mugcord_ai-ask-needs-prompt = Usage: /mugcord ai ask <prompt>
+mugcord_ai-model = Model: { $name }
+mugcord_ai-model-set = Model set to { $name }
+mugcord_ai-key-set = NVIDIA API key stored
+mugcord_ai-key-cleared = Stored NVIDIA API key removed
+mugcord_ai-reset = Conversation cleared
+mugcord_ai-provider = Provider: NVIDIA NIM ({ $url })
+mugcord_ai-status = Model: { $model } · Key: { $key }
+mugcord_ai-key-from-env = NVIDIA_API_KEY
+mugcord_ai-key-stored = stored
+mugcord_ai-key-missing = not set
+mugcord_ai-http-failed = NVIDIA NIM answered { $status }{ $detail }
+mugcord_ai-fetch-failed = Could not reach NVIDIA NIM: { $error }
+mugcord_ai-bad-reply = NVIDIA NIM sent a reply Mugcord could not read
+mugcord_ai-bad-action = Unknown action "{ $action }". Use ask, model, key, reset or status.

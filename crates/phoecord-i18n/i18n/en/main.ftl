@@ -207,6 +207,7 @@ plugin-desc-mugcord_name_style = Client-side username color, gradient, pattern &
 plugin-desc-mugcord_effects = Bounded, pass-through seasonal & event ambient effects engine
 plugin-desc-mugcord_hud = Jarvis HUD theme and effects switched from /mugcord hud
 plugin-desc-mugcord_theme = Installed themes listed and switched from /mugcord theme <name>
+plugin-desc-mugcord_ai = Mugcord AI agent on NVIDIA NIM or a local OpenClaw gateway, asked from /mugcord ai ask
 plugin-desc-direct_file_download = Save a message's attachments to the Downloads folder from its menu
 plugin-desc-media_playback_speed = Play videos and voice messages from 0.25x to 3x (Phoenix, restart needed)
 plugin-desc-always_animate = Animated avatars, banners and group chat icons without a hover (restart needed)

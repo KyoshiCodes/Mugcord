@@ -6,6 +6,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 ### Added
 
+- **MugcordAi (`/mugcord ai`):** an AI agent inside the Discord client. `/mugcord ai ask <prompt>` sends the prompt, a Jarvis system prompt and the last few turns to NVIDIA's hosted NIM API (`https://integrate.api.nvidia.com/v1/chat/completions`) and returns the reply as a local message; `/mugcord ai model [id]` picks the model (default `meta/llama-3.3-70b-instruct`), `/mugcord ai key <key>` stores an API key (or set `NVIDIA_API_KEY` in the environment), `/mugcord ai reset` clears the history and `/mugcord ai status` shows the setup without printing the key. The plugin host's bearer grant (`BEARER_GRANTS` in `phoecord-transport`) now allows the `mugcord_ai` plugin to send its `Authorization: Bearer` header to `integrate.api.nvidia.com` only; every other plugin and host is still refused.
 - **`mugcord start` (the Mugcord.exe launcher):** opening `mugcord.exe` by double click (Windows) or running `mugcord start` starts Discord on the Phoenix channel through the normal launch flow, which applies a ready Mugcord self-update and downloads a newer Discord Phoenix build first. The setup's Desktop and Start Menu `Mugcord` shortcuts now start the app this way, and a `Mugcord Setup` Start Menu shortcut still opens the installer window.
 - **Jarvis hologram activation:** when the `jarvis` effects preset comes on (with `/mugcord hud on` or `/mugcord theme jarvis`), the overlay plays a 3.4-second hologram power-on — a cyan beam, a rotating centre reticle, corner brackets unfolding with a gold glow, a typed boot readout (`MUGCOD // J.A.R.V.I.S. MK II`, `ARC REACTOR ......... ONLINE`, `HOLOGRAPHIC FIELD ... LOCKED`, `NEURAL LINK .......... 100%`) and a progress bar — then settles into a HUD with edge ruler ticks, a slow scan sweep, a UTC clock and a live arc-reactor dial. The overlay now follows Discord's main window if the window is recreated (previously it stopped drawing), and the preset file is written atomically so a half-written file cannot turn the effects off.
 - **`/mugcord theme` fixes:** names match in any case, the built-in `jarvis` and `mug` themes work even when the themes folder is empty, and switching themes keeps the `jarvis` effects preset in step (choosing `jarvis` turns the hologram overlay on; leaving it restores the preset saved before `/mugcord hud on`, or turns the overlay off). `/mugcord hud` also falls back to the compiled-in Jarvis/Mug theme files.
@@ -20,6 +21,10 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - **`/mugcord hud on|off`:** the `mugcord_hud` plugin switches the whole Jarvis HUD look at once — copies `jarvis.toml` over the active theme and sets the `jarvis` effects preset — and puts the previous theme and effects back on `off`; with no argument it flips (Phase 3).
 - **`/mugcord theme [name]`:** the `mugcord_theme` plugin lists the installed themes or copies the named one from `<data>/themes` over the active `theme.toml`, rejecting names with path characters (Phase 3).
 - MugcordEffects' cross-process preset file now lives in `%APPDATA%\mugcord` (old `phoecord` file is still read if the new one is missing).
+
+### Fixed
+
+- The release check `scripts/package/flow-outside.py` now looks for `mugcord.exe` in the Windows setup and zip (it still looked for the pre-rename `phoecord.exe`), so the release job no longer stops before publishing.
 
 ## [1.6.4] - 2026-12-26
 

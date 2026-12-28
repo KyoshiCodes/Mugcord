@@ -70,7 +70,7 @@ pub trait Network: Send + Sync {
     ) -> Result<HostResponse, String>;
 
     /// [`Network::fetch_with`] plus an `Authorization: Bearer` the host adds itself. Only
-    /// [`ProxyHost`]'s grant ([`BEARER_GRANT`]) calls it. The default refuses.
+    /// [`ProxyHost`]'s grants ([`BEARER_GRANTS`]) call it. The default refuses.
     #[allow(clippy::too_many_arguments)]
     fn fetch_bearer(
         &self,
@@ -98,9 +98,14 @@ pub trait Network: Send + Sync {
     ) -> Result<HostResponse, String>;
 }
 
-/// The only plugin and host a request may carry `Authorization: Bearer` to (task 2.3.17: the
-/// Spotify player's buttons call Spotify's API with the token Discord holds for the user).
-pub const BEARER_GRANT: (&str, &str) = ("spotify_controls", "api.spotify.com");
+/// The plugin and host pairs a request may carry `Authorization: Bearer` to: the Spotify player's
+/// buttons call Spotify's API with the token Discord holds for the user (task 2.3.17), and the
+/// Mugcord AI plugin calls NVIDIA's hosted NIM API with the user's own `NVIDIA_API_KEY`. Every
+/// other plugin and host is refused.
+pub const BEARER_GRANTS: &[(&str, &str)] = &[
+    ("spotify_controls", "api.spotify.com"),
+    ("mugcord_ai", "integrate.api.nvidia.com"),
+];
 
 /// A transport without network access: every call fails with a clear error.
 pub struct NoNetwork;
@@ -1038,16 +1043,16 @@ impl Host for ProxyHost<'_> {
         headers: &[(&str, &str)],
         body: Option<&Val>,
     ) -> Result<HostResponse, String> {
-        // The one credential a plugin may send: a bearer token for Spotify's API, from the
-        // Spotify player plugin only. Everything else with an `Authorization` falls through to
-        // the refusal in `net_rules::fetch_headers`.
-        let (grant_plugin, grant_host) = BEARER_GRANT;
+        // The credentials a plugin may send: a bearer token only to the host granted to it in
+        // `BEARER_GRANTS`. Everything else with an `Authorization` falls through to the refusal
+        // in `net_rules::fetch_headers`.
         let is_auth = |n: &str| n.trim().eq_ignore_ascii_case("authorization");
-        if self.plugin == grant_plugin
-            && headers.iter().any(|(n, _)| is_auth(n))
-            && crate::net_rules::parse_fetch_url(url)
-                .is_ok_and(|u| u.host.eq_ignore_ascii_case(grant_host))
-        {
+        let granted = crate::net_rules::parse_fetch_url(url).is_ok_and(|u| {
+            BEARER_GRANTS
+                .iter()
+                .any(|(p, h)| *p == self.plugin && u.host.eq_ignore_ascii_case(h))
+        });
+        if granted && headers.iter().any(|(n, _)| is_auth(n)) {
             let mut bearers = headers.iter().filter(|(n, _)| is_auth(n));
             let token = bearers
                 .next()
@@ -1607,7 +1612,11 @@ fetch_hosts = [\"LB.example.org \", \"*.evil.com\",              \"https://x.org
         let cfg = Config::default();
         let mut h = ProxyHost::new(&shared, &cfg);
         h.begin_plugin(plugin);
-        h.set_fetch_hosts(&["api.spotify.com".into(), "example.org".into()]);
+        h.set_fetch_hosts(&[
+            "api.spotify.com".into(),
+            "example.org".into(),
+            "integrate.api.nvidia.com".into(),
+        ]);
         let got = h.fetch_with(
             "GET",
             url,
@@ -1633,6 +1642,23 @@ fetch_hosts = [\"LB.example.org \", \"*.evil.com\",              \"https://x.org
         // Not a bearer, or two of them.
         let (got, seen) = fetch_as("spotify_controls", url, "Basic abc");
         assert!(got.is_err() && seen.is_empty());
+    }
+
+    #[test]
+    fn the_mugcord_ai_plugin_may_send_its_key_only_to_nvidias_nim_api() {
+        let url = "https://integrate.api.nvidia.com/v1/chat/completions";
+        let (got, seen) = fetch_as("mugcord_ai", url, "Bearer nvapi-test");
+        assert!(got.is_ok());
+        assert_eq!(seen, [format!("bearer GET {url} nvapi-test 1")]);
+        // The Spotify grant does not extend to NVIDIA's host.
+        let (_, seen) = fetch_as("spotify_controls", url, "Bearer abc");
+        assert_eq!(seen, [format!("plain {url} 2")]);
+        // Another plugin cannot use the NVIDIA grant.
+        let (_, seen) = fetch_as("other", url, "Bearer nvapi-test");
+        assert_eq!(seen, [format!("plain {url} 2")]);
+        // The NVIDIA plugin's grant does not extend to another host.
+        let (_, seen) = fetch_as("mugcord_ai", "https://example.org/x", "Bearer nvapi-test");
+        assert_eq!(seen, ["plain https://example.org/x 2"]);
     }
 
     #[test]
