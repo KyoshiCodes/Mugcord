@@ -1196,7 +1196,7 @@ mod tests {
         let new = themes.join("art.jpg");
         std::fs::write(
             &path,
-            format!("[background]\nimage = \"{}\"\n", old.display()),
+            format!("[background]\nimage = '{}'\n", old.display()),
         )
         .unwrap();
         let picture = || {
@@ -1219,11 +1219,18 @@ mod tests {
         let old_local = dir.path().join("Local/PhoeCord/themes/art.jpg");
         std::fs::write(
             &path,
-            format!("[background]\nimage = \"{}\"\n", old_local.display()),
+            format!("[background]\nimage = '{}'\n", old_local.display()),
         )
         .unwrap();
         let (theme, _) = Theme::load_with(&path, Some(&themes)).unwrap();
-        assert_eq!(theme.background.unwrap().image, Some(Picture::File(local)));
+        let Some(Picture::File(found)) = theme.background.unwrap().image else {
+            panic!("the migrated picture was not found");
+        };
+        // A case-insensitive filesystem may resolve the lower-case candidate to `Mugcord`.
+        assert_eq!(
+            std::fs::canonicalize(&found).unwrap(),
+            std::fs::canonicalize(&local).unwrap()
+        );
         assert!(rebranded_paths(Path::new("/home/me/art.jpg")).is_empty());
     }
 
