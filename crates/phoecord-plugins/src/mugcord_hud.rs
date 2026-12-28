@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 const PLUGIN_ID: &str = "mugcord_hud";
 /// The shipped theme and effects preset the HUD uses.
 const THEME: &str = "jarvis";
+/// The same theme compiled in, for an install whose themes folder was never seeded.
+const BUILTIN_THEME: &str = include_str!("../../../themes/jarvis.toml");
 const KV_ACTIVE: &str = "active";
 const KV_HAD_THEME: &str = "had_theme";
 const KV_THEME: &str = "theme_before";
@@ -112,15 +114,13 @@ fn data_base() -> PathBuf {
     }
 }
 
+fn shipped_theme(paths: &MugcordPaths) -> String {
+    std::fs::read_to_string(paths.shipped_theme()).unwrap_or_else(|_| BUILTIN_THEME.to_string())
+}
+
 /// Whether the active theme already is the shipped `jarvis` one.
 pub fn hud_is_on(paths: &MugcordPaths) -> bool {
-    match (
-        std::fs::read_to_string(paths.shipped_theme()),
-        std::fs::read_to_string(paths.active_theme()),
-    ) {
-        (Ok(shipped), Ok(active)) => shipped == active,
-        _ => false,
-    }
+    std::fs::read_to_string(paths.active_theme()).is_ok_and(|active| active == shipped_theme(paths))
 }
 
 fn write_file(path: &Path, text: &str) -> std::io::Result<()> {
@@ -131,12 +131,7 @@ fn write_file(path: &Path, text: &str) -> std::io::Result<()> {
 }
 
 pub fn hud_on(paths: &MugcordPaths, host: &mut dyn Host) -> Result<(), String> {
-    let theme = std::fs::read_to_string(paths.shipped_theme()).map_err(|_| {
-        host.t(
-            "mugcord_hud-no-theme",
-            &[("path", &paths.shipped_theme().display().to_string())],
-        )
-    })?;
+    let theme = shipped_theme(paths);
     let active = paths.active_theme();
     let preset_file = paths.preset_file();
     if matches!(host.kv_get(KV_ACTIVE), Some(Val::Bool(true))) {
@@ -360,7 +355,7 @@ mod tests {
     }
 
     #[test]
-    fn on_twice_keeps_the_original_theme_and_missing_theme_is_reported() {
+    fn on_twice_keeps_the_original_theme_and_builtin_covers_a_missing_file() {
         let (_dir, paths) = setup(Some("original"), Some("winter"));
         let mut host = Rec::default();
         assert!(hud_on(&paths, &mut host).is_ok());
@@ -377,7 +372,12 @@ mod tests {
 
         std::fs::remove_file(paths.shipped_theme()).unwrap();
         let out = run_with(&paths, &mut host, &args(Some("on")));
-        assert!(out.starts_with("No Jarvis HUD theme"), "{out}");
+        assert!(out.starts_with("Jarvis HUD is on"), "{out}");
+        assert_eq!(
+            std::fs::read_to_string(paths.active_theme()).unwrap(),
+            BUILTIN_THEME
+        );
+        assert!(hud_is_on(&paths));
     }
 
     #[test]

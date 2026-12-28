@@ -306,6 +306,8 @@ pub const SHIPPED: &[(&str, &str)] = &[
         "not-another-anime-theme",
         include_str!("../../../../themes/not-another-anime-theme.toml"),
     ),
+    ("jarvis", include_str!("../../../../themes/jarvis.toml")),
+    ("mug", include_str!("../../../../themes/mug.toml")),
 ];
 
 /// The files the shipped themes' `[elements]` read, as `(path in the themes folder, bytes)`:
@@ -561,6 +563,14 @@ const PREVIOUS: &[(&str, &[&str])] = &[
     (
         "not-another-anime-theme",
         &["92cf4a0259ab8739f48ec5a36686f2f00def2288166a4846d79899d46f6933ad"],
+    ),
+    (
+        "jarvis",
+        &["02f1e5f60e191f1dde1bc7231a1ced68c2f92a3b430cb94e758413b9b24f5585"],
+    ),
+    (
+        "mug",
+        &["337730e2380e27885f2ce9899eb508ceccdd8e344e8328ef0bbd10a3f51a7767"],
     ),
 ];
 

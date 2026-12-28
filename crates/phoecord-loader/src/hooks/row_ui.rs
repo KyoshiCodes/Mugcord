@@ -273,13 +273,17 @@ impl RowSource for Plugins {
         }
         let names = phoecord_plugins::names::shared_names();
         let (guild, author) = names.author_of(id)?;
-        let styled = self.mugcord_name_style.then(|| {
-            let secs = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs_f32())
-                .unwrap_or(0.0);
-            phoecord_plugins::mugcord_name_style::shared_style().color_at((secs * 0.25).fract())
-        });
+        let styled = self
+            .mugcord_name_style
+            .then(|| phoecord_plugins::mugcord_name_style::shared_style().get())
+            .filter(|style| style.applies_to(names.me(), author))
+            .map(|style| {
+                let secs = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs_f32())
+                    .unwrap_or(0.0);
+                style.color_at((secs * 0.25).fract())
+            });
         let edited = self.edited_color(author).filter(|&(_, over_role)| {
             over_role
                 || phoecord_plugins::role_colors::member_color(&names, guild, author).is_none()
@@ -430,22 +434,6 @@ impl RowSource for Plugins {
                 })
             })
         });
-        // The seal glyph of MugcordNameStyle's icon choice, tinted with the active style colour.
-        let icon = self.mugcord_name_style.then(|| {
-            let secs = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs_f32())
-                .unwrap_or(0.0);
-            phoecord_plugins::mugcord_name_style::shared_style()
-                .icon_at((secs * 0.25).fract())
-                .map(|(text, color)| HeaderMark {
-                    names: Vec::new(),
-                    mark: phoecord_plugins::header_marks::Mark {
-                        text: text.to_string(),
-                        color,
-                    },
-                })
-        });
         // The season glyph MugcordEffects puts after the name, when it is on and shows one.
         let season = self.mugcord_effects.then(|| {
             phoecord_plugins::mugcord_effects::shared_glyph().map(|(text, color)| HeaderMark {
@@ -456,7 +444,7 @@ impl RowSource for Plugins {
                 },
             })
         });
-        [voice, clock, zone, icon, season]
+        [voice, clock, zone, season]
             .into_iter()
             .flatten()
             .flatten()
@@ -3043,13 +3031,13 @@ mod tests {
     }
 
     #[test]
-    fn a_name_style_icon_rides_after_the_name() {
+    fn a_name_style_icon_is_not_drawn_after_the_name() {
         let model = phoecord_plugins::mugcord_name_style::shared_style();
         let original = model.get();
         let mut cfg = original.clone();
         cfg.pattern = "solid".into();
         cfg.icon = "war-fan".into();
-        model.set(cfg.clone());
+        model.set(cfg);
         let plugins = Plugins {
             voice: false,
             latency: false,
@@ -3060,12 +3048,6 @@ mod tests {
             mugcord_effects: false,
             staff_tags: false,
         };
-        let marks = plugins.marks(7);
-        assert_eq!(marks.len(), 1);
-        assert_eq!(marks[0].mark.text, "\u{6247}");
-        assert_eq!(marks[0].mark.color, cfg.primary_rgb);
-        cfg.icon = "none".into();
-        model.set(cfg);
         assert!(plugins.marks(7).is_empty());
         model.set(original);
     }

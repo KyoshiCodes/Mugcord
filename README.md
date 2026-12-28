@@ -48,7 +48,8 @@
 - **`/mugcord theme [name]`**: with the `mugcord_theme` plugin on, lists the installed themes
   (`/mugcord theme`) or switches the active theme to one of them (`/mugcord theme jarvis`).
 - **Mugcord plugins**: `mugcord_effects` (seasons, weather, disasters, confetti burst, Jarvis
-  HUD), `mugcord_name_style` (seasonal and icon glyphs after author names), plus BetterFolders,
+  HUD), `mugcord_name_style` (seasonal glyphs after author names; style colours for your own
+  name only by default), plus BetterFolders,
   OpenInApp, FullUserInChatbox and Summaries.
 
 ## Highlights from upstream PhoeCord

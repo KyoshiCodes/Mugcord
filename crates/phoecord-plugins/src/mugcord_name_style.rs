@@ -1,11 +1,11 @@
-//! MugcordNameStyle: client-side username color, gradient, pattern & icon glyph flair for Mugcord
+//! MugcordNameStyle: client-side username color, gradient & pattern flair for Mugcord
 //! (MVP 1 per `docs/MUGCORD_STUDIO_DESIGN.md`).
 //!
 //! Zero external network calls and purely local/client-side:
 //! - Presets: `kyoshi_gold_jade`, `sakura_dawn`, `storm_cyan`, `obsidian_gold`, `custom`.
 //! - Pattern modes: `solid`, `gradient`, `pulse`, `shimmer`.
-//! - Local icon glyphs: `none`, `war-fan`, `jade-seal`, `spirit-lantern`
-//!   (from `mugcord-profile/themes/icons/*.png`).
+//! - Icon choices: `none`, `war-fan`, `jade-seal`, `spirit-lantern` (kept in the config; no glyph
+//!   is drawn after names until real icon art is shipped).
 //! - Exposes [`shared_style`] so the loader's message-header hook can read the active color for a
 //!   given animation phase without duplicating config parsing.
 
@@ -44,7 +44,7 @@ impl Default for NameStyleConfig {
         Self {
             preset: "kyoshi_gold_jade".into(),
             pattern: "gradient".into(),
-            icon: "war-fan".into(),
+            icon: "none".into(),
             primary_rgb: 0xe6b84c,
             secondary_rgb: 0x3bff9c,
             apply_to_self_only: true,
@@ -128,6 +128,11 @@ impl NameStyleConfig {
         cfg
     }
 
+    /// Whether the style is drawn for `author`: everyone, or only the signed-in account `me`.
+    pub fn applies_to(&self, me: Option<u64>, author: u64) -> bool {
+        !self.apply_to_self_only || me == Some(author)
+    }
+
     /// Computes the active display color at normalized phase `0.0..=1.0`.
     pub fn color_at(&self, phase: f32) -> u32 {
         let p = phase.rem_euclid(1.0);
@@ -173,23 +178,6 @@ impl StyleModel {
 
     pub fn color_at(&self, phase: f32) -> u32 {
         self.get().color_at(phase)
-    }
-
-    /// The seal glyph for the active icon choice and the colour to tint it with at `phase`.
-    pub fn icon_at(&self, phase: f32) -> Option<(&'static str, u32)> {
-        let cfg = self.get();
-        icon_glyph(&cfg.icon).map(|text| (text, cfg.color_at(phase)))
-    }
-}
-
-/// The single seal character that stands for an icon choice (`war-fan`, `jade-seal`,
-/// `spirit-lantern`), or none for `none` and unknown choices.
-pub fn icon_glyph(icon: &str) -> Option<&'static str> {
-    match icon {
-        "war-fan" => Some("\u{6247}"),
-        "jade-seal" => Some("\u{7389}"),
-        "spirit-lantern" => Some("\u{706F}"),
-        _ => None,
     }
 }
 
@@ -322,31 +310,14 @@ mod tests {
     }
 
     #[test]
-    fn every_icon_choice_has_a_seal_glyph_except_none() {
-        for &icon in ICONS {
-            let glyph = icon_glyph(icon);
-            if icon == "none" {
-                assert_eq!(glyph, None);
-            } else {
-                let glyph = glyph.unwrap_or_else(|| panic!("{icon} has no glyph"));
-                assert_eq!(glyph.chars().count(), 1, "{icon}");
-            }
-        }
-        assert_eq!(icon_glyph("bogus"), None);
-    }
-
-    #[test]
-    fn icon_at_tints_the_glyph_with_the_style_colour() {
-        let model = StyleModel::default();
-        let mut cfg = NameStyleConfig {
-            pattern: "solid".into(),
-            icon: "jade-seal".into(),
-            ..Default::default()
-        };
-        model.set(cfg.clone());
-        assert_eq!(model.icon_at(0.3), Some(("\u{7389}", cfg.primary_rgb)));
-        cfg.icon = "none".into();
-        model.set(cfg);
-        assert_eq!(model.icon_at(0.3), None);
+    fn apply_to_self_only_keeps_the_style_to_my_own_name() {
+        let mut cfg = NameStyleConfig::default();
+        assert_eq!(cfg.icon, "none");
+        assert!(cfg.apply_to_self_only);
+        assert!(cfg.applies_to(Some(7), 7));
+        assert!(!cfg.applies_to(Some(7), 8));
+        assert!(!cfg.applies_to(None, 7));
+        cfg.apply_to_self_only = false;
+        assert!(cfg.applies_to(Some(7), 8));
     }
 }

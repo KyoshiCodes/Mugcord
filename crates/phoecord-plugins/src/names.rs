@@ -604,6 +604,11 @@ impl Names {
         self.options.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// The signed-in account's id, from the gateway's `READY`; `None` before it arrives.
+    pub fn me(&self) -> Option<u64> {
+        self.lock().me
+    }
+
     /// ShowMeYourName's settings, as it last read them; `None` before it ran.
     pub fn show_me_your_name(&self) -> Option<crate::show_me_your_name::Options> {
         self.options().show_me_your_name
