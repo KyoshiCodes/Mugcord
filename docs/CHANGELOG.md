@@ -21,6 +21,10 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 - **`/mugcord theme [name]`:** the `mugcord_theme` plugin lists the installed themes or copies the named one from `<data>/themes` over the active `theme.toml`, rejecting names with path characters (Phase 3).
 - MugcordEffects' cross-process preset file now lives in `%APPDATA%\mugcord` (old `phoecord` file is still read if the new one is missing).
 
+### Fixed
+
+- The release check `scripts/package/flow-outside.py` now looks for `mugcord.exe` in the Windows setup and zip (it still looked for the pre-rename `phoecord.exe`), so the release job no longer stops before publishing.
+
 ## [1.6.4] - 2026-12-26
 
 ### Added
