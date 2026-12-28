@@ -505,6 +505,7 @@ mod win {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn fill_disc(
         buf: &mut [u8],
         w: i32,
