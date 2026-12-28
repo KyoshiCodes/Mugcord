@@ -211,6 +211,7 @@ plugin-desc-mugcord_name_style = Локальные цвета, градиент
 plugin-desc-mugcord_effects = Лёгкие сезонные и праздничные фоновые эффекты (до 40 частиц)
 plugin-desc-mugcord_hud = Тема и эффекты Джарвис HUD, включаемые командой /mugcord hud
 plugin-desc-mugcord_theme = Список установленных тем и переключение командой /mugcord theme <name>
+plugin-desc-mugcord_ai = AI-агент Mugcord на NVIDIA NIM или локальном шлюзе OpenClaw, запрос через /mugcord ai ask
 plugin-desc-direct_file_download = Сохранение вложений сообщения в папку «Загрузки» из его меню
 plugin-desc-media_playback_speed = Скорость видео и голосовых сообщений от 0.25x до 3x (Phoenix, нужен перезапуск)
 plugin-desc-always_animate = Анимированные аватары, баннеры и иконки групп без наведения (нужен перезапуск)
