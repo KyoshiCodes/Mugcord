@@ -236,7 +236,7 @@ impl Net {
     }
 
     /// [`Net::fetch_with`] plus an `Authorization: Bearer` the host adds (not the plugin: its
-    /// own `Authorization` header is still refused). See `host::BEARER_GRANT`.
+    /// own `Authorization` header is still refused). See `host::BEARER_GRANTS`.
     #[allow(clippy::too_many_arguments)]
     pub fn fetch_bearer(
         &self,

@@ -81,6 +81,7 @@ pub const SHIPPED: &[(&str, &str)] = &[
     ("channel_tabs", "1.6.3"),
     ("mugcord_hud", "1.6.5"),
     ("mugcord_theme", "1.6.5"),
+    ("mugcord_ai", "1.6.5"),
 ];
 
 /// The releases the "New" filter looks back over: the running one and the two before it.
