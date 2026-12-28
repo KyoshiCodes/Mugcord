@@ -55,6 +55,7 @@ lang-source-default = varsayılan
 cmd-about = Yerel bir proxy üzerinden Discord için Vencord tarzı eklentiler
 cmd-run = Proxy'yi çalıştırır (varsayılan). Discord'u `--proxy-server=http://127.0.0.1:18463` ile ona yönlendir
 cmd-launch = Proxy'yi çalıştırır ve Discord'u onun üzerinden başlatır (önce Discord'dan çık). İsteğe bağlı: istemci komutu
+cmd-start = Mugcord üzerinden Discord'u Phoenix kanalında açar, önce bir Mugcord güncellemesini ve daha yeni bir Discord sürümünü denetler
 cmd-setup = İlk kurulum: yapılandırmayı yazar, yerel CA'yı oluşturur, güvenilir yapar ve proxy'yi oturum açılırken başlatır
 cmd-uninstall = `setup` komutunun yaptığı her şeyi geri alır: otomatik başlatma, CA güveni, oluşturduğu dosyalar (yapılandırman kalır)
 cmd-trust = Yerel CA'yı Discord'un kullandığı sertifika depolarında güvenilir yapar

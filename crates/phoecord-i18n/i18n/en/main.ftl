@@ -55,6 +55,7 @@ lang-source-default = default
 cmd-about = Vencord-style plugins for Discord, through a local proxy
 cmd-run = Run the proxy (the default). Point Discord at it with `--proxy-server=http://127.0.0.1:18463`
 cmd-launch = Run the proxy and start Discord through it (quit Discord first). Optional: the client command
+cmd-start = Open Discord through Mugcord on the Phoenix channel, checking for a Mugcord update and a newer Discord build first
 cmd-setup = First-time setup: write the config, make the local CA, trust it and start the proxy at login
 cmd-uninstall = Undo everything `setup` did: autostart, CA trust, the files it created (your config stays)
 cmd-trust = Trust the local CA in the certificate stores Discord uses
