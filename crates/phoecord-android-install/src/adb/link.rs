@@ -133,9 +133,6 @@ impl<W: Wire> Link<W> {
                     return Ok(());
                 }
                 AUTH if message.first == TOKEN && !signed => {
-                    if message.data.len() != 20 {
-                        return Err(io::Error::other("an odd token from the phone"));
-                    }
                     signed = true;
                     self.send(AUTH, SIGNATURE, 0, &key.sign(&message.data)?)?;
                 }

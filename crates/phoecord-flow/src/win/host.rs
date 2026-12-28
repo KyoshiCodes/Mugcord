@@ -229,16 +229,18 @@ impl Host for Windows {
             };
         }
         // Files of a process that has just ended stay locked for a moment.
-        let mut tries = 0;
+        const TRIES: usize = 20;
+        const PAUSE: Duration = Duration::from_millis(100);
+        let mut tries = TRIES;
         while let Err(e) = std::fs::remove_dir_all(root) {
-            tries += 1;
+            tries -= 1;
             if !there() {
                 break;
             }
-            if tries == 20 {
+            if tries == 0 {
                 return Err(e);
             }
-            std::thread::sleep(Duration::from_millis(100));
+            std::thread::sleep(PAUSE);
         }
         Ok(())
     }

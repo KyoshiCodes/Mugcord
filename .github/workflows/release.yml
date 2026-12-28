@@ -64,7 +64,7 @@ jobs:
           # (a file holding only its comment line) could never be updated automatically. Releases are
           # signed with update-key-2.pub's key; update-key.pub is the one used up to 0.10.4.
           for key in update-key-2.pub update-key.pub; do
-            lines=$(grep -c '[^[:space:]]' "crates/phoecord-installer/$key" || true)
+            lines=$(awk '/[^[:space:]]/ { n++ } END { print n + 0 }' "crates/phoecord-installer/$key")
             if [ "$lines" -lt 2 ]; then
               if [ "$GITHUB_REF_TYPE" = tag ]; then
                 echo "::error::crates/phoecord-installer/$key has no key: run scripts/new-update-key.ps1 and commit the public key before tagging"

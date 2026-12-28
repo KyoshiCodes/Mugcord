@@ -51,7 +51,7 @@ jobs:
           # A failed request stops the run, so nothing is reported twice.
           gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100" \
             --jq '.[] | "\(.html_url) \(.title)"' > issues.txt
-          link=$(grep -F " $prefix:" issues.txt | head -n 1 | cut -d' ' -f1 || true)
+          link=$(awk -v pattern=" $prefix:" 'index($0, pattern) { print $1; exit }' issues.txt)
           head="New Discord build"
           if [ -n "$link" ]; then
             if [ "$RECHECK" != true ]; then echo "$version was reported before"; exit 0; fi

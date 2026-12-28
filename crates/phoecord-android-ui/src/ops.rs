@@ -733,16 +733,17 @@ mod tests {
     /// each byte that was hidden: each fits to its last byte.
     #[test]
     fn the_batches_seen_live_are_read() {
-        for (map, len, ids) in [
+        for (map, len, ids, ops_len) in [
             (
                 "cx2004000x200x300x300x3009x0008000x10000008000x10000008000x10000008000x1\
                  0000008000x10000008000x1",
                 126,
                 4,
+                2,
             ),
-            ("cx2002000x200x200", 17, 2),
-            ("cx2003000x300x300x300", 21, 3),
-            ("cx2003000x300x300x200", 21, 3),
+            ("cx2002000x200x200", 17, 2, 1),
+            ("cx2003000x300x300x300", 21, 3, 1),
+            ("cx2003000x300x300x200", 21, 3, 1),
         ] {
             let shown = map.chars().map(|c| c.to_digit(16).map_or(24, |d| d as u8));
             let mut batch = vec![VERSION];
@@ -755,7 +756,7 @@ mod tests {
             };
             assert_eq!(named.len(), ids);
             // Behind the longest an animation, whose 24 numbers end with the batch.
-            assert_eq!(ops.len(), if ids == 4 { 2 } else { 1 });
+            assert_eq!(ops.len(), ops_len);
         }
     }
 

@@ -127,6 +127,16 @@ fn a_phone_that_is_unplugged_is_gone() {
 }
 
 #[test]
+fn a_token_of_the_wrong_size_is_refused() {
+    let pipe = phone(|link| {
+        next(link);
+        link.send(AUTH, TOKEN, 0, &[9; 8]).unwrap();
+    });
+    let result = Link::connect(pipe, &key(), &Cancel::default());
+    assert!(matches!(result.err(), Some(Problem::Gone(_))));
+}
+
+#[test]
 fn input_goes_in_pieces_and_output_comes_back() {
     let pipe = phone(|link| {
         greet(link, 4);
