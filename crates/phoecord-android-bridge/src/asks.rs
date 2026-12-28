@@ -713,6 +713,9 @@ impl Network for Asks {
         still_wanted()?;
         let method = net_rules::check_method(method)?;
         let target = net_rules::fetch_target(allowed, url)?;
+        if target.plain_http {
+            return Err("plain http loopback is not available on Android".into());
+        }
         let mut headers = net_rules::fetch_headers(headers)?;
         let body = net_rules::encode_body(body)?;
         if body.is_some() {

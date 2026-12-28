@@ -3,6 +3,7 @@
 import type { Lang } from "../../i18n";
 
 export const SLASH: Record<string, Record<Lang, string>> = {
+  ai: { en: "Asks the Mugcord AI assistant or changes its model, provider and keys", ru: "Спрашивает ИИ-помощника Mugcord или меняет его модель, провайдера и ключи", tr: "Mugcord yapay zekâ yardımcısına sorar ya da modelini, sağlayıcısını ve anahtarlarını değiştirir" },
   plugins: { en: "Lists the plugins and whether they are on", ru: "Перечисляет плагины и показывает, какие включены", tr: "Eklentileri ve açık olup olmadıklarını listeler" },
   toggle: { en: "Switches a plugin on or off by its id", ru: "Включает или выключает плагин по его id", tr: "Bir eklentiyi id'siyle açar veya kapatır" },
   album: { en: "Sends a link to the album you play on Spotify", ru: "Отправляет ссылку на альбом, который играет у вас в Spotify", tr: "Spotify'da çaldığın albümün bağlantısını gönderir" },
