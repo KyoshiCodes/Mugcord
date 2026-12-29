@@ -153,6 +153,11 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
   !insertmacro MUI_PAGE_LICENSE "${LICENSE}"
 !endif
 
+; Mugcord: optional features (MugcordAi, the Jarvis hologram HUD). The core sections below are
+; hidden (`-`), so only the optional ones are listed; each is off unless the user ticks it.
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
+!insertmacro MUI_PAGE_COMPONENTS
+
 ; 3. Install mode (if it is set to `both`)
 !if "${INSTALLMODE}" == "both"
   !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
@@ -394,6 +399,8 @@ FunctionEnd
 {{/each}}
 ; PhoeCord: its own string; the Russian, Turkish and Indonesian ones are in Russian.nsh, Turkish.nsh and Indonesian.nsh.
 LangString phoecordSetupRunning ${LANG_ENGLISH} "${PRODUCTNAME} is being installed or updated right now. Wait until it is done, then try again."
+LangString mugcordAiPlugin ${LANG_ENGLISH} "MugcordAi plugin: AI assistant via NVIDIA NIM or a local OpenClaw gateway"
+LangString mugcordHudPlugin ${LANG_ENGLISH} "J.A.R.V.I.S. hologram HUD plugin: animated overlay on Discord"
 
 !macro SetContext
   !if "${INSTALLMODE}" == "currentUser"
@@ -519,7 +526,7 @@ Function .onInit
 FunctionEnd
 
 
-Section EarlyChecks
+Section -EarlyChecks
   ; Abort silent installer if downgrades is disabled
   !if "${ALLOWDOWNGRADES}" == "false"
   IfSilent 0 silent_downgrades_done
@@ -609,7 +616,7 @@ SectionEnd
   ${EndIf}
 !macroend
 
-Section Install
+Section -Install
   SetOutPath $INSTDIR
 
   !insertmacro CheckIfAppIsRunning
@@ -749,6 +756,18 @@ Section Install
 
   ; Auto close this page for passive mode
   ${IfThen} $PassiveMode == 1 ${|} SetAutoClose true ${|}
+SectionEnd
+
+; Mugcord: optional features chosen on the components page. Unchecked by default, and a silent or
+; passive run (an automatic update) skips them, so a user's previous choice is kept.
+Section /o "$(mugcordAiPlugin)" SecMugcordAi
+  DetailPrint "$(mugcordAiPlugin)"
+  nsExec::ExecToLog '"$INSTDIR\${MAINBINARYNAME}.exe" enable mugcord_ai'
+SectionEnd
+
+Section /o "$(mugcordHudPlugin)" SecMugcordHud
+  DetailPrint "$(mugcordHudPlugin)"
+  nsExec::ExecToLog '"$INSTDIR\${MAINBINARYNAME}.exe" enable mugcord_hud'
 SectionEnd
 
 Function .onInstSuccess

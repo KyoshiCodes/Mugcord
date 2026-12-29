@@ -23,3 +23,5 @@ LangString unknown ${LANG_INDONESIAN} "tidak diketahui"
 LangString deleteAppData ${LANG_INDONESIAN} "Hapus data aplikasi"
 ; PhoeCord's own string (its English one is in installer.nsi).
 LangString phoecordSetupRunning ${LANG_INDONESIAN} "${PRODUCTNAME} sedang dipasang atau diperbarui. Tunggu sampai selesai lalu coba lagi."
+LangString mugcordAiPlugin ${LANG_INDONESIAN} "Plugin MugcordAi: asisten AI lewat NVIDIA NIM atau gateway OpenClaw lokal"
+LangString mugcordHudPlugin ${LANG_INDONESIAN} "Plugin HUD hologram J.A.R.V.I.S.: tampilan animasi di atas Discord"

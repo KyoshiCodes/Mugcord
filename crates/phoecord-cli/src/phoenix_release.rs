@@ -143,6 +143,7 @@ fn follow(
         builds = rules::builds_of(release, installed(client), &app);
     }
     let signatures = signatures();
+    let protected = crate::compat::client_plugins(cfg);
     let passes = |b: &rules::Build| {
         // `--gate-only` needs no hook: the newest will do. Linux has no gate-only start (no access
         // screen) and its check reads PE files: the newest will do there too.
@@ -173,6 +174,7 @@ fn follow(
         cfg.phoenix.build.as_deref(),
     );
     let version = pick.build.version.clone();
+    let plugins = protected.join(", ");
     if let Some(new) = &pick.held_back {
         println!(
             "{}",
@@ -182,6 +184,16 @@ fn follow(
                 &[("new", new), ("version", &version)]
             )
         );
+        if !protected.is_empty() {
+            println!(
+                "{}",
+                tf(
+                    l10n,
+                    "cli-phoenix-plugins-kept",
+                    &[("version", &version), ("plugins", &plugins)]
+                )
+            );
+        }
     }
     let gate_only = pick.gate_only && cfg.phoenix.gate_only != GateOnly::Off;
     if gate_only && l.gate_only.is_none() {
@@ -193,6 +205,16 @@ fn follow(
                 &[("version", &version)]
             )
         );
+        if !protected.is_empty() {
+            println!(
+                "{}",
+                tf(
+                    l10n,
+                    "cli-phoenix-gate-only-plugins",
+                    &[("plugins", &plugins)]
+                )
+            );
+        }
     }
     if pick.build.installed {
         return Picked {

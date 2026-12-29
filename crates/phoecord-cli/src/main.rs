@@ -7,6 +7,7 @@ mod banner;
 mod catalog;
 mod check;
 mod client_watch;
+mod compat;
 mod detach;
 mod dev;
 mod doctor;
@@ -695,7 +696,7 @@ fn dispatch(cli: Cli, paths: Paths, resolved: &Resolved, l10n: &Localizer) -> Re
         if phoecord_core::portable::current().is_some() && detach::opened_by_double_click() {
             tracing::info!("portable: started with no command (a double click); nothing to do");
             portable_notice(
-                "phoecord.exe is the engine of PhoeCord Portable and starts nothing by itself.\n\n\
+                "mugcord.exe is the engine of Mugcord Portable and starts nothing by itself.\n\n\
                  Start \"PhoeCord Portable.exe\" (in the folder above app\\) instead.",
             );
         }
