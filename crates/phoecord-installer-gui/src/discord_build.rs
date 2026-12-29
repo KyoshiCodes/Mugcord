@@ -477,11 +477,20 @@ mod tests {
         };
         assert!(matches!(run(), Err(Fail::Other(_))));
         std::fs::write(&config, "").unwrap();
+        if cfg!(windows) {
+            let desktop = t.path().join("desktop");
+            std::fs::create_dir_all(&desktop).unwrap();
+            std::fs::write(desktop.join("Discord Phoenix (Mugcord).lnk"), b"old").unwrap();
+        }
         assert!(run().is_ok(), "{:?}", run());
         let cfg = phoecord_proxy::config::Config::load(&config).unwrap();
         assert_eq!(cfg.clients, std::slice::from_ref(&app));
         if cfg!(windows) {
-            assert!(t.path().join("desktop").read_dir().unwrap().count() == 1);
+            // The setup makes the one "Mugcord" shortcut; this install only removes the old
+            // "Discord Phoenix (Mugcord)" ones and makes none.
+            let desktop = t.path().join("desktop");
+            assert!(!desktop.join("Discord Phoenix (Mugcord).lnk").exists());
+            assert_eq!(desktop.read_dir().unwrap().count(), 0);
         }
     }
 
