@@ -74,6 +74,10 @@ ${StrLoc}
 !define ESTIMATEDSIZE "{{estimated_size}}"
 ; PhoeCord: the loader is built as phoecord_loader.dll next to the window binary.
 !searchreplace PHOECORDLOADERSRC "${MAINBINARYSRCPATH}" "mugcord-installer.exe" "phoecord_loader.dll"
+; Mugcord: the AppUserModelID the loader gives the client window and the one Mugcord shortcut
+; carries, so the running Discord shows the Mugcord fox icon on the taskbar.
+!define MGCORD_APP_ID "Mugcord.DiscordPhoenix"
+!define MGCORD_ICON "$INSTDIR\mugcord.ico"
 
 Name "${PRODUCTNAME}"
 BrandingText "${COPYRIGHT}"
@@ -352,12 +356,11 @@ Var AppStartMenuFolder
 ; Don't auto jump to finish page after installation page,
 ; because the installation page has useful info that can be used debug any issues with the installer.
 !define MUI_FINISHPAGE_NOAUTOCLOSE
-; Use show readme button in the finish page as a button create a desktop shortcut
-!define MUI_FINISHPAGE_SHOWREADME
-!define MUI_FINISHPAGE_SHOWREADME_TEXT "$(createDesktop)"
-!define MUI_FINISHPAGE_SHOWREADME_FUNCTION CreateDesktopShortcut
-; Show run app after installation.
-!define MUI_FINISHPAGE_RUN "$INSTDIR\${MAINBINARYNAME}.exe"
+; Mugcord: the desktop shortcut and the taskbar pin are chosen on the components page, so the
+; finish page has no second desktop-shortcut checkbox. "Run" starts Mugcord itself: it checks for
+; Mugcord and Discord updates, then opens Discord through Mugcord.
+!define MUI_FINISHPAGE_RUN "$INSTDIR\mugcord.exe"
+!define MUI_FINISHPAGE_RUN_PARAMETERS "start"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
 !insertmacro MUI_PAGE_FINISH
 
@@ -403,6 +406,10 @@ LangString mugcordAiPlugin ${LANG_ENGLISH} "MugcordAi plugin: AI assistant via N
 LangString mugcordHudPlugin ${LANG_ENGLISH} "J.A.R.V.I.S. hologram HUD plugin: animated overlay on Discord"
 LangString mugcordAiPluginDesc ${LANG_ENGLISH} "Cloud AI assistant via NVIDIA NIM. No model is downloaded to your PC. Use your own free NVIDIA developer key: after setup run /mugcord ai key <key> in Discord."
 LangString mugcordHudPluginDesc ${LANG_ENGLISH} "Jarvis hologram boot animation and HUD overlay. Left unticked, the HUD stays off; turn it on later with /mugcord hud on."
+LangString desktopShortcut ${LANG_ENGLISH} "Desktop shortcut"
+LangString desktopShortcutDesc ${LANG_ENGLISH} "Puts the one Mugcord icon on your desktop. It starts Discord through Mugcord."
+LangString taskbarPin ${LANG_ENGLISH} "Pin Mugcord to the taskbar"
+LangString taskbarPinDesc ${LANG_ENGLISH} "Pins the same Mugcord icon to your taskbar. If Windows does not show it right away, right-click the Mugcord icon on the taskbar and choose Pin to taskbar."
 
 !macro SetContext
   !if "${INSTALLMODE}" == "currentUser"
@@ -694,6 +701,13 @@ Section -Install
   {{/each}}
   SetOverwrite on
 
+  ; Mugcord: the fox icon the loader gives the client window and the taskbar. Copied over any older
+  ; icon in the data folder (an earlier build left the old flame there).
+  SetShellVarContext current
+  CreateDirectory "$APPDATA\mugcord"
+  CopyFiles /SILENT "$INSTDIR\mugcord.ico" "$APPDATA\mugcord\mugcord.ico"
+  !insertmacro SetContext
+
   ; Create file associations
   {{#each file_associations as |association| ~}}
     {{#each association.extensions as |ext| ~}}
@@ -737,6 +751,10 @@ Section -Install
     Call CreateStartMenuShortcut
   !insertmacro MUI_STARTMENU_WRITE_END
 
+  ; Mugcord: one icon only. Remove the "Mugcord Setup" shortcut and the separate
+  ; "Discord Phoenix (Mugcord)" / "(PhoeCord)" shortcuts an earlier build made.
+  Call RemoveLegacyShortcuts
+
   ; Create shortcuts for silent and passive installers, which
   ; can be disabled by passing `/NS` flag
   ; GUI installer has buttons for users to control creating them
@@ -747,12 +765,7 @@ Section -Install
     ${GetOptions} $CMDLINE "/NS" $R0
     IfErrors 0 shortcuts_done
       ; PhoeCord: the automatic update passes `/NODESKTOP` so a desktop shortcut the user
-      ; switched off (#1137) is not put back; the start menu one is still refreshed.
-      ClearErrors
-      ${GetOptions} $CMDLINE "/NODESKTOP" $R0
-      IfErrors 0 +2
-        Call CreateDesktopShortcut
-      ClearErrors
+      ; switched off (#1137) is not put back; the desktop one is made by SecDesktopShortcut.
       Call CreateStartMenuShortcut
   shortcuts_done:
 
@@ -762,18 +775,55 @@ SectionEnd
 
 ; Mugcord: optional features chosen on the components page. Unchecked by default, and a silent or
 ; passive run (an automatic update) skips them, so a user's previous choice is kept.
+; The plugin switch is `mugcord.exe` (the CLI): `mugcord-installer.exe` is the window app and
+; ignores the arguments, which kept setup waiting at this step.
 Section /o "$(mugcordAiPlugin)" SecMugcordAi
   DetailPrint "$(mugcordAiPlugin)"
-  nsExec::ExecToLog '"$INSTDIR\${MAINBINARYNAME}.exe" enable mugcord_ai'
+  nsExec::ExecToLog '"$INSTDIR\mugcord.exe" enable mugcord_ai'
+  Pop $0
 SectionEnd
 
 Section /o "$(mugcordHudPlugin)" SecMugcordHud
   DetailPrint "$(mugcordHudPlugin)"
-  nsExec::ExecToLog '"$INSTDIR\${MAINBINARYNAME}.exe" enable mugcord_hud'
+  nsExec::ExecToLog '"$INSTDIR\mugcord.exe" enable mugcord_hud'
+  Pop $0
 SectionEnd
 
-; Mugcord: the description shown under the components list explains what each optional plugin is.
+; Mugcord: the single Mugcord shortcut, with optional desktop and taskbar copies. Ticked in the
+; setup window; silent and passive runs (automatic updates) keep the user's earlier choice.
+Section "$(desktopShortcut)" SecDesktopShortcut
+  IfSilent sec_desktop_auto 0
+  ${If} $PassiveMode == 1
+    Goto sec_desktop_auto
+  ${EndIf}
+  Call CreateDesktopShortcut
+  Goto sec_desktop_done
+  sec_desktop_auto:
+    ${GetOptions} $CMDLINE "/NS" $R0
+    IfErrors +2 0
+      Goto sec_desktop_done
+    ClearErrors
+    ${GetOptions} $CMDLINE "/NODESKTOP" $R0
+    IfErrors +2 0
+      Goto sec_desktop_done
+    Call CreateDesktopShortcut
+  sec_desktop_done:
+SectionEnd
+
+Section "$(taskbarPin)" SecTaskbarPin
+  ; A pin is a choice in the setup window only; an automatic update leaves the taskbar alone.
+  IfSilent sec_pin_done 0
+  ${If} $PassiveMode == 1
+    Goto sec_pin_done
+  ${EndIf}
+  Call PinToTaskbar
+  sec_pin_done:
+SectionEnd
+
+; Mugcord: the description shown under the components list explains what each option is.
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktopShortcut} "$(desktopShortcutDesc)"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecTaskbarPin} "$(taskbarPinDesc)"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMugcordAi} "$(mugcordAiPluginDesc)"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMugcordHud} "$(mugcordHudPluginDesc)"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
@@ -787,12 +837,12 @@ Function .onInstSuccess
   check_r_flag:
     ${GetOptions} $CMDLINE "/R" $R0
     IfErrors run_done 0
-      Exec '"$INSTDIR\${MAINBINARYNAME}.exe"'
+      Exec '"$INSTDIR\mugcord.exe" start'
   run_done:
 
-  ; Mugcord: an interactive install applies the components page to both optional plugins, so
-  ; unticking one turns it off even when an earlier install had it on. Silent and passive runs
-  ; (automatic updates) skip this and keep the previous choice.
+  ; Mugcord: an interactive install applies the components page to the optional plugins and the
+  ; desktop shortcut, so unticking one turns it off even when an earlier install had it on. Silent
+  ; and passive runs (automatic updates) skip this and keep the previous choice.
   IfSilent choices_done 0
   ${If} $PassiveMode == 1
     Goto choices_done
@@ -800,12 +850,19 @@ Function .onInstSuccess
   SectionGetFlags ${SecMugcordAi} $0
   IntOp $0 $0 & ${SF_SELECTED}
   ${If} $0 == 0
-    nsExec::ExecToLog '"$INSTDIR\${MAINBINARYNAME}.exe" disable mugcord_ai'
+    nsExec::ExecToLog '"$INSTDIR\mugcord.exe" disable mugcord_ai'
+    Pop $0
   ${EndIf}
   SectionGetFlags ${SecMugcordHud} $0
   IntOp $0 $0 & ${SF_SELECTED}
   ${If} $0 == 0
-    nsExec::ExecToLog '"$INSTDIR\${MAINBINARYNAME}.exe" disable mugcord_hud'
+    nsExec::ExecToLog '"$INSTDIR\mugcord.exe" disable mugcord_hud'
+    Pop $0
+  ${EndIf}
+  SectionGetFlags ${SecDesktopShortcut} $0
+  IntOp $0 $0 & ${SF_SELECTED}
+  ${If} $0 == 0
+    Delete "$DESKTOP\${PRODUCTNAME}.lnk"
   ${EndIf}
   choices_done:
 
@@ -936,6 +993,12 @@ Section Uninstall
   ; Remove desktop shortcuts
   Delete "$DESKTOP\${PRODUCTNAME}.lnk"
 
+  ; Mugcord: the taskbar pin, the leftovers of older builds, and the icon copy in the data folder.
+  Call un.RemoveLegacyShortcuts
+  SetShellVarContext current
+  Delete "$APPDATA\mugcord\mugcord.ico"
+  !insertmacro SetContext
+
   ; Remove registry information for add/remove programs
   !if "${INSTALLMODE}" == "both"
     DeleteRegKey SHCTX "${UNINSTKEY}"
@@ -973,14 +1036,67 @@ Function SkipIfPassive
 FunctionEnd
 
 Function CreateDesktopShortcut
-  ; The Mugcord launcher: checks for Mugcord and Discord updates, then opens Discord through Mugcord.
-  CreateShortcut "$DESKTOP\${PRODUCTNAME}.lnk" "$INSTDIR\mugcord.exe" "start" "$INSTDIR\${MAINBINARYNAME}.exe" 0
-  ApplicationID::Set "$DESKTOP\${PRODUCTNAME}.lnk" "${IDENTIFIER}"
+  ; The one Mugcord launcher: checks for Mugcord and Discord updates, then opens Discord through
+  ; Mugcord. Its icon is the fox `mugcord.ico`, and its AppUserModelID is the one the loader gives
+  ; the running Discord window, so the taskbar shows this icon and groups the window under it.
+  CreateShortcut "$DESKTOP\${PRODUCTNAME}.lnk" "$INSTDIR\mugcord.exe" "start" "${MGCORD_ICON}" 0
+  ApplicationID::Set "$DESKTOP\${PRODUCTNAME}.lnk" "${MGCORD_APP_ID}"
 FunctionEnd
 
 Function CreateStartMenuShortcut
   CreateDirectory "$SMPROGRAMS\$AppStartMenuFolder"
-  CreateShortcut "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" "$INSTDIR\mugcord.exe" "start" "$INSTDIR\${MAINBINARYNAME}.exe" 0
-  ApplicationID::Set "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" "${IDENTIFIER}"
-  CreateShortcut "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME} Setup.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+  CreateShortcut "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" "$INSTDIR\mugcord.exe" "start" "${MGCORD_ICON}" 0
+  ApplicationID::Set "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" "${MGCORD_APP_ID}"
+  ; Mugcord: no second "Mugcord Setup" entry; an older build's one is removed below.
+  Delete "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME} Setup.lnk"
+FunctionEnd
+
+Function PinToTaskbar
+  ; The same Mugcord shortcut, pinned. Windows 10/11 may refuse a pin made by a program; the
+  ; shortcut is placed in the taskbar folder as well so Explorer picks it up either way.
+  SetShellVarContext current
+  CreateDirectory "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"
+  CreateShortcut "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\${PRODUCTNAME}.lnk" "$INSTDIR\mugcord.exe" "start" "${MGCORD_ICON}" 0
+  ApplicationID::Set "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\${PRODUCTNAME}.lnk" "${MGCORD_APP_ID}"
+  ExecShell "taskbarpin" "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" SW_HIDE
+  !insertmacro SetContext
+FunctionEnd
+
+Function RemoveLegacyShortcuts
+  ; Mugcord: one icon only. Older builds left "Mugcord Setup" and separate
+  ; "Discord Phoenix (Mugcord)" / "(PhoeCord)" shortcuts on the Start menu, desktop and taskbar.
+  Delete "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME} Setup.lnk"
+  Delete "$SMPROGRAMS\$AppStartMenuFolder\Discord Phoenix (Mugcord).lnk"
+  Delete "$SMPROGRAMS\$AppStartMenuFolder\Discord Phoenix (PhoeCord).lnk"
+  Delete "$SMPROGRAMS\$AppStartMenuFolder\PhoeCord.lnk"
+  Delete "$SMPROGRAMS\$AppStartMenuFolder\PhoeCord Setup.lnk"
+  Delete "$DESKTOP\Discord Phoenix (Mugcord).lnk"
+  Delete "$DESKTOP\Discord Phoenix (PhoeCord).lnk"
+  Delete "$DESKTOP\PhoeCord.lnk"
+  Delete "$DESKTOP\Mugcord Setup.lnk"
+  SetShellVarContext current
+  ExecShell "taskbarunpin" "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Discord Phoenix (Mugcord).lnk" SW_HIDE
+  ExecShell "taskbarunpin" "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Discord Phoenix (PhoeCord).lnk" SW_HIDE
+  ExecShell "taskbarunpin" "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\PhoeCord.lnk" SW_HIDE
+  Delete "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Discord Phoenix (Mugcord).lnk"
+  Delete "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Discord Phoenix (PhoeCord).lnk"
+  Delete "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\PhoeCord.lnk"
+  !insertmacro SetContext
+FunctionEnd
+
+Function un.RemoveLegacyShortcuts
+  SetShellVarContext current
+  Delete "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\${PRODUCTNAME}.lnk"
+  Delete "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Discord Phoenix (Mugcord).lnk"
+  Delete "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Discord Phoenix (PhoeCord).lnk"
+  Delete "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\PhoeCord.lnk"
+  !insertmacro SetContext
+  Delete "$SMPROGRAMS\$AppStartMenuFolder\Discord Phoenix (Mugcord).lnk"
+  Delete "$SMPROGRAMS\$AppStartMenuFolder\Discord Phoenix (PhoeCord).lnk"
+  Delete "$SMPROGRAMS\$AppStartMenuFolder\PhoeCord.lnk"
+  Delete "$SMPROGRAMS\$AppStartMenuFolder\PhoeCord Setup.lnk"
+  Delete "$DESKTOP\Discord Phoenix (Mugcord).lnk"
+  Delete "$DESKTOP\Discord Phoenix (PhoeCord).lnk"
+  Delete "$DESKTOP\PhoeCord.lnk"
+  Delete "$DESKTOP\Mugcord Setup.lnk"
 FunctionEnd

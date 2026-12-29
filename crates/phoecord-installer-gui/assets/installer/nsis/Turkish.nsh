@@ -27,3 +27,7 @@ LangString mugcordAiPlugin ${LANG_TURKISH} "MugcordAi eklentisi: NVIDIA NIM veya
 LangString mugcordHudPlugin ${LANG_TURKISH} "J.A.R.V.I.S. hologram HUD eklentisi: Discord üzerinde animasyonlu gösterge"
 LangString mugcordAiPluginDesc ${LANG_TURKISH} "NVIDIA NIM üzerinden bulut yapay zekâ asistanı. Bilgisayarınıza model indirilmez. Kendi ücretsiz NVIDIA geliştirici anahtarınızı kullanın: kurulumdan sonra Discord'da /mugcord ai key <anahtar> yazın."
 LangString mugcordHudPluginDesc ${LANG_TURKISH} "J.A.R.V.I.S. hologramı: açılış animasyonu ve HUD katmanı. İşaretlenmezse HUD kapalı kalır; sonra /mugcord hud on ile açabilirsiniz."
+LangString desktopShortcut ${LANG_TURKISH} "Masaüstü kısayolu"
+LangString desktopShortcutDesc ${LANG_TURKISH} "Tek Mugcord simgesini masaüstüne koyar. Discord'u Mugcord üzerinden başlatır."
+LangString taskbarPin ${LANG_TURKISH} "Mugcord'u görev çubuğuna sabitle"
+LangString taskbarPinDesc ${LANG_TURKISH} "Aynı Mugcord simgesini görev çubuğuna sabitler. Windows hemen göstermezse, görev çubuğundaki Mugcord simgesine sağ tıklayıp Görev çubuğuna sabitle'yi seçin."

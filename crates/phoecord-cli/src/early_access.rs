@@ -72,7 +72,6 @@ pub(crate) fn startup(paths: &Paths, cfg: &Config, l10n: &Localizer) -> Option<C
         }
     }
     let cfg = changed.as_ref().unwrap_or(cfg);
-    let discord_dir = discover::early_access_dir(&local);
     if let Ok(env) = Env::system() {
         let log = InstallLog::in_dir(&env.data_dir);
         let set_up = log.read().is_ok_and(|e| {
@@ -80,9 +79,7 @@ pub(crate) fn startup(paths: &Paths, cfg: &Config, l10n: &Localizer) -> Option<C
                 .any(|e| matches!(e.step, Step::CaTrusted { .. } | Step::RunKey { .. }))
         });
         if set_up {
-            if discover::early_access_in(&discord_dir).is_some() {
-                shortcuts(&env, cfg);
-            }
+            shortcuts(&env, cfg);
             shortcut_icons(&env, cfg);
         }
     }
@@ -107,11 +104,12 @@ fn linux_startup(cfg: &Config) {
     }
 }
 
-/// Phoenix shortcuts of an earlier build get the client's icon and Mugcord's AppUserModel ID, so
-/// the running window's taskbar button shows Discord's icon, not a blank page. Only a shortcut
-/// that lacks them is touched. With the AppIcon plugin on they get its icon, and the client's
-/// again once it is off; what was applied is kept for the next start and for the loader, which
-/// gives the window the same icon.
+/// The one "Mugcord" shortcut (Start menu, desktop when on, taskbar pin) gets Mugcord's
+/// AppUserModelID and the fox icon the running window uses (`mugcord.ico` in the data folder, or
+/// the exe's own embedded icon), so the taskbar button shows the fox instead of Discord's icon.
+/// With the AppIcon plugin on it gets the chosen icon, and the fox again once that is off; what
+/// was applied is kept for the next start and for the loader, which gives the window the same
+/// icon.
 fn shortcut_icons(env: &Env, cfg: &Config) {
     let clients = discover::discover_with(&cfg.clients);
     let before = Applied::load(&env.data_dir);
@@ -136,23 +134,15 @@ fn shortcut_icons(env: &Env, cfg: &Config) {
     }
 }
 
-/// The "Discord Phoenix (PhoeCord)" shortcut for the early-access Phoenix, and a second one for
-/// Mugcord's own install when that is still listed.
+/// Removes the Phoenix shortcuts earlier builds made ("Discord Phoenix (Mugcord)" and the rest):
+/// the one Mugcord shortcut is "Mugcord", made by the setup (`installer.nsi`), and the runtime
+/// never makes one. With the settings window's "Desktop shortcut" switched off the desktop is
+/// left alone.
 fn shortcuts(env: &Env, cfg: &Config) {
-    let clients = discover::discover_with(&cfg.clients);
-    let own = clients
-        .iter()
-        .find(|c| discover::is_phoecord_install(c))
-        .map(|c| c.root.clone());
-    // #845: with the settings window's "Desktop shortcut" switched off, never put the desktop
-    // one back, so deleting it by hand actually sticks instead of the next start recreating it.
     let desktop = early_access::desktop_dir_if_enabled(&cfg.extra);
-    match early_access::ensure_shortcuts(env, &RealSystem, desktop.as_deref(), own.as_deref()) {
-        Ok(files) if !files.is_empty() => {
-            tracing::info!("Phoenix shortcuts for early access: {files:?}");
-        }
-        Ok(_) => {}
-        Err(e) => tracing::warn!("Phoenix shortcuts: {e:#}"),
+    let removed = early_access::ensure_shortcuts(env, desktop.as_deref());
+    if !removed.is_empty() {
+        tracing::info!("Old Phoenix shortcuts removed: {removed:?}");
     }
 }
 

@@ -450,11 +450,7 @@ mod tests {
                 crate::shortcut::install_target_shortcut(&e, &sys, &log, &target).unwrap(),
                 Outcome::Unsupported(_)
             ));
-            assert!(
-                early_access::ensure_shortcuts(&e, &sys, Some(&desktop), Some(t.path()))
-                    .unwrap()
-                    .is_empty()
-            );
+            assert!(early_access::ensure_shortcuts(&e, Some(&desktop)).is_empty());
             assert!(
                 crate::phoenix_release::create_shortcuts(&e, &sys, Some(&desktop))
                     .unwrap()

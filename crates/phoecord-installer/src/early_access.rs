@@ -4,14 +4,15 @@
 //! Phoenix into `%LOCALAPPDATA%\Discord\phoenix-<version>\` next to the Electron `app-<version>`
 //! folders, with its data in `Discord\phoenix`. That Phoenix resolves its static imports from
 //! System32 only, so a `version.dll` beside it is never loaded: Mugcord gets in only through
-//! `phoecord launch --channel phoenix`, which starts the newest `phoenix-<version>` in place and
-//! injects the loader (the "Discord Phoenix (Mugcord)" shortcut runs exactly that). Nothing of
-//! Mugcord's goes into Discord's folder.
+//! `mugcord launch --channel phoenix`, which starts the newest `phoenix-<version>` in place and
+//! injects the loader. Nothing of Mugcord's goes into Discord's folder.
 //!
 //! - [`adopt_phoecord_install`] moves Mugcord's own install (`%LOCALAPPDATA%\DiscordPhoenix\app`,
 //!   no longer discovered by default) into the config's `clients`, once.
-//! - [`ensure_shortcuts`] keeps the "Discord Phoenix (Mugcord)" shortcuts for the early-access
-//!   Phoenix (and, when both exist, a second one for Mugcord's own install).
+//! - [`ensure_shortcuts`] removes the Phoenix shortcuts earlier builds made ("Discord Phoenix
+//!   (Mugcord)", its "other install" and `PhoeCord` predecessors): Mugcord has one shortcut now,
+//!   "Mugcord" (`installer.nsi`), which starts `mugcord.exe start`, and the runtime makes none.
+//! - [`repair_shortcut_icons`] gives the "Mugcord" shortcut Mugcord's AppUserModel ID and icon.
 //! - [`remove_all`]: an earlier build (0.10.x, #532) placed `version.dll` and `phoecord-loader.txt`
 //!   into the `phoenix-*` folders; uninstall still sweeps them.
 
@@ -56,7 +57,8 @@ pub const CHANNEL: &str = "phoenix-early-access";
 const BESIDE_FILE: &str = "phoecord-loader.txt";
 /// In Mugcord's data folder: marks that an existing Mugcord install was added to `clients`.
 const ADOPTED: &str = "phoenix-install-adopted";
-/// In Mugcord's data folder: what [`ensure_shortcuts`] last made (`early`, `early+client=<path>`).
+/// In Mugcord's data folder: what an earlier build's `ensure_shortcuts` last made (`early`,
+/// `early+client=<path>`). Uninstall removes it.
 const SHORTCUTS: &str = "phoenix-shortcuts";
 /// Markers earlier builds kept in the data folder; uninstall removes them if they are there.
 const OLD_MARKERS: [&str; 2] = ["phoenix-early-access-seen", "phoenix-shortcuts-retired"];
@@ -130,12 +132,11 @@ pub fn remove_markers(data_dir: &Path) -> Vec<PathBuf> {
     removed
 }
 
-/// Whether the "Discord Phoenix (Mugcord)" shortcut is kept on the desktop too, not just the
-/// Start menu: `[shortcuts] desktop` in `config.toml`, default on. #845: deleting the desktop one
-/// by hand did not stick, because `ensure_shortcuts` treats a missing wanted file as "an earlier
-/// build removed it" and puts it back on the next `run`, `launch` or `setup`. This switch (the
-/// settings window's "Desktop shortcut") is how someone who does not want it turns that off for
-/// good, instead of only ever deleting a file that keeps coming back.
+/// Whether the desktop is managed too, not just the Start menu: `[shortcuts] desktop` in
+/// `config.toml`, default on. Off, the caller passes no desktop folder, so the runtime removes no
+/// legacy shortcut there and gives no "Mugcord" shortcut the Mugcord icon. #845: the old
+/// "Discord Phoenix (Mugcord)" shortcut was put back on every `run`/`launch`; the setup now makes
+/// the one "Mugcord" shortcut with its own desktop checkbox, and the runtime makes none.
 pub fn desktop_shortcut_enabled(extra: &toml::Table) -> bool {
     extra
         .get("shortcuts")
@@ -219,120 +220,102 @@ pub fn install_shortcut_name() -> String {
     "Discord Phoenix (Mugcord, other install)".to_string()
 }
 
-/// Makes sure the "Discord Phoenix (Mugcord)" shortcuts exist (Start menu, and `desktop`'s) for
-/// the early-access Phoenix: `phoecord launch --channel phoenix`, which starts the newest
-/// `phoenix-x.y.z` in place and injects the loader. When Mugcord's own install is also there
-/// (`phoecord_install`), it gets a second shortcut with [`install_shortcut_name`] that starts it
-/// by its folder. The files are logged, so `uninstall` removes them. Done once per state, and
-/// again when a file is gone (the build of 0.10.x removed or retargeted them). Returns the files
-/// written.
-pub fn ensure_shortcuts(
-    env: &Env,
-    sys: &dyn System,
-    desktop: Option<&Path>,
-    phoecord_install: Option<&Path>,
-) -> Result<Vec<PathBuf>> {
+/// The one shortcut a user sees for Mugcord: "Mugcord.lnk" (Start menu, desktop when chosen, and
+/// the taskbar pin when pinned), made by the setup (`installer.nsi`). It starts `mugcord.exe
+/// start`. Earlier builds also made "Discord Phoenix (Mugcord)" shortcuts and ran them; the
+/// runtime makes none now, it only removes those.
+pub const MUGCORD_SHORTCUT: &str = "Mugcord";
+
+/// A `.lnk` name (with the extension) of a Phoenix shortcut an earlier build made and the one
+/// "Mugcord" shortcut replaced: "Discord Phoenix (Mugcord)", its "other install" and
+/// folder-tagged ones, "Mugcord Setup", and their `PhoeCord` predecessors.
+fn is_legacy_shortcut(name: &str) -> bool {
+    let Some(stem) = name.strip_suffix(".lnk") else {
+        return false;
+    };
+    stem != MUGCORD_SHORTCUT
+        && (stem == "Discord Phoenix (Mugcord)"
+            || stem.starts_with("Discord Phoenix (Mugcord, ")
+            || stem == "Mugcord Setup"
+            || stem == "PhoeCord"
+            || stem == "PhoeCord Setup"
+            || stem.contains(" (PhoeCord)")
+            || stem.contains(" (PhoeCord, "))
+}
+
+/// Removes the Phoenix shortcuts earlier Mugcord builds made ([`is_legacy_shortcut`]) from the
+/// Start menu, `desktop` and the taskbar pins. Mugcord has one shortcut now, "Mugcord", and the
+/// runtime makes none (the setup's components page offers the desktop shortcut and the taskbar
+/// pin). Does what it can and returns the files removed.
+pub fn ensure_shortcuts(env: &Env, desktop: Option<&Path>) -> Vec<PathBuf> {
+    let mut removed = Vec::new();
     if env.os != Os::Windows
         || env.skip_host_write("shortcuts (Start menu, desktop, .desktop entries)")
     {
-        return Ok(Vec::new());
+        return removed;
     }
-    let channel = crate::Channel::Phoenix;
-    let name = crate::shortcut::name(channel);
-    let other = install_shortcut_name();
-    let mut wanted: Vec<(PathBuf, String, String)> = Vec::new();
-    let mut add = |dir: &Path, name: &str, args: String| {
-        wanted.push((dir.join(format!("{name}.lnk")), name.to_string(), args));
-    };
-    add(&env.start_menu, &name, crate::shortcut::arguments(channel));
-    if let Some(d) = desktop {
-        add(d, &name, crate::shortcut::arguments(channel));
-    }
-    if let Some(app) = phoecord_install {
-        add(&env.start_menu, &other, install_shortcut_arguments(app));
-        if let Some(d) = desktop {
-            add(d, &other, install_shortcut_arguments(app));
+    let dirs = std::iter::once(env.start_menu.clone())
+        .chain(desktop.map(Path::to_path_buf))
+        .chain(taskbar_pins_dir(env));
+    for dir in dirs {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let path = entry.path();
+            if is_legacy_shortcut(&name) && std::fs::remove_file(&path).is_ok() {
+                removed.push(path);
+            }
         }
     }
-    let state = match phoecord_install {
-        Some(app) => format!("early+client={}", app.display()),
-        None => "early".to_string(),
-    };
-    let marker = env.data_dir.join(SHORTCUTS);
-    if std::fs::read_to_string(&marker).ok().as_deref() == Some(state.as_str())
-        && wanted.iter().all(|(f, _, _)| f.exists())
-    {
-        return Ok(Vec::new());
-    }
-    std::fs::create_dir_all(&env.data_dir)?;
-    let log = InstallLog::in_dir(&env.data_dir);
-    let entries = log.read()?;
-    let mut written = Vec::new();
-    for (file, name, args) in wanted {
-        let existed = file.exists();
-        if let Some(dir) = file.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        sys.shortcut_create(
-            &file,
-            &env.proxy_exe,
-            &args,
-            &format!("Start {name} through Mugcord"),
-        )?;
-        crate::shortcut::brand(sys, &file, Some(&env.proxy_exe));
-        let logged = entries
-            .iter()
-            .any(|e| matches!(&e.step, Step::File { path } if *path == file));
-        if !existed || !logged {
-            log.record(Step::File { path: file.clone() })?;
-        }
-        written.push(file);
-    }
-    let _ = std::fs::write(&marker, &state);
-    Ok(written)
+    removed
 }
 
-/// The shortcuts a Phoenix `client` of `listed` is started by: its own name (the plain one for the
-/// first Phoenix, a folder-tagged one for another) and, for Mugcord's own install, the "other
-/// install" one, each in the Start menu and on `desktop`. Only the files that exist.
+/// The single "Mugcord" shortcuts that exist: in the Start menu, on `desktop`, and on the taskbar
+/// (the pin the setup or the user made, and any pin of Mugcord's AppUserModel ID that is not a
+/// legacy name). On another OS, none.
 #[must_use]
-pub fn phoenix_shortcut_files(
-    env: &Env,
-    desktop: Option<&Path>,
-    listed: &[discover::Client],
-    client: &discover::Client,
-) -> Vec<PathBuf> {
-    if env.os != Os::Windows || client.channel != crate::Channel::Phoenix {
+pub fn mugcord_shortcut_files(env: &Env, desktop: Option<&Path>) -> Vec<PathBuf> {
+    if env.os != Os::Windows {
         return Vec::new();
-    }
-    let target = crate::shortcut::Target::of(listed, client);
-    let mut names = vec![crate::shortcut::target_name(&target)];
-    if target.root.is_some() && discover::is_phoecord_install(client) {
-        names.push(install_shortcut_name());
     }
     let mut files = Vec::new();
     for dir in std::iter::once(env.start_menu.as_path()).chain(desktop) {
-        for name in &names {
-            let f = dir.join(format!("{name}.lnk"));
-            if f.is_file() {
-                files.push(f);
-            }
+        let f = dir.join(format!("{MUGCORD_SHORTCUT}.lnk"));
+        if f.is_file() {
+            files.push(f);
+        }
+    }
+    if let Some(dir) = taskbar_pins_dir(env) {
+        let f = dir.join(format!("{MUGCORD_SHORTCUT}.lnk"));
+        if f.is_file() {
+            files.push(f);
+        }
+    }
+    for pin in taskbar_pins(env) {
+        let legacy = pin
+            .file_name()
+            .is_some_and(|n| is_legacy_shortcut(&n.to_string_lossy()));
+        if !legacy && !files.contains(&pin) {
+            files.push(pin);
         }
     }
     files
 }
 
-/// Gives every existing Phoenix shortcut that lacks them the client's own icon and Mugcord's
-/// AppUserModel ID (a shortcut an earlier build made has neither, and the taskbar then shows a
-/// blank page for the running window). Nothing is touched when it already has both. Returns the
-/// files changed.
+/// Gives the single "Mugcord" shortcuts ([`mugcord_shortcut_files`]) Mugcord's AppUserModel ID and
+/// the Mugcord icon the running window uses: the icon `custom` has for the first Phoenix when the
+/// AppIcon plugin set one, else `mugcord.ico` in the data folder (the setup copies the fox there
+/// and `phoecord_loader::taskbar` uses it for the window), else `mugcord.exe`'s own embedded icon.
+/// An earlier build branded them with Discord's icon, and the taskbar then shows that instead of
+/// the fox. Nothing is touched when the shortcut already has both. Returns the files changed.
 ///
-/// `custom` is the AppIcon plugin's icon for a client, by its exe: the client's shortcuts, and
-/// Mugcord's pins on the taskbar, get that one instead. `applied` says which shortcut has which
-/// (kept by the caller between starts): the text of a `.lnk` may still name an icon it had before,
-/// so it alone does not tell. A shortcut in it without an icon in `custom` gets the client's back.
-/// `had_icon`: the last start had an icon in `custom`. A pin made since then took the window's,
-/// and nobody noted it, so every pin of Mugcord's counts as given one.
+/// `applied` says which shortcut has which custom icon (kept by the caller between starts): the
+/// text of a `.lnk` may still name an icon it had before, so it alone does not tell. A shortcut in
+/// it without an icon in `custom` gets the Mugcord icon back. `had_icon`: the last start had an
+/// icon in `custom`. A pin made since then (or with no Phoenix found) counts as given one, so it
+/// gets the Mugcord icon back too.
 pub fn repair_shortcut_icons(
     env: &Env,
     sys: &dyn System,
@@ -343,7 +326,9 @@ pub fn repair_shortcut_icons(
     applied: &mut BTreeMap<PathBuf, PathBuf>,
 ) -> Vec<PathBuf> {
     let mut changed = Vec::new();
-    if env.skip_host_write("shortcuts (Start menu, desktop, .desktop entries)") {
+    if env.os != Os::Windows
+        || env.skip_host_write("shortcuts (Start menu, desktop, .desktop entries)")
+    {
         return changed;
     }
     if had_icon {
@@ -352,50 +337,48 @@ pub fn repair_shortcut_icons(
             applied.entry(pin).or_default();
         }
     }
-    let mut first = true;
-    for client in clients
+    let icon = clients
         .iter()
-        .filter(|c| c.channel == crate::Channel::Phoenix)
-    {
-        let icon = custom.get(&client.exe);
-        let mut files = phoenix_shortcut_files(env, desktop, clients, client);
-        // A pin starts `launch --channel phoenix`: the first Phoenix. Pins are the user's own, so
-        // one is changed only for an icon the user asked for, and to take that back.
-        if std::mem::take(&mut first) {
-            files.extend(
-                taskbar_pins(env)
-                    .into_iter()
-                    .filter(|f| icon.is_some() || applied.contains_key(f)),
-            );
-        }
-        for file in files {
-            let done = match (icon, applied.get(&file)) {
-                (Some(icon), Some(has)) if has == icon => crate::shortcut::repair(sys, &file, icon),
-                (Some(icon), _) => crate::shortcut::brand(sys, &file, Some(icon)),
-                (None, Some(_)) => crate::shortcut::brand(sys, &file, Some(&client.exe)),
-                (None, None) => crate::shortcut::repair(sys, &file, &client.exe),
+        .find(|c| c.channel == crate::Channel::Phoenix)
+        .and_then(|c| custom.get(&c.exe));
+    let data_icon = env.data_dir.join("mugcord.ico");
+    let mugcord_icon = if data_icon.is_file() {
+        data_icon
+    } else {
+        env.proxy_exe.clone()
+    };
+    for file in mugcord_shortcut_files(env, desktop) {
+        let done = match (icon, applied.get(&file)) {
+            (Some(icon), Some(has)) if has == icon => crate::shortcut::repair(sys, &file, icon),
+            (Some(icon), _) => crate::shortcut::brand(sys, &file, Some(icon)),
+            (None, Some(_)) => crate::shortcut::brand(sys, &file, Some(&mugcord_icon)),
+            (None, None) => crate::shortcut::repair(sys, &file, &mugcord_icon),
+        };
+        if done {
+            match icon {
+                Some(icon) => applied.insert(file.clone(), icon.clone()),
+                None => applied.remove(&file),
             };
-            if done {
-                match icon {
-                    Some(icon) => applied.insert(file.clone(), icon.clone()),
-                    None => applied.remove(&file),
-                };
-                changed.push(file);
-            }
+            changed.push(file);
         }
     }
     applied.retain(|file, _| file.is_file());
     changed
 }
 
+/// The folder of the taskbar pins: `<Microsoft>\Internet Explorer\Quick Launch\User Pinned\
+/// TaskBar`; `<Microsoft>\Windows\Start Menu\Programs` is the Start menu's folder.
+fn taskbar_pins_dir(env: &Env) -> Option<PathBuf> {
+    let microsoft = env.start_menu.ancestors().nth(3)?;
+    Some(microsoft.join("Internet Explorer/Quick Launch/User Pinned/TaskBar"))
+}
+
 /// The pins on the taskbar that start Phoenix through Mugcord: those with Mugcord's
 /// AppUserModel ID.
 fn taskbar_pins(env: &Env) -> Vec<PathBuf> {
-    // `<Microsoft>\Windows\Start Menu\Programs` is the Start menu's folder.
-    let Some(microsoft) = env.start_menu.ancestors().nth(3) else {
+    let Some(dir) = taskbar_pins_dir(env) else {
         return Vec::new();
     };
-    let dir = microsoft.join("Internet Explorer/Quick Launch/User Pinned/TaskBar");
     let mut pins: Vec<PathBuf> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
@@ -584,115 +567,103 @@ mod tests {
     }
 
     #[test]
-    fn the_phoenix_shortcut_is_made_again_and_a_second_one_only_for_a_second_install() {
+    fn no_phoenix_shortcuts_are_made_and_the_old_ones_are_removed() {
         let t = tempfile::tempdir().unwrap();
-        let e = env(Os::Windows, t.path());
-        let sys = FakeSystem::default();
+        let mut e = env(Os::Windows, t.path());
+        e.start_menu = t.path().join("Microsoft/Windows/Start Menu/Programs");
+        let pins = t
+            .path()
+            .join("Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar");
         let desktop = t.path().join("Desktop");
+        std::fs::create_dir_all(&e.start_menu).unwrap();
+        std::fs::create_dir_all(&pins).unwrap();
         std::fs::create_dir_all(&desktop).unwrap();
-        let start = crate::shortcut::path(&e, crate::Channel::Phoenix).unwrap();
-        let on_desktop = desktop.join("Discord Phoenix (Mugcord).lnk");
-        // Early access alone: the plain name, `launch --channel phoenix`.
-        let made = ensure_shortcuts(&e, &sys, Some(&desktop), None).unwrap();
-        assert_eq!(made, vec![start.clone(), on_desktop.clone()]);
-        assert!(start.exists() && on_desktop.exists());
-        let calls = sys.calls();
-        assert!(
-            calls
-                .iter()
-                .filter(|c| c.starts_with("shortcut_create"))
-                .all(|c| c.contains("launch --channel phoenix") && !c.contains("--client")),
-            "{calls:?}"
-        );
-        // Each one is branded too (the taskbar icon), with the loader's AppUserModel ID.
-        assert_eq!(
-            calls
-                .iter()
-                .filter(|c| c.starts_with("shortcut_brand"))
-                .count(),
-            2
-        );
-        let entries = InstallLog::in_dir(&e.data_dir).read().unwrap();
-        for f in [&start, &on_desktop] {
-            assert!(
-                entries
-                    .iter()
-                    .any(|x| matches!(&x.step, Step::File { path } if path == f)),
-                "{f:?} is logged"
-            );
+        let sys = FakeSystem::default();
+        // Shortcuts earlier builds made: the plain Phoenix one, the "other install" one, the
+        // setup's own, a `PhoeCord` one and the Phoenix pin on the taskbar.
+        let legacy = [
+            e.start_menu.join("Discord Phoenix (Mugcord).lnk"),
+            e.start_menu.join("Mugcord Setup.lnk"),
+            desktop.join("Discord Phoenix (Mugcord).lnk"),
+            desktop.join("Discord Phoenix (Mugcord, other install).lnk"),
+            desktop.join("Discord Phoenix (PhoeCord).lnk"),
+            pins.join("Discord Phoenix (Mugcord).lnk"),
+        ];
+        for f in &legacy {
+            std::fs::write(f, b"old").unwrap();
         }
-        // Once per state: the next start rewrites nothing.
-        assert!(
-            ensure_shortcuts(&e, &sys, Some(&desktop), None)
-                .unwrap()
-                .is_empty()
-        );
-        assert_eq!(sys.calls().len(), calls.len());
-        // A deleted file comes back.
-        std::fs::remove_file(&on_desktop).unwrap();
-        assert_eq!(
-            ensure_shortcuts(&e, &sys, Some(&desktop), None)
-                .unwrap()
-                .len(),
-            2
-        );
-        assert!(on_desktop.exists());
-        // Mugcord's own install as well: a second name, never the same one twice.
-        let app = t.path().join("Local/DiscordPhoenix/app");
-        let both = ensure_shortcuts(&e, &sys, Some(&desktop), Some(&app)).unwrap();
-        assert_eq!(both.len(), 4, "{both:?}");
-        let other = desktop.join("Discord Phoenix (Mugcord, other install).lnk");
-        assert!(both.contains(&other) && other.exists());
-        assert!(
-            sys.calls()
-                .iter()
-                .any(|c| c.contains("--client") && c.contains("DiscordPhoenix")),
-            "{:?}",
-            sys.calls()
-        );
-        // Uninstall's marker.
-        let removed = remove_markers(&e.data_dir);
-        assert_eq!(removed.len(), 1, "{removed:?}");
+        // The one Mugcord shortcut the setup makes, and a shortcut that is not ours.
+        let mugcord = [
+            e.start_menu.join("Mugcord.lnk"),
+            desktop.join("Mugcord.lnk"),
+        ];
+        for f in &mugcord {
+            std::fs::write(f, b"ours").unwrap();
+        }
+        let other = e.start_menu.join("Discord.lnk");
+        std::fs::write(&other, b"Discord's own").unwrap();
+        let mut done = ensure_shortcuts(&e, Some(&desktop));
+        done.sort();
+        let mut expected = legacy.to_vec();
+        expected.sort();
+        assert_eq!(done, expected);
+        assert!(legacy.iter().all(|f| !f.exists()), "{legacy:?}");
+        assert!(mugcord.iter().all(|f| f.exists()));
+        assert_eq!(std::fs::read(&other).unwrap(), b"Discord's own");
+        // Nothing is made: no shortcut calls, and a second start finds nothing to remove.
+        assert!(sys.calls().is_empty(), "{:?}", sys.calls());
+        assert!(ensure_shortcuts(&e, Some(&desktop)).is_empty());
     }
 
-    /// #845: the desktop shortcut switch off is what a `desktop: None` call means to the caller
-    /// (`phoecord-cli`'s `shortcuts`, gated on `desktop_shortcut_enabled`). Deleting the file by
-    /// hand was never enough on its own: the next `run`/`launch`/`setup` always called
-    /// `ensure_shortcuts` with the real desktop folder, which put it straight back.
+    /// The single "Mugcord" shortcut belongs to the setup (`installer.nsi`): deleting it by hand
+    /// stays deleted, the runtime never makes or puts back a shortcut, and the desktop folder is
+    /// not touched when the caller passes none (the settings switch off).
     #[test]
-    fn with_the_switch_off_a_deleted_desktop_shortcut_stays_gone() {
+    fn the_mugcord_shortcut_is_never_made_or_put_back() {
         let t = tempfile::tempdir().unwrap();
         let e = env(Os::Windows, t.path());
         let sys = FakeSystem::default();
         let desktop = t.path().join("Desktop");
         std::fs::create_dir_all(&desktop).unwrap();
-        let on_desktop = desktop.join("Discord Phoenix (Mugcord).lnk");
-        // First on, as the switch defaults: the desktop file is made like the Start menu one.
-        ensure_shortcuts(&e, &sys, Some(&desktop), None).unwrap();
-        assert!(on_desktop.exists());
-        // The user deletes it, then turns the switch off: the caller now passes no desktop path.
-        std::fs::remove_file(&on_desktop).unwrap();
-        let made = ensure_shortcuts(&e, &sys, None, None).unwrap();
-        assert!(!on_desktop.exists(), "not put back");
-        // The Start menu one is still kept up (the switch only drops the desktop folder).
-        let start = crate::shortcut::path(&e, crate::Channel::Phoenix).unwrap();
+        std::fs::create_dir_all(&e.start_menu).unwrap();
+        let start = e.start_menu.join("Mugcord.lnk");
+        std::fs::write(&start, b"ours").unwrap();
+        let on_desktop = desktop.join("Mugcord.lnk");
+        // Off the desktop (`None`): the Start menu file stays, the desktop gets nothing.
+        assert!(ensure_shortcuts(&e, None).is_empty());
+        assert!(!on_desktop.exists());
         assert!(start.exists());
-        assert!(made.iter().all(|f| f != &on_desktop));
+        // On: still nothing is made; the desktop file, when the setup made one, is left alone.
+        assert!(ensure_shortcuts(&e, Some(&desktop)).is_empty());
+        assert!(!on_desktop.exists());
+        std::fs::write(&on_desktop, b"ours").unwrap();
+        // Deleted by hand: not put back.
+        std::fs::remove_file(&on_desktop).unwrap();
+        assert!(ensure_shortcuts(&e, Some(&desktop)).is_empty());
+        assert!(!on_desktop.exists());
+        assert!(sys.calls().is_empty(), "{:?}", sys.calls());
     }
 
     #[test]
-    fn old_shortcuts_get_the_clients_icon_and_the_id_once() {
+    fn the_mugcord_shortcut_gets_the_mugcord_icon_and_the_id_once() {
         let t = tempfile::tempdir().unwrap();
         let e = env(Os::Windows, t.path());
         let sys = FakeSystem::default();
         let desktop = t.path().join("Desktop");
         std::fs::create_dir_all(&desktop).unwrap();
-        // Shortcuts as 0.10.4 made them: no ID, no icon.
-        let plain = crate::shortcut::path(&e, crate::Channel::Phoenix).unwrap();
-        std::fs::create_dir_all(plain.parent().unwrap()).unwrap();
-        std::fs::write(&plain, b"old").unwrap();
-        let on_desktop = desktop.join("Discord Phoenix (Mugcord).lnk");
+        // The setup's "Mugcord" shortcuts, as an earlier build left them: Discord's icon, no ID.
+        std::fs::create_dir_all(&e.start_menu).unwrap();
+        let start = e.start_menu.join("Mugcord.lnk");
+        std::fs::write(&start, b"old").unwrap();
+        let on_desktop = desktop.join("Mugcord.lnk");
         std::fs::write(&on_desktop, b"old").unwrap();
+        // A legacy Phoenix shortcut is not the single one: repair leaves it to `ensure_shortcuts`.
+        let legacy = e.start_menu.join("Discord Phoenix (Mugcord).lnk");
+        std::fs::write(&legacy, b"old").unwrap();
+        // The setup copies the fox here and the loader gives it to the window.
+        std::fs::create_dir_all(&e.data_dir).unwrap();
+        let ico = e.data_dir.join("mugcord.ico");
+        std::fs::write(&ico, b"fox").unwrap();
         let client = discover::Client {
             channel: crate::Channel::Phoenix,
             source: discover::Source::Native,
@@ -703,33 +674,39 @@ mod tests {
         let listed = [client.clone()];
         let none = BTreeMap::new();
         let mut applied = BTreeMap::new();
-        let mut repair = |clients: &[discover::Client]| {
+        let mut repair = |clients: &[discover::Client], custom: &BTreeMap<PathBuf, PathBuf>| {
             repair_shortcut_icons(
                 &e,
                 &sys,
                 Some(&desktop),
                 clients,
-                &none,
+                custom,
                 false,
                 &mut applied,
             )
         };
-        let done = repair(&listed);
-        assert_eq!(done, vec![plain.clone(), on_desktop.clone()]);
+        let done = repair(&listed, &none);
+        assert_eq!(done, vec![start.clone(), on_desktop.clone()]);
         let calls = sys.calls();
         assert!(
             calls
                 .iter()
-                .all(|c| c.contains("Discord.exe Mugcord.DiscordPhoenix")),
+                .all(|c| c.contains("mugcord.ico") && c.contains("Mugcord.DiscordPhoenix")),
             "{calls:?}"
         );
         // The next start leaves them alone; a missing file is not made.
-        assert!(repair(&listed).is_empty());
+        assert!(repair(&listed, &none).is_empty());
         assert_eq!(sys.calls().len(), calls.len());
-        // Another channel's client is never touched.
-        let mut canary = client;
-        canary.channel = crate::Channel::Canary;
-        assert!(repair(&[canary]).is_empty());
+        // A chosen icon for a Canary client is not Mugcord's: nothing changes.
+        let canary = discover::Client {
+            channel: crate::Channel::Canary,
+            ..client
+        };
+        let red: BTreeMap<PathBuf, PathBuf> = [(canary.exe.clone(), PathBuf::from("C:/red.ico"))]
+            .into_iter()
+            .collect();
+        assert!(repair(&[canary], &red).is_empty());
+        assert_eq!(std::fs::read(&legacy).unwrap(), b"old");
     }
 
     #[test]
@@ -743,8 +720,8 @@ mod tests {
         std::fs::create_dir_all(&e.start_menu).unwrap();
         std::fs::create_dir_all(&pins).unwrap();
         let sys = FakeSystem::default();
-        let start = crate::shortcut::path(&e, crate::Channel::Phoenix).unwrap();
-        let pin = pins.join("Discord Phoenix (Mugcord).lnk");
+        let start = e.start_menu.join("Mugcord.lnk");
+        let pin = pins.join("Mugcord.lnk");
         let foreign = pins.join("Discord.lnk");
         std::fs::write(&start, b"old").unwrap();
         std::fs::write(&foreign, b"Discord's own").unwrap();
@@ -772,8 +749,16 @@ mod tests {
             let done = repair_shortcut_icons(&e, &sys, None, &listed, &custom, had, &mut applied);
             (done, sys.calls().last().cloned().unwrap_or_default())
         };
-        // Off: the pin is the user's and stays as it is.
-        assert_eq!(run(None).0, vec![start.clone()]);
+        // Off: both get Mugcord's own icon (the exe's embedded fox: no `mugcord.ico` here) and
+        // the ID; a pin named Mugcord.lnk is Mugcord's too, not left to Discord's icon.
+        let (done, call) = run(None);
+        assert_eq!(done, vec![start.clone(), pin.clone()]);
+        assert!(
+            call.contains(&e.proxy_exe.display().to_string())
+                && call.contains("Mugcord.DiscordPhoenix"),
+            "{call}"
+        );
+        assert!(run(None).0.is_empty(), "once");
         let both = vec![start.clone(), pin.clone()];
         let (done, call) = run(Some("C:/red.ico"));
         assert_eq!(done, both);
@@ -783,8 +768,8 @@ mod tests {
         // Red again: the file still holds the text of the first time.
         assert_eq!(run(Some("C:/red.ico")).0, both);
         let (done, call) = run(None);
-        assert_eq!(done, both, "the client's icon is back");
-        assert!(call.contains("Discord.exe Mugcord"), "{call}");
+        assert_eq!(done, both, "the Mugcord icon is back");
+        assert!(call.contains(&e.proxy_exe.display().to_string()), "{call}");
         assert!(run(None).0.is_empty());
         // Pinned while the window had the icon, then switched off: no start has seen that pin.
         assert_eq!(run(Some("C:/red.ico")).0, both);
@@ -793,17 +778,17 @@ mod tests {
         let (done, call) = run(None);
         assert_eq!(done, [start.clone(), pin.clone(), later.clone()]);
         assert!(call.contains("Phoenix.lnk"), "{call}");
-        assert!(call.contains("Discord.exe Mugcord"), "{call}");
+        assert!(call.contains(&e.proxy_exe.display().to_string()), "{call}");
         assert!(run(None).0.is_empty(), "once");
         assert!(applied.is_empty());
         assert_eq!(std::fs::read(&foreign).unwrap(), b"Discord's own");
-        // No Phoenix is found at the first start without the icon: the next one does it.
+        // No Phoenix found: a pin made while the icon was on still gets Mugcord's icon back.
         let none = BTreeMap::new();
-        let mut start = |listed: &[discover::Client], had| {
+        let mut run = |listed: &[discover::Client], had| {
             repair_shortcut_icons(&e, &sys, None, listed, &none, had, &mut applied)
         };
-        assert!(start(&[], true).is_empty());
-        assert_eq!(start(&listed, false), [pin, later]);
+        assert_eq!(run(&[], true), [pin.clone(), later.clone()]);
+        assert!(run(&listed, false).is_empty());
     }
 }
 

@@ -27,3 +27,7 @@ LangString mugcordAiPlugin ${LANG_RUSSIAN} "Плагин MugcordAi: ИИ-пом�
 LangString mugcordHudPlugin ${LANG_RUSSIAN} "Плагин голограммы J.A.R.V.I.S.: анимированный HUD поверх Discord"
 LangString mugcordAiPluginDesc ${LANG_RUSSIAN} "Облачный ИИ-помощник через NVIDIA NIM. Модель не скачивается на ПК. Используйте свой бесплатный ключ NVIDIA: после установки введите /mugcord ai key <ключ> в Discord."
 LangString mugcordHudPluginDesc ${LANG_RUSSIAN} "Голограмма J.A.R.V.I.S.: анимация запуска и HUD-оверлей. Без отметки HUD выключен; включить позже: /mugcord hud on."
+LangString desktopShortcut ${LANG_RUSSIAN} "Ярлык на рабочем столе"
+LangString desktopShortcutDesc ${LANG_RUSSIAN} "Добавляет единственный значок Mugcord на рабочий стол. Он запускает Discord через Mugcord."
+LangString taskbarPin ${LANG_RUSSIAN} "Закрепить Mugcord на панели задач"
+LangString taskbarPinDesc ${LANG_RUSSIAN} "Закрепляет тот же значок Mugcord на панели задач. Если Windows не показывает его сразу, щёлкните правой кнопкой по значку Mugcord на панели задач и выберите «Закрепить на панели задач»."
