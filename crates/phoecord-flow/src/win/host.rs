@@ -120,7 +120,7 @@ impl Host for Windows {
             .map_err(|e| e.to_string())?;
         // Quoted: the path has a space in it.
         let command = wide(format!("\"{}\" service", exe.display()));
-        let (name, display) = (wide(SERVICE), wide("PhoeCord Flow"));
+        let (name, display) = (wide(SERVICE), wide(crate::FOLDER));
         let null = std::ptr::null();
         // SAFETY: NUL-terminated strings; LocalSystem (no account name); no dependencies.
         let made = unsafe {
@@ -243,6 +243,21 @@ impl Host for Windows {
             std::thread::sleep(PAUSE);
         }
         Ok(())
+    }
+
+    fn remove_legacy(&self, root: &Path) {
+        if let Ok(scm) = driver::manager(SC_MANAGER_CONNECT)
+            && let Ok(s) = driver::open(&scm, crate::LEGACY_SERVICE, SERVICE_STOP | DELETE)
+        {
+            let _ = driver::stop(&s, Duration::from_secs(10));
+            // SAFETY: an open service handle; failure is fine (already gone or marked).
+            unsafe {
+                DeleteService(s.0);
+            }
+        }
+        if let Some(parent) = root.parent() {
+            let _ = std::fs::remove_dir_all(parent.join(crate::LEGACY_FOLDER));
+        }
     }
 }
 

@@ -28,6 +28,6 @@ fn main() {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("PhoeCord Flow is not available on this system: it is for Windows.");
+    eprintln!("Mugcord Flow is not available on this system: it is for Windows.");
     std::process::exit(1);
 }

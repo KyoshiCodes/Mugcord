@@ -16,7 +16,7 @@ pub fn public(seed: u8) -> String {
     let key = SigningKey::from_bytes(&[seed; 32]);
     let bin = [&b"Ed"[..], &[seed; 8], key.verifying_key().as_bytes()].concat();
     format!(
-        "untrusted comment: PhoeCord Flow test key, not a secret\n{}\n",
+        "untrusted comment: Mugcord Flow test key, not a secret\n{}\n",
         b64(&bin)
     )
 }

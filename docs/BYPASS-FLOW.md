@@ -4,7 +4,7 @@ A part of [`BYPASS.md`](BYPASS.md) (experimental, off by default, Windows x64 on
 
 ## Talking to it
 
-1. Start the service `PhoeCordFlow` (`OpenService` with `SERVICE_START | SERVICE_QUERY_STATUS`, nothing more is allowed) and open `\\.\pipe\PhoeCordFlow` for reading and writing. The pipe is there a moment after the start: try for a few seconds.
+1. Start the service `MugcordFlow` (`OpenService` with `SERVICE_START | SERVICE_QUERY_STATUS`, nothing more is allowed) and open `\\.\pipe\MugcordFlow` for reading and writing. The pipe is there a moment after the start: try for a few seconds.
 2. There is **one** client at a time; a second gets `ERROR_PIPE_BUSY`. Keep the connection for as long as Flow is needed.
 3. One JSON `FlowRequest` a line (at most 512 bytes), one `FlowReply` a line back. `strategies` is in every reply, in the order to try them.
 4. `Start` answers once winws2 captures, usually within a second, at most in about 15. A `Start` while another strategy runs replaces it. `Status` says whether winws2 is still there.
@@ -56,7 +56,7 @@ Left out: `ALT5` (changes the first packet of a connection, before the host is k
 
 1. The setup window fetches `SHA256SUMS`, its signature and the zip from the release of the *running* version, and checks the signature, the version in it and the hash.
 2. It writes them to a new temporary folder, locks `phoecord-flow.exe` against changes, reads it once more, and starts it as administrator (the one question).
-3. That program makes `%ProgramFiles%\PhoeCord Flow` with rights of its own (administrators write, users read), copies the three files **into it**, and checks everything again there: signature, version, hash, every third-party file against the hashes compiled in, no file that does not belong.
+3. That program makes `%ProgramFiles%\Mugcord Flow` with rights of its own (administrators write, users read), copies the three files **into it**, and checks everything again there: signature, version, hash, every third-party file against the hashes compiled in, no file that does not belong.
 4. It stops an older service, puts the new `bin` in place, makes the service and writes `version.txt` last. If a step fails before the old one is touched, the old one stays; after that, everything is removed.
 
 **Updates.** A PhoeCord update leaves an installed Flow alone, and it goes on working: the pipe's messages only get new optional fields, and strategies are the ones the service names. `flow::outdated()` says that this version carries a newer Flow (`revision` in `flow.json`, raised only when Flow changes, so not every release asks); `flow::install()` then replaces it, with one more administrator question.

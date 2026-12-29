@@ -39,7 +39,20 @@ pub const MUG: &[&str] = &[
     r"   (~~~~~~~~~~~~~~~~~~)",
 ];
 
-/// One full banner: the wordmark, the mug under it, then the tag line.
+/// Short user-facing notes for this build: shown under the art and kept in PATCH_NOTES.md.
+pub const WHATS_NEW: &[&str] = &[
+    "MugcordAi now defaults to NVIDIA Nemotron 3.5 Super VL 120B (cloud only, nothing is downloaded)",
+    "Bring your own NVIDIA key: /mugcord ai key <key> in Discord, or NVIDIA_API_KEY",
+    "Setup asks about MugcordAi and Jarvis HUD; unticked plugins stay off",
+    "Remaining Phoecord labels are now Mugcord (Flow service MugcordFlow, folder Mugcord Flow)",
+];
+
+/// The version line under the tag line.
+pub fn version_line() -> String {
+    format!("Mugcord v{}", env!("CARGO_PKG_VERSION"))
+}
+
+/// One full banner: the wordmark, the mug under it, the tag line, the version and what's new.
 pub fn banner() -> String {
     let mut out = String::new();
     for line in WORDMARK {
@@ -58,11 +71,25 @@ pub fn banner() -> String {
         ));
     }
     out.push_str(&format!(
-        "{cream}{tag}{reset}",
+        "{cream}{tag}{reset}\n",
         cream = fg(CREAM),
         tag = tag_line(),
         reset = RESET
     ));
+    out.push_str(&format!(
+        "{cream}{version}{reset}\n",
+        cream = fg(CREAM),
+        version = version_line(),
+        reset = RESET
+    ));
+    out.push_str(&format!(
+        "{cream}What's new:{reset}\n",
+        cream = fg(CREAM),
+        reset = RESET
+    ));
+    for line in WHATS_NEW {
+        out.push_str(&format!("  - {line}\n"));
+    }
     out
 }
 
@@ -106,6 +133,18 @@ mod tests {
         for code in [ROOTBEER, CARAMEL, CREAM] {
             assert!(b.contains(&format!("\x1b[38;5;{code}m")), "missing {code}");
         }
+    }
+
+    #[test]
+    fn banner_shows_the_version_and_patch_notes() {
+        let plain = strip(&banner());
+        assert!(plain.contains(&version_line()), "{plain}");
+        assert!(plain.contains("What's new:"), "{plain}");
+        let notes = include_str!("../../../PATCH_NOTES.md");
+        for line in WHATS_NEW {
+            assert!(notes.contains(line), "PATCH_NOTES.md is missing: {line}");
+        }
+        assert!(!plain.contains("PhoeCord"), "{plain}");
     }
 
     #[test]

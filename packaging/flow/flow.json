@@ -5,7 +5,7 @@
   "--wf-raw=@filter.txt",
   "--lua-init=@zapret-lib.lua",
   "--lua-init=@zapret-antidpi.lua",
-  "--applist=discord:phoecord.exe,Discord.exe,DiscordPTB.exe,DiscordCanary.exe,DiscordDevelopment.exe,Update.exe"
+  "--applist=discord:mugcord.exe,phoecord.exe,Discord.exe,DiscordPTB.exe,DiscordCanary.exe,DiscordDevelopment.exe,Update.exe"
  ],
  "strategies": [
   {

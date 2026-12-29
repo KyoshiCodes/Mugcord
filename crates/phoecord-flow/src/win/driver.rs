@@ -285,20 +285,20 @@ mod tests {
 
     #[test]
     fn only_paths_in_the_folder_are_ours() {
-        let f = Path::new(r"C:\Program Files\PhoeCord Flow");
+        let f = Path::new(r"C:\Program Files\Mugcord Flow");
         for yes in [
-            r"\??\C:\Program Files\PhoeCord Flow\bin\WinDivert64.sys",
-            r"C:\PROGRAM FILES\phoecord flow\bin\winws2.exe",
-            r#""C:\Program Files\PhoeCord Flow\bin\phoecord-flow.exe""#,
+            r"\??\C:\Program Files\Mugcord Flow\bin\WinDivert64.sys",
+            r"C:\PROGRAM FILES\mugcord flow\bin\winws2.exe",
+            r#""C:\Program Files\Mugcord Flow\bin\phoecord-flow.exe""#,
         ] {
             assert!(inside(yes, f), "{yes}");
         }
         for no in [
             "",
             r"C:\zapret\bin\WinDivert64.sys",
-            r"C:\Program Files\PhoeCord Flow",
-            r"C:\Program Files\PhoeCord Flow 2\WinDivert64.sys",
-            r"C:\Program Files\PhoeCord Flow\..\x\WinDivert64.sys",
+            r"C:\Program Files\Mugcord Flow",
+            r"C:\Program Files\Mugcord Flow 2\WinDivert64.sys",
+            r"C:\Program Files\Mugcord Flow\..\x\WinDivert64.sys",
         ] {
             assert!(!inside(no, f), "{no}");
         }

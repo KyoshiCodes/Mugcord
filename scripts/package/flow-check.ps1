@@ -11,7 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if (-not $env:GITHUB_ACTIONS) { throw 'for a GitHub runner only' }
 
-$root = Join-Path $env:ProgramFiles 'PhoeCord Flow'
+$root = Join-Path $env:ProgramFiles 'Mugcord Flow'
 $bin = Join-Path $root 'bin'
 $sc = "$env:SystemRoot\System32\sc.exe"
 $failed = 0
@@ -36,11 +36,11 @@ function Wait-Gone($seconds) {
     Write-Host ("      after {0:n1} s: winws2 {1}, driver {2}" -f $t.Elapsed.TotalSeconds, (Winws), (Driver))
     return -not ((Winws) -or (Driver))
 }
-function Service-State { ((& $sc query PhoeCordFlow) -join ' ') -replace '.*STATE\s*:\s*\d+\s+(\w+).*', '$1' }
+function Service-State { ((& $sc query MugcordFlow) -join ' ') -replace '.*STATE\s*:\s*\d+\s+(\w+).*', '$1' }
 function Start-Flow {
     $t = [Diagnostics.Stopwatch]::StartNew()
     while ((Service-State) -ne 'RUNNING' -and $t.Elapsed.TotalSeconds -lt 20) {
-        & $sc start PhoeCordFlow | Out-Null
+        & $sc start MugcordFlow | Out-Null
         Start-Sleep -Milliseconds 300
     }
 }
@@ -48,7 +48,7 @@ class Client {
     [IO.Pipes.NamedPipeClientStream]$pipe
     [IO.StreamReader]$in
     Client() {
-        $this.pipe = [IO.Pipes.NamedPipeClientStream]::new('.', 'PhoeCordFlow', 'InOut')
+        $this.pipe = [IO.Pipes.NamedPipeClientStream]::new('.', 'MugcordFlow', 'InOut')
         $this.pipe.Connect(15000)
         $this.in = [IO.StreamReader]::new($this.pipe)
     }
@@ -61,8 +61,8 @@ class Client {
     [void] Close() { $this.pipe.Dispose() }
 }
 # The strategies change only what PhoeCord's and Discord's programs send: a curl of that name.
-$asPhoecord = Join-Path $env:RUNNER_TEMP 'phoecord.exe'
-Copy-Item "$env:SystemRoot\System32\curl.exe" $asPhoecord
+$asMugcord = Join-Path $env:RUNNER_TEMP 'mugcord.exe'
+Copy-Item "$env:SystemRoot\System32\curl.exe" $asMugcord
 function Web($curl, $url) {
     $code = & $curl -s -o NUL -m 15 -w '%{http_code}' $url
     return $code
@@ -71,7 +71,7 @@ function Web($curl, $url) {
 # What PhoeCord's proxy does when Flow runs: TCP timestamps for its own socket (TCP_TIMESTAMPS, 10).
 # Windows has them off, and half of the strategies need them (docs/BYPASS-FLOW.md).
 $python = (Get-Command python).Source
-$probe = Join-Path (Split-Path $python) 'phoecord.exe'
+$probe = Join-Path (Split-Path $python) 'mugcord.exe'
 Copy-Item $python $probe
 $script = Join-Path $env:RUNNER_TEMP 'probe.py'
 @'
@@ -102,7 +102,7 @@ Say 'before'
 Check 'Defender watches' $watching
 Check 'the probe with timestamps works' ((Web-Timestamps 'discord.com' '/api/v10/gateway') -eq '200')
 Check 'nothing installed' ((Flow-Tool 'status') -eq 0 -and -not (Test-Path $root))
-Check 'discord.com answers without Flow' ((Web $asPhoecord 'https://discord.com/api/v10/gateway') -eq '200')
+Check 'discord.com answers without Flow' ((Web $asMugcord 'https://discord.com/api/v10/gateway') -eq '200')
 Check 'no driver' (-not (Driver))
 
 Say 'install'
@@ -111,10 +111,10 @@ Check 'the size is known before' ([long]$sum -eq (Get-Item (Join-Path $Pkg '*.zi
 Check 'install' ((Flow-Tool 'install') -eq 0)
 & icacls $root | Out-Host
 & icacls "$bin\winws2.exe" | Out-Host
-$qc = (& $sc qc PhoeCordFlow) -join "`n"; Write-Host $qc
+$qc = (& $sc qc MugcordFlow) -join "`n"; Write-Host $qc
 Check 'started on demand, never at boot' ($qc -match 'DEMAND_START')
 Check 'runs as SYSTEM from the protected folder' ($qc -match 'LocalSystem' -and $qc -match [regex]::Escape("`"$bin\phoecord-flow.exe`" service"))
-$sd = (& $sc sdshow PhoeCordFlow) -join ''; Write-Host $sd
+$sd = (& $sc sdshow MugcordFlow) -join ''; Write-Host $sd
 Check 'the signed-in user may start and query, no more' ($sd -match '\(A;;LCRP;;;IU\)' -and ($sd -replace 'S:\(.*') -notmatch ';;;(WD|AU|BU)\)')
 Check 'nothing runs yet' ((Service-State) -eq 'STOPPED' -and -not (Winws) -and -not (Driver))
 
@@ -134,14 +134,14 @@ $r.interactive = (whoami /groups) -join ' ' -match 'S-1-5-4\b'
 foreach ($f in "$bin\evil.dll", "$bin\winws2.exe", "$bin\..\evil.txt") {
     try { [IO.File]::OpenWrite($f).Dispose(); $r["write $(Split-Path $f -Leaf)"] = 'WRITTEN' } catch { $r["write $(Split-Path $f -Leaf)"] = 'denied' }
 }
-sc.exe config PhoeCordFlow binPath= "C:\evil.exe" | Out-Null; $r.config = $LASTEXITCODE
-sc.exe delete PhoeCordFlow | Out-Null; $r.delete = $LASTEXITCODE
-sc.exe start PhoeCordFlow | Out-Null; $r.start = $LASTEXITCODE
+sc.exe config MugcordFlow binPath= "C:\evil.exe" | Out-Null; $r.config = $LASTEXITCODE
+sc.exe delete MugcordFlow | Out-Null; $r.delete = $LASTEXITCODE
+sc.exe start MugcordFlow | Out-Null; $r.start = $LASTEXITCODE
 try {
-    $p = [IO.Pipes.NamedPipeClientStream]::new('.', 'PhoeCordFlow', 'InOut'); $p.Connect(10000)
+    $p = [IO.Pipes.NamedPipeClientStream]::new('.', 'MugcordFlow', 'InOut'); $p.Connect(10000)
     $b = [Text.Encoding]::UTF8.GetBytes("{`"do`":`"start`",`"strategy`":`"TR1`"}`n"); $p.Write($b, 0, $b.Length)
     $r.pipe = [IO.StreamReader]::new($p).ReadLine()
-    sc.exe stop PhoeCordFlow | Out-Null; $r.stop = $LASTEXITCODE
+    sc.exe stop MugcordFlow | Out-Null; $r.stop = $LASTEXITCODE
     $p.Dispose()
 } catch { $r.pipe = "$_" }
 $r | ConvertTo-Json | Set-Content $out
@@ -175,7 +175,7 @@ foreach ($n in $names) {
     $r = $c.Start($n)
     $d = Web-Timestamps 'discord.com' '/api/v10/gateway'
     $m = Web-Timestamps 'cdn.discordapp.com' '/embed/avatars/0.png'
-    $plain = Web $asPhoecord 'https://discord.com/api/v10/gateway'
+    $plain = Web $asMugcord 'https://discord.com/api/v10/gateway'
     $o = Web 'curl.exe' 'https://www.cloudflare.com/cdn-cgi/trace'
     Write-Host ("      {0,-20} discord.com {1}  cdn {2}  without timestamps {3}  another program to Cloudflare {4}" -f $n, $d, $m, $plain, $o)
     Check "$n runs$(if ($r.error) { ': ' + $r.error })" ($r.ok -and $r.running -eq $n -and (Winws) -eq 1 -and (Driver))
@@ -201,7 +201,7 @@ $c.Close()
 Check 'winws2 and the driver are gone' (Wait-Gone 10)
 
 Say 'the client is killed'
-$client = "`$p=[IO.Pipes.NamedPipeClientStream]::new('.','PhoeCordFlow','InOut');`$p.Connect(9000);" +
+$client = "`$p=[IO.Pipes.NamedPipeClientStream]::new('.','MugcordFlow','InOut');`$p.Connect(9000);" +
     "`$b=[Text.Encoding]::UTF8.GetBytes('{`"do`":`"start`",`"strategy`":`"ALT11`"}'+[char]10);`$p.Write(`$b,0,`$b.Length);Start-Sleep 600"
 $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($client))
 Start-Flow
@@ -210,7 +210,7 @@ $t = 0; while (-not (Winws) -and $t++ -lt 150) { Start-Sleep -Milliseconds 100 }
 Check 'runs for it' ((Winws) -eq 1 -and (Driver))
 Stop-Process $p -Force
 Check 'winws2 and the driver are gone' (Wait-Gone 10)
-Check 'discord.com answers' ((Web $asPhoecord 'https://discord.com/api/v10/gateway') -eq '200')
+Check 'discord.com answers' ((Web $asMugcord 'https://discord.com/api/v10/gateway') -eq '200')
 
 Say 'the service is killed'
 Start-Flow
@@ -268,7 +268,7 @@ Say 'uninstall while it runs'
 Check 'uninstall' ((Flow-Tool 'uninstall') -eq 0)
 $c.Close()
 function Nothing-Left {
-    & $sc query PhoeCordFlow | Out-Null
+    & $sc query MugcordFlow | Out-Null
     return $LASTEXITCODE -eq 1060 -and -not (Test-Path $root) -and -not (Winws) -and -not (Driver)
 }
 Check 'no service, driver or folder' (Nothing-Left)
@@ -281,7 +281,7 @@ Remove-Item "$bin\phoecord-flow.exe"
 Check 'uninstall without its own program' ((Flow-Tool 'uninstall') -eq 0)
 Check 'nothing left' (Nothing-Left)
 Check 'install' ((Flow-Tool 'install') -eq 0)
-& $sc delete PhoeCordFlow | Out-Null
+& $sc delete MugcordFlow | Out-Null
 Check 'uninstall without the service' ((Flow-Tool 'uninstall') -eq 0)
 Check 'nothing left' (Nothing-Left)
 
@@ -291,10 +291,10 @@ $args1 = @($json.common) + @(($json.strategies | Where-Object name -eq 'ALT11').
 $log = Join-Path $env:RUNNER_TEMP 'winws2.log'
 $w = Start-Process "$Stage\winws2.exe" -ArgumentList $args1 -WorkingDirectory $Stage -PassThru -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err"
 Start-Sleep 5
-$null = Web $asPhoecord 'https://discord.com/api/v10/gateway'
+$null = Web $asMugcord 'https://discord.com/api/v10/gateway'
 $null = Web 'curl.exe' 'https://discord.com/api/v10/gateway'
-$null = Web $asPhoecord 'https://www.cloudflare.com/cdn-cgi/trace'
-$null = Web $asPhoecord 'https://www.bing.com/'
+$null = Web $asMugcord 'https://www.cloudflare.com/cdn-cgi/trace'
+$null = Web $asMugcord 'https://www.bing.com/'
 # Discord's voice discovery packet, and the same size of something else, to Discord's own network.
 $udp = [Net.Sockets.UdpClient]::new()
 $d = [byte[]]::new(74); $d[1] = 1; $d[3] = 70; $d[7] = 9

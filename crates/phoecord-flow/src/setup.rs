@@ -26,6 +26,8 @@ pub trait Host {
     fn written(&self, _bin: &Path) {}
     /// Deletes `root`, also when the running program is in it. No folder is fine.
     fn remove(&self, root: &Path) -> io::Result<()>;
+    /// Stops and deletes the pre-rebrand service and its folder next to `root`. Best effort.
+    fn remove_legacy(&self, _root: &Path) {}
 }
 
 /// Installs, or replaces, Flow from the three files in `from` (a folder anyone may write to).
@@ -47,6 +49,9 @@ pub fn install(
     let new = root.join(NEW);
     let done = place(host, root, &new, from, key, version, table);
     let _ = std::fs::remove_dir_all(&new);
+    if done.is_ok() {
+        host.remove_legacy(root);
+    }
     if done.is_err() && !root.join(VERSION_FILE).exists() {
         // Half of it may be there: leave nothing. An older Flow that was not touched yet stays.
         let _ = uninstall(host, root);
@@ -128,6 +133,7 @@ pub fn uninstall(host: &dyn Host, root: &Path) -> Result<(), Exit> {
     let stopped = host.stop_service();
     host.clean_up(root);
     let deleted = host.delete_service();
+    host.remove_legacy(root);
     let _ = std::fs::remove_file(root.join(VERSION_FILE));
     let removed = host.remove(root);
     match (removed, deleted, stopped) {
@@ -212,6 +218,9 @@ mod tests {
             self.say("remove");
             gone(std::fs::remove_dir_all(root))
         }
+        fn remove_legacy(&self, _root: &Path) {
+            self.say("legacy");
+        }
     }
 
     struct Place {
@@ -244,7 +253,10 @@ mod tests {
         let p = place_with(&good_zip(), V);
         let h = Fake::default();
         run(&h, &p, V).unwrap();
-        assert_eq!(*h.log.borrow(), ["protect", "stop", "clean", "create"]);
+        assert_eq!(
+            *h.log.borrow(),
+            ["protect", "stop", "clean", "create", "legacy"]
+        );
         assert_eq!(
             std::fs::read(p.root.join(BIN).join("winws2.exe")).unwrap(),
             b"winws"
@@ -260,6 +272,27 @@ mod tests {
         assert!(!p.root.exists());
         // And again, with nothing there.
         uninstall(&h, &p.root).unwrap();
+    }
+
+    #[test]
+    fn the_pre_rebrand_flow_is_removed_on_install_and_uninstall() {
+        assert_eq!(crate::LEGACY_SERVICE, "PhoeCordFlow");
+        assert_eq!(crate::LEGACY_FOLDER, "PhoeCord Flow");
+        assert_eq!(phoecord_bypass::SERVICE, "MugcordFlow");
+        assert_ne!(crate::LEGACY_SERVICE, phoecord_bypass::SERVICE);
+        assert_ne!(crate::LEGACY_FOLDER, crate::FOLDER);
+        let p = place_with(&good_zip(), V);
+        let h = Fake::default();
+        run(&h, &p, V).unwrap();
+        assert_eq!(h.log.borrow().last(), Some(&"legacy"));
+        h.log.borrow_mut().clear();
+        uninstall(&h, &p.root).unwrap();
+        assert_eq!(h.log.borrow().last(), Some(&"remove"));
+        assert!(h.log.borrow().contains(&"legacy"));
+        assert!(!p.root.exists());
+        let gone = Fake::default();
+        uninstall(&gone, &p.root).unwrap();
+        assert!(gone.log.borrow().contains(&"legacy"));
     }
 
     #[test]
@@ -346,7 +379,7 @@ mod tests {
                 ..Fake::default()
             };
             assert_eq!(run(&late, &p, V), Err(Exit::Blocked(n as u8)));
-            assert!(late.log.borrow().ends_with(&["delete", "remove"]));
+            assert!(late.log.borrow().ends_with(&["delete", "legacy", "remove"]));
             assert!(!p.root.exists());
         }
         // The one that worked before stays when the new one is blocked at once.
@@ -380,7 +413,7 @@ mod tests {
         assert!(
             h.log
                 .borrow()
-                .ends_with(&["stop", "clean", "delete", "remove"])
+                .ends_with(&["stop", "clean", "delete", "legacy", "remove"])
         );
         // The old service hangs: the old Flow stays installed.
         run(&Fake::default(), &p, V).unwrap();

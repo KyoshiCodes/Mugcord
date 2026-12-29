@@ -51,9 +51,9 @@ Read from 2.0.101989, on disk: the voice engine is `discord_media_core.dll`, loa
 
 ## The flow service (Windows)
 
-`PhoeCordFlow` runs as SYSTEM, started on demand, never at boot. It is a way to administrator rights, so:
+`MugcordFlow` runs as SYSTEM, started on demand, never at boot. It is a way to administrator rights, so:
 
-- Its files live in `%ProgramFiles%\PhoeCord Flow`, writable by administrators only, and are checked by hash before each start. Nothing in a user-writable folder is ever run or loaded.
+- Its files live in `%ProgramFiles%\Mugcord Flow`, writable by administrators only, and are checked by hash before each start. Nothing in a user-writable folder is ever run or loaded.
 - It takes a strategy's name, never a path or an argument (`phoecord_bypass::FlowRequest`). The pipe is for the signed-in user of this computer only, not for the network.
 - When PhoeCord's connection closes (it quit or crashed), Flow stops and the driver is unloaded.
 - Switching it on: one administrator question. Switching it off removes the service, the driver and the folder.
