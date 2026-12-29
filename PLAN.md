@@ -85,4 +85,4 @@ Goal: the one-click Mugcord launcher, MugcordAi, optional features at setup, and
 - [x] MugcordAi default model `nvidia/nemotron-3.5-super-vl-120b-a12b`; own-key and cloud-only guidance
 - [x] Flow rebrand: `MugcordFlow` service/pipe, `%ProgramFiles%\Mugcord Flow`, old `PhoeCordFlow` removed on install/uninstall
 - [x] 1.6.5 tests/builds run, PRs #84 and #86 merged (`cdd376219`, `226e087d3`), main CI 10/10, Release installer built and pinned in `Mugcord-Test-Ready.ps1`
-- [ ] New app icon swapped in once the owner sends the file
+- [x] New app icon swapped in (fox-mask emblem: png/ico/icns/svg, `mugcord.ico`, installer sidebar/header art)
