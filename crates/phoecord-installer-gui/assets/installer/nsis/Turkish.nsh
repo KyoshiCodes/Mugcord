@@ -23,3 +23,5 @@ LangString unknown ${LANG_TURKISH} "bilinmeyen"
 LangString deleteAppData ${LANG_TURKISH} "Uygulama verilerini sil"
 ; PhoeCord's own string (its English one is in installer.nsi).
 LangString phoecordSetupRunning ${LANG_TURKISH} "${PRODUCTNAME} şu anda kuruluyor veya güncelleniyor. Bitmesini bekle ve tekrar dene."
+LangString mugcordAiPlugin ${LANG_TURKISH} "MugcordAi eklentisi: NVIDIA NIM veya yerel OpenClaw ağ geçidiyle yapay zekâ asistanı"
+LangString mugcordHudPlugin ${LANG_TURKISH} "J.A.R.V.I.S. hologram HUD eklentisi: Discord üzerinde animasyonlu gösterge"

@@ -374,7 +374,7 @@ impl Config {
         let body = toml::to_string_pretty(self)?;
         let text = format!(
             "# Mugcord config. Changes apply live (no restart), except `listen`.\n\
-             # Plugins: `phoecord plugins`; switch with `phoecord enable NAME` / `phoecord disable NAME`.\n\n{body}"
+             # Plugins: `mugcord plugins`; switch with `mugcord enable NAME` / `mugcord disable NAME`.\n\n{body}"
         );
         phoecord_core::atomic::write(path, text.as_bytes())?;
         Ok(())
