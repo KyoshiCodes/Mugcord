@@ -401,6 +401,8 @@ FunctionEnd
 LangString phoecordSetupRunning ${LANG_ENGLISH} "${PRODUCTNAME} is being installed or updated right now. Wait until it is done, then try again."
 LangString mugcordAiPlugin ${LANG_ENGLISH} "MugcordAi plugin: AI assistant via NVIDIA NIM or a local OpenClaw gateway"
 LangString mugcordHudPlugin ${LANG_ENGLISH} "J.A.R.V.I.S. hologram HUD plugin: animated overlay on Discord"
+LangString mugcordAiPluginDesc ${LANG_ENGLISH} "Cloud AI assistant via NVIDIA NIM. No model is downloaded to your PC. Use your own free NVIDIA developer key: after setup run /mugcord ai key <key> in Discord."
+LangString mugcordHudPluginDesc ${LANG_ENGLISH} "Jarvis hologram boot animation and HUD overlay. Left unticked, the HUD stays off; turn it on later with /mugcord hud on."
 
 !macro SetContext
   !if "${INSTALLMODE}" == "currentUser"
@@ -770,6 +772,12 @@ Section /o "$(mugcordHudPlugin)" SecMugcordHud
   nsExec::ExecToLog '"$INSTDIR\${MAINBINARYNAME}.exe" enable mugcord_hud'
 SectionEnd
 
+; Mugcord: the description shown under the components list explains what each optional plugin is.
+!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecMugcordAi} "$(mugcordAiPluginDesc)"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecMugcordHud} "$(mugcordHudPluginDesc)"
+!insertmacro MUI_FUNCTION_DESCRIPTION_END
+
 Function .onInstSuccess
   ; Check for `/R` flag only in silent and passive installers because
   ; GUI installer has a toggle for the user to (re)start the app
@@ -781,6 +789,25 @@ Function .onInstSuccess
     IfErrors run_done 0
       Exec '"$INSTDIR\${MAINBINARYNAME}.exe"'
   run_done:
+
+  ; Mugcord: an interactive install applies the components page to both optional plugins, so
+  ; unticking one turns it off even when an earlier install had it on. Silent and passive runs
+  ; (automatic updates) skip this and keep the previous choice.
+  IfSilent choices_done 0
+  ${If} $PassiveMode == 1
+    Goto choices_done
+  ${EndIf}
+  SectionGetFlags ${SecMugcordAi} $0
+  IntOp $0 $0 & ${SF_SELECTED}
+  ${If} $0 == 0
+    nsExec::ExecToLog '"$INSTDIR\${MAINBINARYNAME}.exe" disable mugcord_ai'
+  ${EndIf}
+  SectionGetFlags ${SecMugcordHud} $0
+  IntOp $0 $0 & ${SF_SELECTED}
+  ${If} $0 == 0
+    nsExec::ExecToLog '"$INSTDIR\${MAINBINARYNAME}.exe" disable mugcord_hud'
+  ${EndIf}
+  choices_done:
 
   ; PhoeCord: `/LAUNCHPROXY` (the automatic update, when the proxy starts at login) starts
   ; `phoecord run` again, as the login entry would.

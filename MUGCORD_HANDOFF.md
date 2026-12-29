@@ -1,11 +1,20 @@
 # Mugcord — Project Handoff & Continuity Guide
 
-> **Last updated:** 2026-12-27
+> **Last updated:** 2026-12-29
 > **Repo:** `https://github.com/KyoshiCodes/Mugcord` (public, auto-merge on)
 > **Active branch:** `main` (PRs from short-lived feature branches; wait for CI green before merging)
 > **Upstream remote:** `https://github.com/Nanda070/phoecord.git` (v1.6.4 merged in PR #38, GPL-3.0)
 
 This document lets any AI agent or human pick up Mugcord immediately with zero lost context. Update this file locally and push to GitHub after every meaningful task.
+
+**2026-12-29 — Mugcord 1.6.5: launch banner/notes, own-key guidance, setup descriptions, Flow rebrand, default model (`feat/mugcord-rebrand-v165`):**
+- **Banner and patch notes:** `crates/phoecord-cli/src/banner.rs` prints the Mugcord art, `Mugcord v<version>` and the lines of `PATCH_NOTES.md` in `mugcord banner`, `mugcord start` and `mugcord upgrade`; `Mugcord-Test-Ready.ps1` prints the same before installing. A test checks every banner line is in `PATCH_NOTES.md`. `PATCH_NOTES.md` is user-facing only; `docs/CHANGELOG.md` keeps developer detail.
+- **Version:** `Cargo.toml` workspace version is 1.6.5; `docs/CHANGELOG.md` has the 1.6.5 Added/Changed/Fixed entries.
+- **Setup choices:** `installer.nsi` opens the components page (no longer silent from the test script), MugcordAi and Jarvis HUD stay unticked by default, unticking on an existing install disables the plugin, and silent/passive updates keep the previous choice. Descriptions in English, Russian, Turkish and Indonesian.
+- **MugcordAi:** default model `nvidia/nemotron-3.5-super-vl-120b-a12b` (`DEFAULT_MODEL` in `mugcord_ai.rs`), no automatic fallback. Users see where to put their own free NVIDIA key (`/mugcord ai key <key>` or `NVIDIA_API_KEY`); requests go only to `https://integrate.api.nvidia.com/v1/chat/completions` — no model download.
+- **Flow rebrand:** `phoecord_bypass::SERVICE` is `MugcordFlow`, `PIPE` is `\\.\pipe\MugcordFlow`, folder is `%ProgramFiles%\Mugcord Flow`; `phoecord-flow` `setup.rs` calls `Host::remove_legacy` on install and uninstall, which stops/deletes the old `PhoeCordFlow` service and `PhoeCord Flow` folder. `uninstall.rs` removes Flow under the new names. Not renamed: crate package names, `PhoeCord Portable.exe`, CA display name.
+- **Checks:** see the final report of the 1.6.5 PR for the commands and results.
+- **Still open:** app icon swap (waiting on the owner's file); Release publish is tag-only, so 1.6.5 is not on the GitHub Releases page yet.
 
 **2026-12-28 — MugcordAi (`/mugcord ai`) with NVIDIA NIM (`feat/mugcord-ai`):**
 - New plugin `crates/phoecord-plugins/src/mugcord_ai.rs` (`MugcordAi`): `/mugcord ai ask <prompt> | model [id] | key [key] | reset | status`. Calls `https://integrate.api.nvidia.com/v1/chat/completions` through `Host::fetch_with`; key from `NVIDIA_API_KEY` or stored in plugin kv; rolling 12-message history in kv; replies clipped to 1900 chars. i18n `mugcord_ai.ftl` (en, ru), registered in `lib.rs`, `plugin_marks.rs` (1.6.5), `docs/PLUGINS.md`, `docs/CODE_MAP.md`.

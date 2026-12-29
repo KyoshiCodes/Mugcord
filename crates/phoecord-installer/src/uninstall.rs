@@ -183,7 +183,7 @@ pub fn uninstall_all(env: &Env, sys: &dyn System) -> Result<UninstallReport> {
         Ok(Some(path)) => report.removed.push(Step::Dir { path }),
         Ok(None) => {}
         Err(e) => {
-            let path = PathBuf::from("PhoeCord Flow");
+            let path = PathBuf::from("Mugcord Flow");
             report.failed.push((Step::Dir { path }, format!("{e:#}")));
         }
     }
@@ -482,7 +482,7 @@ mod tests {
         let e = env(Os::Windows, t.path());
         let sys = FakeSystem::default();
         install(&e, &sys).unwrap();
-        let folder = PathBuf::from("Program Files/PhoeCord Flow");
+        let folder = PathBuf::from("Program Files/Mugcord Flow");
         *sys.flow.borrow_mut() = Some(folder.clone());
         *sys.fail_on.borrow_mut() = Some("remove_flow".into());
         let r = uninstall_all(&e, &sys).unwrap();

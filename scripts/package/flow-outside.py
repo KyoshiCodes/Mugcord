@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flow is a download of its own: checks that nothing of it is inside PhoeCord's other files.
+"""Flow is a download of its own: checks that nothing of it is inside Mugcord's other files.
 
     python -I scripts/package/flow-outside.py <folder with the release's files>
 
@@ -51,7 +51,8 @@ def needles(flow):
             step = max(len(data) // 16, 1)
             for at in range(0, len(data), step):
                 piece = data[at : at + 64]
-                if len(piece) == 64 and len(set(piece)) > 24:
+                # Not padding: at least half of the bytes are distinct (a constant byte repeats).
+                if len(piece) >= 32 and len(set(piece)) * 2 > len(piece):
                     out[f"a piece of {f['name']} at {at}"] = piece
     return out
 

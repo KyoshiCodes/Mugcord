@@ -1,4 +1,4 @@
-//! PhoeCord Flow (experimental, `docs/BYPASS.md`): the Windows service `PhoeCordFlow` that runs
+//! Mugcord Flow (experimental, `docs/BYPASS.md`): the Windows service `MugcordFlow` that runs
 //! Flowseal's `winws2.exe` for Discord's traffic, and what installs and removes it.
 //!
 //! It runs as SYSTEM and is reached by a normal user's programs, so everything here assumes that the
@@ -20,7 +20,11 @@ pub mod test_key;
 pub mod win;
 
 /// The folder under `%ProgramFiles%`.
-pub const FOLDER: &str = "PhoeCord Flow";
+pub const FOLDER: &str = "Mugcord Flow";
+/// The service and folder names of Mugcord before the rebrand: removed when an install or
+/// uninstall runs, so an upgrade leaves no second Flow behind.
+pub const LEGACY_SERVICE: &str = "PhoeCordFlow";
+pub const LEGACY_FOLDER: &str = "PhoeCord Flow";
 /// In [`FOLDER`]: everything the service runs and loads.
 pub const BIN: &str = "bin";
 /// In [`FOLDER`]: the version and the revision, written last. No such file: not installed.

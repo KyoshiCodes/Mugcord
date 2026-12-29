@@ -25,3 +25,5 @@ LangString deleteAppData ${LANG_RUSSIAN} "Удалить данные прило
 LangString phoecordSetupRunning ${LANG_RUSSIAN} "${PRODUCTNAME} сейчас устанавливается или обновляется. Дождитесь окончания и попробуйте снова."
 LangString mugcordAiPlugin ${LANG_RUSSIAN} "Плагин MugcordAi: ИИ-помощник через NVIDIA NIM или локальный шлюз OpenClaw"
 LangString mugcordHudPlugin ${LANG_RUSSIAN} "Плагин голограммы J.A.R.V.I.S.: анимированный HUD поверх Discord"
+LangString mugcordAiPluginDesc ${LANG_RUSSIAN} "Облачный ИИ-помощник через NVIDIA NIM. Модель не скачивается на ПК. Используйте свой бесплатный ключ NVIDIA: после установки введите /mugcord ai key <ключ> в Discord."
+LangString mugcordHudPluginDesc ${LANG_RUSSIAN} "Голограмма J.A.R.V.I.S.: анимация запуска и HUD-оверлей. Без отметки HUD выключен; включить позже: /mugcord hud on."
