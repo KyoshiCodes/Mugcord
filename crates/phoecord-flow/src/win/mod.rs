@@ -72,7 +72,7 @@ fn known_folder(id: &GUID) -> Option<PathBuf> {
     }
 }
 
-/// `%ProgramFiles%\PhoeCord Flow`.
+/// `%ProgramFiles%\Mugcord Flow`.
 pub fn root() -> Option<PathBuf> {
     Some(known_folder(&FOLDERID_ProgramFilesX64)?.join(crate::FOLDER))
 }

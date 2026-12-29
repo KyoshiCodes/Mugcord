@@ -335,11 +335,11 @@ mod on_windows {
         fn the_fallback_names_the_service_and_the_folder_only() {
             let a = by_hand(
                 Path::new(r"C:\Windows\System32"),
-                Path::new(r"C:\Program Files\PhoeCord Flow"),
+                Path::new(r"C:\Program Files\Mugcord Flow"),
             );
             assert_eq!(
                 a.to_str().unwrap(),
-                r#"/d /s /c ""C:\Windows\System32\net.exe" stop PhoeCordFlow /y & "C:\Windows\System32\sc.exe" delete PhoeCordFlow & rd /s /q "C:\Program Files\PhoeCord Flow"""#
+                r#"/d /s /c ""C:\Windows\System32\net.exe" stop MugcordFlow /y & "C:\Windows\System32\sc.exe" delete MugcordFlow & rd /s /q "C:\Program Files\Mugcord Flow"""#
             );
         }
 
