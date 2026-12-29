@@ -84,5 +84,5 @@ Goal: the one-click Mugcord launcher, MugcordAi, optional features at setup, and
 - [x] Terminal banner with `Mugcord` art, version and user-facing `PATCH_NOTES.md`
 - [x] MugcordAi default model `nvidia/nemotron-3.5-super-vl-120b-a12b`; own-key and cloud-only guidance
 - [x] Flow rebrand: `MugcordFlow` service/pipe, `%ProgramFiles%\Mugcord Flow`, old `PhoeCordFlow` removed on install/uninstall
-- [ ] 1.6.5 tests/builds run, PR merged and Release installer built
+- [x] 1.6.5 tests/builds run, PRs #84 and #86 merged (`cdd376219`, `226e087d3`), main CI 10/10, Release installer built and pinned in `Mugcord-Test-Ready.ps1`
 - [ ] New app icon swapped in once the owner sends the file
