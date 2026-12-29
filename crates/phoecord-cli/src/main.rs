@@ -718,7 +718,7 @@ fn dispatch(cli: Cli, paths: Paths, resolved: &Resolved, l10n: &Localizer) -> Re
     match cmd {
         Cmd::Run => runtime()?.block_on(run(paths, None, l10n, lang_flag(resolved))),
         Cmd::Start => {
-            print!("{}\n", banner::banner());
+            println!("{}", banner::banner());
             launch_with(start_launch(), paths, l10n, lang_flag(resolved))
         }
         Cmd::Launch {
@@ -815,7 +815,7 @@ fn dispatch(cli: Cli, paths: Paths, resolved: &Resolved, l10n: &Localizer) -> Re
         Cmd::Uninstall => uninstall(l10n),
         Cmd::Stop => upgrade::stop(l10n),
         Cmd::Upgrade => {
-            print!("{}\n", banner::banner());
+            println!("{}", banner::banner());
             upgrade::run(&paths, l10n)
         }
         Cmd::Trust => {

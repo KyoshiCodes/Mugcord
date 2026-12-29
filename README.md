@@ -54,7 +54,7 @@
 - **Mugcord AI (`/mugcord ai`, optional)**: the `mugcord_ai` plugin answers `/mugcord ai ask <prompt>`
   with a Jarvis-style assistant. It calls NVIDIA's hosted NIM endpoint
   (`https://integrate.api.nvidia.com/v1/chat/completions`, default model
-  `nvidia/nemotron-3.5-super-vl-120b`) or a local OpenClaw gateway you run yourself; nothing is
+  `nvidia/nemotron-3.5-super-vl-120b-a12b`) or a local OpenClaw gateway you run yourself; nothing is
   downloaded to your PC. Bring your own free NVIDIA developer key: save it in the client with
   `/mugcord ai key <your key>` or set `NVIDIA_API_KEY`; `/mugcord ai status` shows the setup
   without printing the key.

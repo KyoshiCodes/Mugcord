@@ -25,7 +25,7 @@ pub const PLUGIN_ID: &str = "mugcord_ai";
 pub const NIM_ENDPOINT: &str = "https://integrate.api.nvidia.com/v1/chat/completions";
 /// The host the NVIDIA bearer grant in `phoecord-transport` is limited to.
 pub const NIM_HOST: &str = "integrate.api.nvidia.com";
-pub const DEFAULT_MODEL: &str = "nvidia/nemotron-3.5-super-vl-120b";
+pub const DEFAULT_MODEL: &str = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 /// The local OpenClaw gateway's chat-completions endpoint.
 pub const OPENCLAW_DEFAULT_ENDPOINT: &str = "http://127.0.0.1:18789/v1/chat/completions";
 /// The loopback host the OpenClaw grant and the plain-HTTP exception are limited to.

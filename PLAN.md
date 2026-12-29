@@ -82,7 +82,7 @@ Goal: the one-click Mugcord launcher, MugcordAi, optional features at setup, and
 - [x] Optional MugcordAi and Jarvis HUD choices on the Windows setup components page (EN/RU/TR/ID)
 - [x] `mugcord start` one-click launcher (`mugcord.exe` shortcut)
 - [x] Terminal banner with `Mugcord` art, version and user-facing `PATCH_NOTES.md`
-- [x] MugcordAi default model `nvidia/nemotron-3.5-super-vl-120b`; own-key and cloud-only guidance
+- [x] MugcordAi default model `nvidia/nemotron-3.5-super-vl-120b-a12b`; own-key and cloud-only guidance
 - [x] Flow rebrand: `MugcordFlow` service/pipe, `%ProgramFiles%\Mugcord Flow`, old `PhoeCordFlow` removed on install/uninstall
 - [ ] 1.6.5 tests/builds run, PR merged and Release installer built
 - [ ] New app icon swapped in once the owner sends the file
