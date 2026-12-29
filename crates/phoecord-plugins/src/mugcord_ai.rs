@@ -83,7 +83,7 @@ fn openclaw_endpoint_of(host: &dyn Host) -> String {
 }
 
 fn nim_key(host: &dyn Host) -> Option<String> {
-    env_text("NVIDIA_API_KEY").or_else(|| kv_text(host, KV_KEY))
+    kv_text(host, KV_KEY).or_else(|| env_text("NVIDIA_API_KEY"))
 }
 
 fn openclaw_token(host: &dyn Host) -> Option<String> {
@@ -91,10 +91,10 @@ fn openclaw_token(host: &dyn Host) -> Option<String> {
 }
 
 fn key_state(host: &dyn Host) -> &'static str {
-    if env_text("NVIDIA_API_KEY").is_some() {
-        "mugcord_ai-key-from-env"
-    } else if kv_text(host, KV_KEY).is_some() {
+    if kv_text(host, KV_KEY).is_some() {
         "mugcord_ai-key-stored"
+    } else if env_text("NVIDIA_API_KEY").is_some() {
+        "mugcord_ai-key-from-env"
     } else {
         "mugcord_ai-key-missing"
     }
