@@ -1,11 +1,13 @@
 //! The Mugcord terminal banner: an ASCII-art wordmark, a root beer mug, and the
-//! Mug color scheme (root beer brown, cream, caramel gold).
+//! Mug Root Beer palette (billboard red, gold, root beer brown and foam beige).
 
-/// Root beer brown, for the mug body.
-const ROOTBEER: u8 = 52;
-/// Caramel gold, for the wordmark.
+/// Mug Root Beer red (#CD062F), for the top of the wordmark.
+const MUG_RED: u8 = 160;
+/// Mug Root Beer gold (#EDAF1A), for the wordmark and accents.
 const CARAMEL: u8 = 178;
-/// Cream (off-white), for the foam, the fizz and the tag line.
+/// Root beer brown (#A2592D), for the mug body.
+const ROOTBEER: u8 = 130;
+/// Foam cream/beige (#F1D7C0), for the foam, the fizz and the tag line.
 const CREAM: u8 = 223;
 
 const RESET: &str = "\x1b[0m";
@@ -14,13 +16,13 @@ fn fg(color: u8) -> String {
     format!("\x1b[38;5;{color}m")
 }
 
-/// The wordmark, one string per line.
+/// The wordmark, one string per line: block capitals spelling MUGCORD.
 pub const WORDMARK: &[&str] = &[
-    r"    /\/\   __ _ _ __   __ _  ___ _ __  /\/|",
-    r"   /    \ / _` | '_ \ / _` |/ _ \ '__|/    \",
-    r"  / /\/\ \ (_| | | | | (_| |  __/ |  / /\/\ \",
-    r"  \/    \/\__,_|_| |_|\__, |\___|_|  \/    \/ ",
-    r"                      |___/                   ",
+    r" __  __  _   _   ____   ____   ___   ____   ____  ",
+    r"|  \/  || | | | / ___| / ___| / _ \ |  _ \ |  _ \ ",
+    r"| |\/| || | | || |  _ | |    | | | || |_) || | | |",
+    r"| |  | || |_| || |_| || |___ | |_| ||  _ < | |_| |",
+    r"|_|  |_| \___/  \____| \____| \___/ |_| \_\|____/ ",
 ];
 
 /// The mug: fizz, foam head, glass and handle, one string per line.
@@ -45,6 +47,7 @@ pub const WHATS_NEW: &[&str] = &[
     "Bring your own NVIDIA key: /mugcord ai key <key> in Discord, or NVIDIA_API_KEY",
     "Setup asks about MugcordAi and Jarvis HUD; unticked plugins stay off",
     "Remaining Phoecord labels are now Mugcord (Flow service MugcordFlow, folder Mugcord Flow)",
+    "Terminal banner spells MUGCORD in Mug Root Beer red, gold and brown",
 ];
 
 /// The version line under the tag line.
@@ -55,38 +58,18 @@ pub fn version_line() -> String {
 /// One full banner: the wordmark, the mug under it, the tag line, the version and what's new.
 pub fn banner() -> String {
     let mut out = String::new();
-    for line in WORDMARK {
-        out.push_str(&format!(
-            "{caramel}{line}{reset}\n",
-            caramel = fg(CARAMEL),
-            reset = RESET
-        ));
+    for (i, line) in WORDMARK.iter().enumerate() {
+        let color = if i < 2 { MUG_RED } else { CARAMEL };
+        out.push_str(&format!("{}{}{}\n", fg(color), line, RESET));
     }
     out.push('\n');
-    for line in MUG {
-        out.push_str(&format!(
-            "{brown}{line}{reset}\n",
-            brown = fg(ROOTBEER),
-            reset = RESET
-        ));
+    for (i, line) in MUG.iter().enumerate() {
+        let color = if i < 3 { CREAM } else { ROOTBEER };
+        out.push_str(&format!("{}{}{}\n", fg(color), line, RESET));
     }
-    out.push_str(&format!(
-        "{cream}{tag}{reset}\n",
-        cream = fg(CREAM),
-        tag = tag_line(),
-        reset = RESET
-    ));
-    out.push_str(&format!(
-        "{cream}{version}{reset}\n",
-        cream = fg(CREAM),
-        version = version_line(),
-        reset = RESET
-    ));
-    out.push_str(&format!(
-        "{cream}What's new:{reset}\n",
-        cream = fg(CREAM),
-        reset = RESET
-    ));
+    out.push_str(&format!("{}{}{}\n", fg(CARAMEL), tag_line(), RESET));
+    out.push_str(&format!("{}{}{}\n", fg(CREAM), version_line(), RESET));
+    out.push_str(&format!("{}What's new:{}\n", fg(MUG_RED), RESET));
     for line in WHATS_NEW {
         out.push_str(&format!("  - {line}\n"));
     }
@@ -128,9 +111,9 @@ mod tests {
     }
 
     #[test]
-    fn banner_uses_the_root_beer_palette() {
+    fn banner_uses_the_mug_root_beer_palette() {
         let b = banner();
-        for code in [ROOTBEER, CARAMEL, CREAM] {
+        for code in [MUG_RED, CARAMEL, ROOTBEER, CREAM] {
             assert!(b.contains(&format!("\x1b[38;5;{code}m")), "missing {code}");
         }
     }
@@ -151,5 +134,11 @@ mod tests {
     fn wordmark_and_mug_keep_their_lines() {
         assert_eq!(WORDMARK.len(), 5);
         assert_eq!(MUG.len(), 12);
+        let width = WORDMARK[0].chars().count();
+        for line in WORDMARK {
+            assert_eq!(line.chars().count(), width, "ragged wordmark row: {line}");
+        }
+        assert!(WORDMARK[0].contains("__  __") && WORDMARK[0].contains("____"));
+        assert!(!banner().contains("MUGCRODE"), "typo in banner");
     }
 }

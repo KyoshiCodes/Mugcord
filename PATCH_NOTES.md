@@ -11,6 +11,7 @@
 - One Mugcord shortcut for everything; old Discord Phoenix and Mugcord Setup shortcuts and pins are removed
 - The setup offers a desktop shortcut and a taskbar pin as separate choices
 - Discord's window and taskbar button now show the fox icon
+- Terminal banner spells MUGCORD in Mug Root Beer red, gold and brown
 
 ## How to use the AI assistant
 
