@@ -57,6 +57,32 @@ fn say_applied(u: &Updater<'_>, l10n: &Localizer) {
     }
 }
 
+/// The pre-update plugin compatibility check: `true` when the ready update may be installed,
+/// `false` when an enabled plugin package would not load on `version`. With `l10n` the user is
+/// told once, naming `version` and the plugins; the update stays ready for the window or a fix.
+fn compatible(paths: &Paths, version: &str, l10n: Option<&Localizer>) -> bool {
+    let cfg = Config::load(&paths.config).unwrap_or_default();
+    let blockers = crate::compat::packages(paths, &cfg);
+    if blockers.is_empty() {
+        return true;
+    }
+    let plugins = blockers.join(", ");
+    if let Some(l10n) = l10n {
+        println!(
+            "{}",
+            tf(
+                l10n,
+                "cli-update-plugins-incompatible",
+                &[("version", version), ("plugins", &plugins)]
+            )
+        );
+    }
+    tracing::warn!(
+        "Mugcord {version} not installed: enabled plugins would not load on it: {plugins}"
+    );
+    false
+}
+
 /// Start of `phoecord run` (autostart): say what was updated, install a downloaded update, and
 /// check for a new one in the background ([`watch_updates`]). `true`: an update is being
 /// installed, exit now (the setup or launchd starts the new `phoecord run`).
@@ -76,7 +102,7 @@ pub fn at_run_start(paths: &Paths, l10n: &Localizer) -> bool {
     }
     let ready = if waited { Ok(None) } else { u.ready() };
     match ready {
-        Ok(Some((p, file))) => {
+        Ok(Some((p, file))) if compatible(paths, &p.version, Some(l10n)) => {
             let actions = update::plan(
                 &u.kind,
                 &file,
@@ -109,6 +135,7 @@ pub fn at_run_start(paths: &Paths, l10n: &Localizer) -> bool {
             }
         }
         Ok(None) => {}
+        Ok(Some(_)) => {}
         Err(e) => tracing::warn!("update not applied: {e:#}"),
     }
     let paths = Paths {
@@ -162,6 +189,9 @@ fn apply_while_idle(paths: &Paths, u: &Updater<'_>) {
     let Ok(Some((p, file))) = u.ready() else {
         return;
     };
+    if !compatible(paths, &p.version, None) {
+        return;
+    }
     if !update::proxy_may_apply(auto, loaders, update::discord_running()) {
         tracing::info!(
             "Mugcord {} waits: Discord is running; it installs once Discord is closed",
@@ -211,10 +241,12 @@ pub fn at_launch_start(paths: &Paths, l10n: &Localizer, env: Vec<(String, String
     }
     let auto = auto_enabled(paths);
     let ready = if auto {
-        u.ready().unwrap_or_else(|e| {
-            tracing::warn!("update not applied: {e:#}");
-            None
-        })
+        u.ready()
+            .unwrap_or_else(|e| {
+                tracing::warn!("update not applied: {e:#}");
+                None
+            })
+            .filter(|(p, _)| compatible(paths, &p.version, Some(l10n)))
     } else {
         None
     };
