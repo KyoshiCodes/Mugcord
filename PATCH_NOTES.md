@@ -6,6 +6,7 @@
 - Bring your own NVIDIA key: /mugcord ai key <key> in Discord, or NVIDIA_API_KEY
 - Setup asks about MugcordAi and Jarvis HUD; unticked plugins stay off
 - Remaining Phoecord labels are now Mugcord (Flow service MugcordFlow, folder Mugcord Flow)
+- New app icon: the fox-mask emblem now shows in the app, the setup window and the installer
 
 ## How to use the AI assistant
 

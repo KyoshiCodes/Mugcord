@@ -31,6 +31,7 @@ All notable changes to the project ([Keep a Changelog](https://keepachangelog.co
 
 ### Changed
 
+- **New app icon:** the owner's fox-mask emblem replaces the old flame mark in `crates/phoecord-installer-gui/assets/icon/` (`icon-1024.png`, `icon-256.png`, multi-size `icon.ico` and `icon.icns`), the loader's taskbar fallback `mugcord-profile/themes/icons/mugcord.ico`, and the installer art (`nsis-sidebar.bmp`, `nsis-header.bmp`). `icon.svg` now embeds the art as a PNG so `scripts/package/make_art.py` keeps rendering it.
 - Remaining user-visible PhoeCord text now says Mugcord: the message printed when `mugcord.exe` runs as a bare engine (`mugcord.exe is the engine of Mugcord Portable`), and the generated `config.toml` header (`mugcord plugins`, `mugcord enable NAME`, `mugcord disable NAME`).
 - **Flow follows the rebrand:** the Windows service is now `MugcordFlow` (pipe `\\.\pipe\MugcordFlow`) and its folder `%ProgramFiles%\Mugcord Flow`; `MugcordFlow` and the display name say Mugcord. Installing or uninstalling removes the old `PhoeCordFlow` service and `PhoeCord Flow` folder. Crate package names, the external `PhoeCord Portable.exe` launcher contract and the CA display name stay as they are.
 - **MugcordAi default model:** `nvidia/nemotron-3.5-super-vl-120b-a12b`; a model that fails returns its error, with no automatic fallback.
