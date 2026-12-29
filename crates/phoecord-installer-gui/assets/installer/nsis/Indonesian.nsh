@@ -27,3 +27,7 @@ LangString mugcordAiPlugin ${LANG_INDONESIAN} "Plugin MugcordAi: asisten AI lewa
 LangString mugcordHudPlugin ${LANG_INDONESIAN} "Plugin HUD hologram J.A.R.V.I.S.: tampilan animasi di atas Discord"
 LangString mugcordAiPluginDesc ${LANG_INDONESIAN} "Asisten AI awan lewat NVIDIA NIM. Tidak ada model yang diunduh ke PC Anda. Gunakan kunci pengembang NVIDIA gratis Anda sendiri: setelah pemasangan jalankan /mugcord ai key <kunci> di Discord."
 LangString mugcordHudPluginDesc ${LANG_INDONESIAN} "Hologram J.A.R.V.I.S.: animasi saat mulai dan lapisan HUD. Jika tidak dicentang, HUD tetap mati; nyalakan nanti dengan /mugcord hud on."
+LangString desktopShortcut ${LANG_INDONESIAN} "Pintasan desktop"
+LangString desktopShortcutDesc ${LANG_INDONESIAN} "Menaruh satu ikon Mugcord di desktop Anda. Ikon ini menjalankan Discord lewat Mugcord."
+LangString taskbarPin ${LANG_INDONESIAN} "Sematkan Mugcord ke taskbar"
+LangString taskbarPinDesc ${LANG_INDONESIAN} "Menyematkan ikon Mugcord yang sama ke taskbar Anda. Jika Windows tidak langsung menampilkannya, klik kanan ikon Mugcord di taskbar lalu pilih Sematkan ke taskbar."

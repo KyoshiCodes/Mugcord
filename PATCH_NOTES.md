@@ -7,6 +7,10 @@
 - Setup asks about MugcordAi and Jarvis HUD; unticked plugins stay off
 - Remaining Phoecord labels are now Mugcord (Flow service MugcordFlow, folder Mugcord Flow)
 - New app icon: the fox-mask emblem now shows in the app, the setup window and the installer
+- The setup no longer stalls on the MugcordAi plugin step
+- One Mugcord shortcut for everything; old Discord Phoenix and Mugcord Setup shortcuts and pins are removed
+- The setup offers a desktop shortcut and a taskbar pin as separate choices
+- Discord's window and taskbar button now show the fox icon
 
 ## How to use the AI assistant
 

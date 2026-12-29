@@ -314,14 +314,20 @@ pub fn install_fresh(
     Ok(distro.version)
 }
 
-/// The Start menu and desktop shortcuts that start Phoenix through Mugcord, logged so
-/// `uninstall` removes them.
+/// Earlier builds made "Discord Phoenix (Mugcord)" Start menu and desktop shortcuts here, logged
+/// so `uninstall` removes them. Mugcord now has one shortcut, "Mugcord", made by the setup
+/// (`installer.nsi`, whose components page offers the desktop shortcut and the taskbar pin): on
+/// Windows this removes the old ones and makes none. On another OS it makes the channel's one.
 pub fn create_shortcuts(
     env: &Env,
     sys: &dyn System,
     desktop: Option<&Path>,
 ) -> anyhow::Result<Vec<PathBuf>> {
     if env.skip_host_write("shortcuts (Start menu, desktop, .desktop entries)") {
+        return Ok(Vec::new());
+    }
+    if env.os == Os::Windows {
+        crate::early_access::ensure_shortcuts(env, desktop);
         return Ok(Vec::new());
     }
     fs::create_dir_all(&env.data_dir)?;
@@ -759,22 +765,26 @@ mod tests {
     }
 
     #[test]
-    fn the_new_phoenix_gets_shortcuts_through_phoecord() {
+    fn a_new_phoenix_removes_the_old_shortcuts_and_makes_none() {
         use crate::system::fake::{FakeSystem, env};
         let t = tempfile::tempdir().unwrap();
-        let e = env(Os::Windows, t.path());
-        let sys = FakeSystem::default();
+        let mut e = env(Os::Windows, t.path());
+        e.start_menu = t.path().join("Microsoft/Windows/Start Menu/Programs");
         let desktop = t.path().join("desktop");
+        fs::create_dir_all(&e.start_menu).unwrap();
         fs::create_dir_all(&desktop).unwrap();
+        let sys = FakeSystem::default();
+        // What earlier builds left: the Phoenix shortcut in the Start menu and on the desktop.
+        let start = e.start_menu.join("Discord Phoenix (Mugcord).lnk");
+        let on_desktop = desktop.join("Discord Phoenix (Mugcord).lnk");
+        fs::write(&start, b"old").unwrap();
+        fs::write(&on_desktop, b"old").unwrap();
         let made = create_shortcuts(&e, &sys, Some(&desktop)).unwrap();
-        assert_eq!(made.len(), 2);
-        assert!(made[1].starts_with(&desktop));
+        assert!(made.is_empty());
+        assert!(!start.exists() && !on_desktop.exists());
+        assert!(sys.calls().is_empty(), "{:?}", sys.calls());
         let u = crate::uninstall::uninstall_all(&e, &sys).unwrap();
-        assert!(
-            u.is_clean() && made.iter().all(|p| !p.exists()),
-            "{:?}",
-            u.failed
-        );
+        assert!(u.is_clean(), "{:?}", u.failed);
     }
 
     #[test]

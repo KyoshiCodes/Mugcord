@@ -86,6 +86,9 @@ resources = [
     { src = "../../LICENSE", target = "LICENSE" },
     { src = "../../NOTICE", target = "NOTICE" },
     { src = "../../LICENSES", target = "LICENSES" },
+    # Mugcord: the fox icon, next to the exe and copied into the data folder by setup, so the
+    # loader gives the Discord window and the taskbar the Mugcord icon instead of Discord's.
+    { src = "assets/icon/icon.ico", target = "mugcord.ico" },
     # The Linux loader, preloaded into Phoenix (3.4.5): `/usr/lib/mugcord-installer/` in the .deb,
     # where `mugcord` looks (`loader::default_source`). The bracket keeps this a glob, so it
     # matches nothing, and ships nothing, on Windows and macOS (the loader is a .dll or .dylib there).
